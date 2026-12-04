@@ -31,7 +31,7 @@
     "@prive-admin-tanstack/config": "workspace:*",
     "@types/node": "catalog:",
     "alchemy": "2.0.0-beta.87",
-    "effect": "4.1.6",
+    "effect": "4.1.7",
     "happy-dom": "catalog:",
     "knip": "6.48.0",
     "tsx": "catalog:",
