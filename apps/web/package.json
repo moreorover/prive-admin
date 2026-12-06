@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@tanstack/react-router-devtools": "1.167.4",
-    "@tanstack/router-plugin": "1.169.0",
+    "@tanstack/router-plugin": "1.170.0",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "6.3.0",
