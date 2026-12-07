@@ -180,11 +180,11 @@ describe("BankTransactionsTable", () => {
     expect(input.onSetInternal).toHaveBeenNthCalledWith(2, "entry-2", false)
   })
 
-  it("renders an empty state spanning all eight columns and accepts legacy rows without account context", () => {
+  it("renders an empty state spanning all nine columns and accepts legacy rows without account context", () => {
     const input = props()
     expect(markup({ ...input, entries: [] })).toContain("No entries.")
     const empty = elements(BankTransactionsTable({ ...input, entries: [] })).find((el) => el.type === Table.Td)!
-    expect(empty.props.colSpan).toBe(8)
+    expect(empty.props.colSpan).toBe(9)
     const legacy = renderToStaticMarkup(
       createElement(
         MantineProvider,

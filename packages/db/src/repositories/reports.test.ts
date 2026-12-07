@@ -51,7 +51,7 @@ describe("bank account reports", () => {
     })
   })
 
-  it("excludes internal transactions from monthly totals", async () => {
+  it("returns internal transactions for running-balance calculations", async () => {
     await database
       .insert(schema.bankStatementEntry)
       .values([
@@ -64,9 +64,12 @@ describe("bank account reports", () => {
     const result = await bankAccountMonthlyBreakdownRows(database as never, { year: 2026 })
 
     expect(result.rows).toEqual([
-      { bankAccountId: "account-1", month: 12, direction: "C", sum: 1000 },
-      { bankAccountId: "account-1", month: 12, direction: "D", sum: 200 },
+      { bankAccountId: "account-1", month: 12, direction: "C", isInternal: false, sum: 1000 },
+      { bankAccountId: "account-1", month: 12, direction: "C", isInternal: true, sum: 8000 },
+      { bankAccountId: "account-1", month: 12, direction: "D", isInternal: false, sum: 200 },
+      { bankAccountId: "account-1", month: 12, direction: "D", isInternal: true, sum: 8000 },
     ])
+    expect(result.openingRows).toEqual([])
   })
 })
 

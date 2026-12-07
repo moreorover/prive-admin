@@ -83,6 +83,7 @@ export async function listBankStatementEntries(
     bankAccountIds?: string[]
     legalEntityId?: string
     status?: "PENDING" | "IGNORED"
+    isInternal?: boolean
     from?: string
     to?: string
     query?: string
@@ -95,6 +96,7 @@ export async function listBankStatementEntries(
     conditions.push(eq(bankStatementEntry.bankAccountId, filter.bankAccountId))
   }
   if (filter.status) conditions.push(eq(bankStatementEntry.status, filter.status))
+  if (filter.isInternal !== undefined) conditions.push(eq(bankStatementEntry.isInternal, filter.isInternal))
   if (filter.legalEntityId) {
     conditions.push(
       inArray(

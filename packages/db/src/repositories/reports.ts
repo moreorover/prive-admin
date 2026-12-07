@@ -22,13 +22,14 @@ export async function bankAccountMonthlyBreakdownRows(
   })
 
   const accountIds = accounts.map((a) => a.id)
-  if (accountIds.length === 0) return { accounts, rows: [] }
+  if (accountIds.length === 0) return { accounts, rows: [], openingRows: [] }
 
   const rows = await database
     .select({
       bankAccountId: bankStatementEntry.bankAccountId,
       month: monthFromIsoDate(bankStatementEntry.date),
       direction: bankStatementEntry.direction,
+      isInternal: bankStatementEntry.isInternal,
       sum: sql<number>`coalesce(sum(${bankStatementEntry.amount}), 0)`,
     })
     .from(bankStatementEntry)
@@ -36,11 +37,25 @@ export async function bankAccountMonthlyBreakdownRows(
       and(
         gte(bankStatementEntry.date, yearStart),
         lt(bankStatementEntry.date, yearEnd),
-        eq(bankStatementEntry.isInternal, false),
         inArray(bankStatementEntry.bankAccountId, accountIds),
       ),
     )
-    .groupBy(bankStatementEntry.bankAccountId, monthFromIsoDate(bankStatementEntry.date), bankStatementEntry.direction)
+    .groupBy(
+      bankStatementEntry.bankAccountId,
+      monthFromIsoDate(bankStatementEntry.date),
+      bankStatementEntry.direction,
+      bankStatementEntry.isInternal,
+    )
 
-  return { accounts, rows }
+  const openingRows = await database
+    .select({
+      bankAccountId: bankStatementEntry.bankAccountId,
+      direction: bankStatementEntry.direction,
+      sum: sql<number>`coalesce(sum(${bankStatementEntry.amount}), 0)`,
+    })
+    .from(bankStatementEntry)
+    .where(and(lt(bankStatementEntry.date, yearStart), inArray(bankStatementEntry.bankAccountId, accountIds)))
+    .groupBy(bankStatementEntry.bankAccountId, bankStatementEntry.direction)
+
+  return { accounts, rows, openingRows }
 }

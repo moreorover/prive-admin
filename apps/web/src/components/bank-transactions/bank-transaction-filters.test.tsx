@@ -100,4 +100,15 @@ describe("BankTransactionFilters", () => {
     change(control("Search"), "invoice")
     expect(onChange.mock.calls).toEqual([[{ from: "2026-11-01" }], [{ to: undefined }], [{ q: "invoice" }]])
   })
+
+  it("filters internal transactions independently", () => {
+    const { control, onChange } = controls()
+    expect(control("Internal").data).toEqual([
+      { value: "internal", label: "Internal only" },
+      { value: "external", label: "External only" },
+    ])
+    control("Internal").onChange("internal")
+    control("Internal").onChange(null)
+    expect(onChange.mock.calls).toEqual([[{ internal: "internal" }], [{ internal: undefined }]])
+  })
 })
