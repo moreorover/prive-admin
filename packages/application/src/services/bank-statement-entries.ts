@@ -50,6 +50,7 @@ export async function listBankStatementEntries(input: {
   bankAccountIds?: string[]
   legalEntityId?: string
   status?: "PENDING" | "IGNORED"
+  isInternal?: boolean
   from?: string
   to?: string
   query?: string

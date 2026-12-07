@@ -94,6 +94,7 @@ export function BankTransactionsTable({
             <Table.Th ta="right">Amount</Table.Th>
             <Table.Th>Counterparty</Table.Th>
             <Table.Th>Purpose</Table.Th>
+            <Table.Th>Internal</Table.Th>
             <Table.Th ta="center" w={60}>
               Files
             </Table.Th>
@@ -131,7 +132,7 @@ export function BankTransactionsTable({
           ))}
           {entries.length === 0 && (
             <Table.Tr>
-              <Table.Td colSpan={8} ta="center" c="dimmed">
+              <Table.Td colSpan={9} ta="center" c="dimmed">
                 No entries.
               </Table.Td>
             </Table.Tr>
@@ -215,16 +216,14 @@ function StatementEntryRow({
       </Table.Td>
       <Table.Td>{entry.counterpartyName ?? "—"}</Table.Td>
       <Table.Td>
-        <Group gap="xs" wrap="nowrap">
-          <Text size="xs" lineClamp={2}>
-            {entry.purpose ?? "—"}
-          </Text>
-          {entry.isInternal ? (
-            <Badge size="xs" variant="light" color="blue">
-              Internal
-            </Badge>
-          ) : null}
-        </Group>
+        <Text size="xs" lineClamp={2}>
+          {entry.purpose ?? "—"}
+        </Text>
+      </Table.Td>
+      <Table.Td>
+        <Badge size="sm" variant="light" color={entry.isInternal ? "blue" : "gray"}>
+          {entry.isInternal ? "Internal" : "External"}
+        </Badge>
       </Table.Td>
       <Table.Td ta="center">
         <AttachmentsCell

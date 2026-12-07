@@ -1,4 +1,4 @@
-import { MultiSelect, Stack, Text, TextInput } from "@mantine/core"
+import { MultiSelect, Select, Stack, Text, TextInput } from "@mantine/core"
 import { DateInput } from "@mantine/dates"
 import { IconSearch } from "@tabler/icons-react"
 
@@ -65,6 +65,17 @@ export function BankTransactionFilters({
         clearable
         value={values.from ?? null}
         onChange={(value) => onChange({ from: value ?? undefined })}
+      />
+      <Select
+        label="Internal"
+        clearable
+        placeholder="All transactions"
+        data={[
+          { value: "internal", label: "Internal only" },
+          { value: "external", label: "External only" },
+        ]}
+        value={values.internal ?? null}
+        onChange={(value) => onChange({ internal: value === "internal" || value === "external" ? value : undefined })}
       />
       <DateInput
         label="To"

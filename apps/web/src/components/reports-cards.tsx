@@ -10,9 +10,10 @@ type BankAccountMonthlyBreakdown = {
   iban: string
   currency: string
   legalEntityName: string
-  months: { month: number; in: number; out: number }[]
+  months: { month: number; in: number; out: number; balance: number }[]
   totalIn: number
   totalOut: number
+  endingBalance: number
 }
 
 export function BankAccountReportBlock({ a }: { a: BankAccountMonthlyBreakdown }) {
@@ -26,8 +27,8 @@ export function BankAccountReportBlock({ a }: { a: BankAccountMonthlyBreakdown }
               {a.legalEntityName} · {a.iban}
             </Text>
           </Stack>
-          <Text size="sm" c={a.totalIn - a.totalOut >= 0 ? "teal" : "red"} fw={600} ta="right">
-            Net {formatMinor(a.totalIn - a.totalOut, a.currency as Currency)}
+          <Text size="sm" c={a.endingBalance >= 0 ? "teal" : "red"} fw={600} ta="right">
+            Balance {formatMinor(a.endingBalance, a.currency as Currency)}
           </Text>
         </Group>
         <Box style={{ overflowX: "auto" }}>
@@ -37,12 +38,11 @@ export function BankAccountReportBlock({ a }: { a: BankAccountMonthlyBreakdown }
                 <Table.Th>Month</Table.Th>
                 <Table.Th ta="right">In</Table.Th>
                 <Table.Th ta="right">Out</Table.Th>
-                <Table.Th ta="right">Net</Table.Th>
+                <Table.Th ta="right">Balance</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {a.months.map((m) => {
-                const net = m.in - m.out
                 return (
                   <Table.Tr key={m.month}>
                     <Table.Td>{MONTH_NAMES[m.month - 1]}</Table.Td>
@@ -52,8 +52,8 @@ export function BankAccountReportBlock({ a }: { a: BankAccountMonthlyBreakdown }
                     <Table.Td ta="right" c={m.out > 0 ? "red" : "dimmed"}>
                       {formatMinor(m.out, a.currency as Currency)}
                     </Table.Td>
-                    <Table.Td ta="right" c={net > 0 ? "teal" : net < 0 ? "red" : "dimmed"} fw={500}>
-                      {formatMinor(net, a.currency as Currency)}
+                    <Table.Td ta="right" c={m.balance >= 0 ? "teal" : "red"} fw={500}>
+                      {formatMinor(m.balance, a.currency as Currency)}
                     </Table.Td>
                   </Table.Tr>
                 )
@@ -66,8 +66,8 @@ export function BankAccountReportBlock({ a }: { a: BankAccountMonthlyBreakdown }
                 <Table.Td ta="right" fw={600} c="red">
                   {formatMinor(a.totalOut, a.currency as Currency)}
                 </Table.Td>
-                <Table.Td ta="right" fw={700} c={a.totalIn - a.totalOut >= 0 ? "teal" : "red"}>
-                  {formatMinor(a.totalIn - a.totalOut, a.currency as Currency)}
+                <Table.Td ta="right" fw={700} c={a.endingBalance >= 0 ? "teal" : "red"}>
+                  {formatMinor(a.endingBalance, a.currency as Currency)}
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>
