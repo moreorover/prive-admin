@@ -32,7 +32,7 @@ describe("bank statement entry repository", () => {
     const values = Array.from({ length: 16 }, (_, index) => statementEntryValue(`ref-${index}`))
 
     const inserted = await importBankStatementEntries(database as never, {
-      accountIban: "LT307300010202470914",
+      accountIban: "LT121000011101001000",
       values,
     })
 
@@ -52,7 +52,7 @@ function statementEntryValue(externalRef: string): StatementEntryValue {
     amount: 13000,
     currency: "EUR",
     direction: "C",
-    counterpartyName: "Jelena Pavliukoviciene",
+    counterpartyName: "Test Customer",
     counterpartyIban: null,
     counterpartyBank: null,
     swift: null,
@@ -369,7 +369,7 @@ describe("bank statement entry listing", () => {
       status: "PENDING",
       from: "2026-11-01",
       to: "2026-11-30",
-      query: "pAvLi",
+      query: "customer",
     })
     expect(result.items.map((row) => row.id)).toEqual(["start"])
     expect(result.totalCount).toBe(1)
