@@ -107,6 +107,7 @@ function parseSwedbankCsv(content: string): BankCsvParse {
 
   let accountIban = ""
   const rows: BankCsvRow[] = []
+  const externalRefOccurrences = new Map<string, number>()
 
   for (const cols of records.slice(1)) {
     if ((cols[1] ?? "").trim() !== "20") continue
@@ -122,8 +123,11 @@ function parseSwedbankCsv(content: string): BankCsvParse {
 
     const amount = decimalToMinor(cols[5] ?? "0")
     const currency = (cols[6] ?? "").trim()
-    const externalRef = (cols[8] ?? "").trim()
-    if (!externalRef) continue
+    const rawExternalRef = (cols[8] ?? "").trim()
+    if (!rawExternalRef) continue
+    const occurrence = (externalRefOccurrences.get(rawExternalRef) ?? 0) + 1
+    externalRefOccurrences.set(rawExternalRef, occurrence)
+    const externalRef = occurrence === 1 ? rawExternalRef : `${rawExternalRef}-${occurrence}`
 
     rows.push({
       docNumber: (cols[11] ?? "").trim(),

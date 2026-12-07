@@ -76,6 +76,18 @@ describe("bank CSV parser", () => {
       ],
     })
   })
+
+  it("keeps repeated Swedbank references unique for separate fee rows", () => {
+    const csv = [
+      '"Sąskaitos Nr.","","Data","Gavėjas","Paaiškinimai","Suma","Valiuta","D/K","Įrašo Nr.","Kodas","Įmokos kodas","Dok. Nr.","Kliento kodas mokėtojo IS","Kliento kodas","Pradinis mokėtojas","Galutinis gavėjas",',
+      '"LT121000011101001000","20","2026-06-12","","Cash withdrawal","350.00","EUR","D","test-ref","K","","","",',
+      '"LT121000011101001000","20","2026-06-12","","Cash withdrawal fee","7.00","EUR","D","test-ref","K","","","",',
+    ].join("\n")
+
+    const parsed = parseBankCsv(csv)
+
+    expect(parsed.rows.map((row) => row.externalRef)).toEqual(["test-ref", "test-ref-2"])
+  })
 })
 
 const database = vi.hoisted(() => ({
