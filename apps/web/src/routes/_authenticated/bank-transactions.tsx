@@ -54,7 +54,7 @@ function RouteComponent() {
     ...trpc.bankStatementAttachments.list.queryOptions({ assignmentStatus: "unassigned", pageSize: 100 }),
     enabled: !!openAttachmentEntryId,
   })
-  const { ignore, undo } = useBankStatementEntryActions({
+  const { ignore, undo, setInternal } = useBankStatementEntryActions({
     onStatusChanged: () => {
       setOpenAttachmentEntryId(null)
       void navigate({ search: (current) => ({ ...current, page: 1 }) })
@@ -91,6 +91,7 @@ function RouteComponent() {
         unassignPending: unassign.isPending,
         ignorePending: ignore.isPending,
         undoPending: undo.isPending,
+        internalPending: setInternal.isPending,
         onOpenAttachmentEntryChange: setOpenAttachmentEntryId,
         onAssign: (id, entryId) => assign.mutate({ id, entryId }),
         onRemove: (id) => remove.mutate({ id }),
@@ -98,6 +99,7 @@ function RouteComponent() {
         onUpload: handleUpload,
         onIgnore: (id) => ignore.mutate({ id }),
         onUndo: (id) => undo.mutate({ id }),
+        onSetInternal: (id, isInternal) => setInternal.mutate({ id, isInternal }),
       }}
       onFiltersChange={(filters) => {
         setOpenAttachmentEntryId(null)

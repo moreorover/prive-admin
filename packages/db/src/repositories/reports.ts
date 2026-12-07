@@ -36,6 +36,7 @@ export async function bankAccountMonthlyBreakdownRows(
       and(
         gte(bankStatementEntry.date, yearStart),
         lt(bankStatementEntry.date, yearEnd),
+        eq(bankStatementEntry.isInternal, false),
         inArray(bankStatementEntry.bankAccountId, accountIds),
       ),
     )
