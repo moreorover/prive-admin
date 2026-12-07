@@ -27,6 +27,7 @@ function reviewProps() {
     unassignPending: false,
     ignorePending: false,
     undoPending: true,
+    internalPending: false,
     onOpenAttachmentEntryChange: vi.fn<BankTransactionsTableProps["onOpenAttachmentEntryChange"]>(),
     onAssign: vi.fn<BankTransactionsTableProps["onAssign"]>(),
     onRemove: vi.fn<BankTransactionsTableProps["onRemove"]>(),
@@ -34,6 +35,7 @@ function reviewProps() {
     onUpload: vi.fn<BankTransactionsTableProps["onUpload"]>(),
     onIgnore: vi.fn<BankTransactionsTableProps["onIgnore"]>(),
     onUndo: vi.fn<BankTransactionsTableProps["onUndo"]>(),
+    onSetInternal: vi.fn<BankTransactionsTableProps["onSetInternal"]>(),
   }
 }
 const timestamp = "2026-11-22T00:00:00.000Z"
@@ -53,6 +55,7 @@ const entry = {
   purpose: "Workspace invoice",
   transactionType: null,
   status: "PENDING",
+  isInternal: false,
   importedAt: timestamp,
   createdAt: timestamp,
   updatedAt: timestamp,

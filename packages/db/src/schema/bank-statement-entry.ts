@@ -24,6 +24,7 @@ export const bankStatementEntry = sqliteTable(
     purpose: text("purpose"),
     transactionType: text("transaction_type"),
     status: text("status").notNull().default("PENDING"), // 'PENDING' | 'IGNORED'
+    isInternal: integer("is_internal", { mode: "boolean" }).notNull().default(false),
     importedAt: createdAt("imported_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

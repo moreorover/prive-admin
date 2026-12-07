@@ -47,6 +47,7 @@ export async function importBankStatementEntries(
       swift: string | null
       purpose: string | null
       transactionType: string | null
+      isInternal: boolean
     }>
   },
 ) {
@@ -171,6 +172,15 @@ export async function undoBankStatementEntry(database: Db = db, id: string) {
     .set({ status: "PENDING" })
     .where(eq(bankStatementEntry.id, id))
     .returning({ id: bankStatementEntry.id, status: bankStatementEntry.status })
+  return row
+}
+
+export async function setBankStatementEntryInternal(database: Db = db, input: { id: string; isInternal: boolean }) {
+  const [row] = await database
+    .update(bankStatementEntry)
+    .set({ isInternal: input.isInternal })
+    .where(eq(bankStatementEntry.id, input.id))
+    .returning({ id: bankStatementEntry.id, isInternal: bankStatementEntry.isInternal })
   return row
 }
 

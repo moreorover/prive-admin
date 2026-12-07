@@ -58,6 +58,7 @@ function statementEntryValue(externalRef: string): StatementEntryValue {
     swift: null,
     purpose: "Plaukai",
     transactionType: "MK",
+    isInternal: false,
   }
 }
 

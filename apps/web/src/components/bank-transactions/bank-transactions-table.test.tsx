@@ -19,6 +19,7 @@ const entries = [
     counterpartyName: "Customer",
     purpose: "Invoice 42",
     status: "PENDING",
+    isInternal: false,
     bankAccount: { displayName: "Main", iban: "LT123", legalEntity: { name: "First company" } },
   },
   {
@@ -30,6 +31,7 @@ const entries = [
     counterpartyName: null,
     purpose: null,
     status: "IGNORED",
+    isInternal: true,
     bankAccount: { displayName: "Reserve", iban: "GB456", legalEntity: { name: "Second company" } },
   },
 ]
@@ -51,6 +53,7 @@ function props() {
     unassignPending: false,
     ignorePending: true,
     undoPending: false,
+    internalPending: false,
     onPageChange: vi.fn<BankTransactionsTableProps["onPageChange"]>(),
     onOpenAttachmentEntryChange: vi.fn<BankTransactionsTableProps["onOpenAttachmentEntryChange"]>(),
     onAssign: vi.fn<BankTransactionsTableProps["onAssign"]>(),
@@ -59,6 +62,7 @@ function props() {
     onUpload: vi.fn<BankTransactionsTableProps["onUpload"]>(async () => {}),
     onIgnore: vi.fn<BankTransactionsTableProps["onIgnore"]>(),
     onUndo: vi.fn<BankTransactionsTableProps["onUndo"]>(),
+    onSetInternal: vi.fn<BankTransactionsTableProps["onSetInternal"]>(),
   }
 }
 function rows(input: ReturnType<typeof props>) {
@@ -141,16 +145,39 @@ describe("BankTransactionsTable", () => {
 
   it("selects ignore or undo by status and respects route pending state", () => {
     const input = props()
-    const actions = rows(input).map((row) => elements(row).find((el) => el.type === Menu.Item)!.props)
-    expect(actions[0].disabled).toBe(true)
-    expect(actions[1].disabled).toBe(false)
-    actions[0].onClick()
-    actions[1].onClick()
+    const actions = rows(input).map((row) =>
+      elements(row)
+        .filter((el) => el.type === Menu.Item)
+        .map((el) => el.props),
+    )
+    const ignore = actions[0]!.find((action) => action.children === "Ignore")!
+    const undo = actions[1]!.find((action) => Array.isArray(action.children))!
+    expect(ignore.disabled).toBe(true)
+    expect(undo.disabled).toBe(false)
+    ignore.onClick()
+    undo.onClick()
     expect(input.onIgnore).toHaveBeenCalledWith("entry-1")
     expect(input.onUndo).toHaveBeenCalledWith("entry-2")
     const pagination = elements(BankTransactionsTable(input)).find((el) => el.type === Pagination)!
     pagination.props.onChange(3)
     expect(input.onPageChange).toHaveBeenCalledWith(3)
+  })
+
+  it("toggles the internal flag from the row actions", () => {
+    const input = props()
+    const actions = rows(input).map((row) =>
+      elements(row)
+        .filter((el) => el.type === Menu.Item)
+        .map((el) => el.props),
+    )
+    const mark = actions[0]!.find((action) => action.children === "Mark as internal")!
+    const unmark = actions[1]!.find((action) => action.children === "Unmark internal")!
+
+    mark.onClick()
+    unmark.onClick()
+
+    expect(input.onSetInternal).toHaveBeenNthCalledWith(1, "entry-1", true)
+    expect(input.onSetInternal).toHaveBeenNthCalledWith(2, "entry-2", false)
   })
 
   it("renders an empty state spanning all eight columns and accepts legacy rows without account context", () => {

@@ -1,4 +1,4 @@
-import { ActionIcon, Card, Group, Menu, Pagination, Table, Text } from "@mantine/core"
+import { ActionIcon, Badge, Card, Group, Menu, Pagination, Table, Text } from "@mantine/core"
 import { IconDotsVertical } from "@tabler/icons-react"
 
 import { type AttachmentPreview } from "@/components/attachment-preview"
@@ -16,6 +16,7 @@ export type StatementEntry = {
   counterpartyName: string | null
   purpose: string | null
   status: string
+  isInternal: boolean
   bankAccount?: {
     displayName: string | null
     iban?: string | null
@@ -41,6 +42,7 @@ export type BankTransactionsTableProps = {
   unassignPending: boolean
   ignorePending: boolean
   undoPending: boolean
+  internalPending: boolean
   onPageChange: (page: number) => void
   onOpenAttachmentEntryChange: (entryId: string | null) => void
   onAssign: (id: string, entryId: string) => void
@@ -49,6 +51,7 @@ export type BankTransactionsTableProps = {
   onUpload: (file: File, entryId: string) => Promise<void>
   onIgnore: (id: string) => void
   onUndo: (id: string) => void
+  onSetInternal: (id: string, isInternal: boolean) => void
 }
 
 export function BankTransactionsTable({
@@ -69,6 +72,7 @@ export function BankTransactionsTable({
   unassignPending,
   ignorePending,
   undoPending,
+  internalPending,
   onPageChange,
   onOpenAttachmentEntryChange,
   onAssign,
@@ -77,6 +81,7 @@ export function BankTransactionsTable({
   onUpload,
   onIgnore,
   onUndo,
+  onSetInternal,
 }: BankTransactionsTableProps) {
   return (
     <Card withBorder radius={radius}>
@@ -112,6 +117,7 @@ export function BankTransactionsTable({
               }}
               ignorePending={ignorePending}
               undoPending={undoPending}
+              internalPending={internalPending}
               opened={openAttachmentEntryId === entry.id}
               onOpenChange={(opened) => onOpenAttachmentEntryChange(opened ? entry.id : null)}
               onAssign={(id) => onAssign(id, entry.id)}
@@ -120,6 +126,7 @@ export function BankTransactionsTable({
               onUpload={(file) => void onUpload(file, entry.id)}
               onIgnore={onIgnore}
               onUndo={onUndo}
+              onSetInternal={onSetInternal}
             />
           ))}
           {entries.length === 0 && (
@@ -153,6 +160,7 @@ function StatementEntryRow({
   pending,
   ignorePending,
   undoPending,
+  internalPending,
   opened,
   onOpenChange,
   onAssign,
@@ -161,6 +169,7 @@ function StatementEntryRow({
   onUpload,
   onIgnore,
   onUndo,
+  onSetInternal,
 }: {
   entry: StatementEntry
   attachmentCount: number
@@ -170,6 +179,7 @@ function StatementEntryRow({
   pending: AttachmentPendingState
   ignorePending: boolean
   undoPending: boolean
+  internalPending: boolean
   opened: boolean
   onOpenChange: (opened: boolean) => void
   onAssign: (id: string) => void
@@ -178,6 +188,7 @@ function StatementEntryRow({
   onUpload: (file: File) => void
   onIgnore: (id: string) => void
   onUndo: (id: string) => void
+  onSetInternal: (id: string, isInternal: boolean) => void
 }) {
   const sign = entry.direction === "C" ? "+" : "−"
   const color = entry.direction === "C" ? "teal" : "red"
@@ -204,9 +215,16 @@ function StatementEntryRow({
       </Table.Td>
       <Table.Td>{entry.counterpartyName ?? "—"}</Table.Td>
       <Table.Td>
-        <Text size="xs" lineClamp={2}>
-          {entry.purpose ?? "—"}
-        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Text size="xs" lineClamp={2}>
+            {entry.purpose ?? "—"}
+          </Text>
+          {entry.isInternal ? (
+            <Badge size="xs" variant="light" color="blue">
+              Internal
+            </Badge>
+          ) : null}
+        </Group>
       </Table.Td>
       <Table.Td ta="center">
         <AttachmentsCell
@@ -231,6 +249,9 @@ function StatementEntryRow({
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
+            <Menu.Item disabled={internalPending} onClick={() => onSetInternal(entry.id, !entry.isInternal)}>
+              {entry.isInternal ? "Unmark internal" : "Mark as internal"}
+            </Menu.Item>
             {entry.status === "PENDING" ? (
               <Menu.Item color="gray" disabled={ignorePending} onClick={() => onIgnore(entry.id)}>
                 Ignore

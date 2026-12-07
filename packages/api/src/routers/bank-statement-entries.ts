@@ -4,6 +4,7 @@ import {
   importBankStatementCsv,
   previewBankStatementCsv,
   listBankStatementEntries,
+  setBankStatementEntryInternal,
   undoBankStatementEntry,
 } from "@prive-admin-tanstack/application/services"
 import { z } from "zod"
@@ -81,4 +82,14 @@ export const bankStatementEntriesRouter = router({
       throw toTrpcError(error)
     }
   }),
+
+  setInternal: protectedProcedure
+    .input(z.object({ id: z.string().min(1), isInternal: z.boolean() }))
+    .mutation(async ({ input }) => {
+      try {
+        return await setBankStatementEntryInternal(input.id, input.isInternal)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })
