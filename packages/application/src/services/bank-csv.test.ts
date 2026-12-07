@@ -45,7 +45,7 @@ describe("bank CSV parser", () => {
     })
   })
 
-  it("keeps the account IBAN when a statement only contains own-account transfers", () => {
+  it("imports statements whose only transaction is an own-account transfer", () => {
     const csv = [
       '"Sąskaitos Nr.","","Data","Gavėjas","Paaiškinimai","Suma","Valiuta","D/K","Įrašo Nr.","Kodas","Įmokos kodas","Dok. Nr.","Kliento kodas mokėtojo IS","Kliento kodas","Pradinis mokėtojas","Galutinis gavėjas",',
       '"LT121000011101001000","20","2026-12-03","Test Account Holder","Transfer between own accounts","8000.00","EUR","K","2026120303506904","MK","","","",',
@@ -53,7 +53,28 @@ describe("bank CSV parser", () => {
       '"LT121000011101001000","86","2026-12-07","","Likutis pabaigai","8000.00","EUR","K","","LS","","","",',
     ].join("\n")
 
-    expect(parseBankCsv(csv)).toEqual({ accountIban: "LT121000011101001000", rows: [] })
+    expect(parseBankCsv(csv)).toEqual({
+      accountIban: "LT121000011101001000",
+      rows: [
+        {
+          docNumber: "",
+          date: "2026-12-03",
+          currency: "EUR",
+          amount: 800000,
+          counterpartyName: "Test Account Holder",
+          counterpartyIban: null,
+          counterpartyBank: null,
+          swift: null,
+          purpose: "Transfer between own accounts",
+          externalRef: "2026120303506904",
+          transactionType: "MK",
+          direction: "C",
+          accountAmount: 800000,
+          accountIban: "LT121000011101001000",
+          accountCurrency: "EUR",
+        },
+      ],
+    })
   })
 })
 

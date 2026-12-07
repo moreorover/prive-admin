@@ -50,10 +50,6 @@ function transactionDate(value: string): string {
   return date
 }
 
-function isSwedbankOwnAccountTransfer(cols: string[]): boolean {
-  return (cols[4] ?? "").trim().toLowerCase() === "transfer between own accounts"
-}
-
 function parseSebCsv(content: string): BankCsvParse {
   const stripped = content.charCodeAt(0) === 0xfeff ? content.slice(1) : content
   const records = parseCsv(stripped, {
@@ -117,7 +113,6 @@ function parseSwedbankCsv(content: string): BankCsvParse {
 
     const iban = (cols[0] ?? "").trim()
     if (!accountIban) accountIban = iban
-    if (isSwedbankOwnAccountTransfer(cols)) continue
 
     const directionRaw = (cols[7] ?? "").trim()
     let direction: "D" | "C"
