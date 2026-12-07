@@ -6,6 +6,7 @@ import {
   listBankStatementEntries as fetchBankStatementEntries,
   listBankAccounts,
   previewBankStatementEntries,
+  setBankStatementEntryInternal as patchSetBankStatementEntryInternal,
   undoBankStatementEntry as patchUndoBankStatementEntry,
 } from "@prive-admin-tanstack/db"
 
@@ -28,6 +29,7 @@ export async function importBankStatementEntries(input: {
     swift: string | null
     purpose: string | null
     transactionType: string | null
+    isInternal: boolean
   }>
 }) {
   try {
@@ -71,6 +73,12 @@ export async function undoBankStatementEntry(id: string) {
   const row = await patchUndoBankStatementEntry(undefined, id)
   if (!row) throw notFound("Statement entry not found")
   return row
+}
+
+export async function setBankStatementEntryInternal(id: string, isInternal: boolean) {
+  const result = await patchSetBankStatementEntryInternal(undefined, { id, isInternal })
+  if (!result) throw notFound("Statement entry not found")
+  return result
 }
 
 function normalizeIban(value: string) {
@@ -148,6 +156,7 @@ export async function importBankStatementCsv(input: { csv: string }) {
     swift: row.swift,
     purpose: row.purpose,
     transactionType: row.transactionType,
+    isInternal: row.isInternal,
   }))
   const inserted = values.length ? await importBankStatementEntries({ accountIban, values }) : []
   return { accountIban, total: values.length, inserted: inserted.length, skipped: values.length - inserted.length }

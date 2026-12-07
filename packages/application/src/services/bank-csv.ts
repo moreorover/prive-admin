@@ -12,6 +12,7 @@ export type BankCsvRow = {
   purpose: string | null
   externalRef: string
   transactionType: string | null
+  isInternal: boolean
   direction: "D" | "C"
   accountAmount: number
   accountIban: string
@@ -50,6 +51,15 @@ function transactionDate(value: string): string {
   return date
 }
 
+function isInternalTransfer(purpose: string | null, accountIban: string): boolean {
+  const normalizedPurpose = purpose?.toLowerCase() ?? ""
+  return (
+    normalizedPurpose.includes("transfer between own accounts") ||
+    normalizedPurpose.includes("pervedimas tarp savo sąskaitų") ||
+    normalizedPurpose.replace(/\s/g, "").toUpperCase().includes(accountIban.replace(/\s/g, "").toUpperCase())
+  )
+}
+
 function parseSebCsv(content: string): BankCsvParse {
   const stripped = content.charCodeAt(0) === 0xfeff ? content.slice(1) : content
   const records = parseCsv(stripped, {
@@ -85,6 +95,7 @@ function parseSebCsv(content: string): BankCsvParse {
       purpose: emptyToNull(cols[9]),
       externalRef,
       transactionType: emptyToNull(cols[12]),
+      isInternal: false,
       direction: directionRaw,
       accountAmount: decimalToMinor(cols[15] ?? "0"),
       accountIban: (cols[16] ?? "").trim(),
@@ -128,6 +139,7 @@ function parseSwedbankCsv(content: string): BankCsvParse {
     const occurrence = (externalRefOccurrences.get(rawExternalRef) ?? 0) + 1
     externalRefOccurrences.set(rawExternalRef, occurrence)
     const externalRef = occurrence === 1 ? rawExternalRef : `${rawExternalRef}-${occurrence}`
+    const purpose = emptyToNull(cols[4])
 
     rows.push({
       docNumber: (cols[11] ?? "").trim(),
@@ -138,9 +150,10 @@ function parseSwedbankCsv(content: string): BankCsvParse {
       counterpartyIban: null,
       counterpartyBank: null,
       swift: null,
-      purpose: emptyToNull(cols[4]),
+      purpose,
       externalRef,
       transactionType: emptyToNull(cols[9]),
+      isInternal: isInternalTransfer(purpose, iban),
       direction,
       accountAmount: amount,
       accountIban: iban,

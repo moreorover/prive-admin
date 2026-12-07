@@ -70,7 +70,20 @@ export function useBankStatementEntryActions({
     onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
-  return { importCsv, ignore, undo }
+  const setInternal = useMutation({
+    ...trpc.bankStatementEntries.setInternal.mutationOptions(),
+    onSuccess: async (_, values) => {
+      onStatusChanged?.()
+      notifications.show({ color: "green", message: values.isInternal ? "Marked as internal" : "Unmarked as internal" })
+      await Promise.all([
+        invalidateEntries(),
+        queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
+      ])
+    },
+    onError: (err) => notifications.show({ color: "red", message: err.message }),
+  })
+
+  return { importCsv, ignore, undo, setInternal }
 }
 
 export function useBankEntryAttachmentActions() {
