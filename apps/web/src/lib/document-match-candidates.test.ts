@@ -14,13 +14,13 @@ const candidates: DocumentMatchCandidate[] = [
     amount: 5000,
     currency: "EUR",
     direction: "C",
-    counterpartyName: "Vaitkiene Greta",
+    counterpartyName: "Test Customer A",
     status: "PENDING",
     bankAccount: {
       id: "account-1",
-      displayName: "LT307300010202470914",
+      displayName: "TEST-ACCOUNT-1",
       bankName: "Swedbank",
-      legalEntity: { id: "entity-1", name: "Prive LT IV" },
+      legalEntity: { id: "entity-1", name: "Test Legal Entity 1" },
     },
   },
   {
@@ -29,13 +29,13 @@ const candidates: DocumentMatchCandidate[] = [
     amount: 37_000,
     currency: "EUR",
     direction: "C",
-    counterpartyName: "Remigija Simonaite",
+    counterpartyName: "Test Customer B",
     status: "PENDING",
     bankAccount: {
       id: "account-2",
-      displayName: "LT577044090116053605",
+      displayName: "TEST-ACCOUNT-2",
       bankName: "SEB Bankas",
-      legalEntity: { id: "entity-2", name: "Prive LT MB" },
+      legalEntity: { id: "entity-2", name: "Test Legal Entity 2" },
     },
   },
 ]
@@ -46,7 +46,7 @@ describe("document match candidates", () => {
       filterDocumentMatchCandidates(candidates, {
         legalEntityId: "entity-2",
         bankAccountId: "account-2",
-        counterparty: "remigija",
+        counterparty: "customer b",
         date: "2026-07-09",
         amount: "370",
       }).map((candidate) => candidate.id),
@@ -56,10 +56,10 @@ describe("document match candidates", () => {
   it("derives bank account options from the selected legal entity", () => {
     expect(getDocumentMatchFilterOptions(candidates, "entity-1")).toEqual({
       legalEntities: [
-        { value: "entity-1", label: "Prive LT IV" },
-        { value: "entity-2", label: "Prive LT MB" },
+        { value: "entity-1", label: "Test Legal Entity 1" },
+        { value: "entity-2", label: "Test Legal Entity 2" },
       ],
-      bankAccounts: [{ value: "account-1", label: "LT307300010202470914 · Swedbank" }],
+      bankAccounts: [{ value: "account-1", label: "TEST-ACCOUNT-1 · Swedbank" }],
     })
   })
 

@@ -138,7 +138,7 @@ function BankAccountFields({
       <TextInput
         label="IBAN"
         required
-        placeholder="LT577044090116053605"
+        placeholder="LT00 0000 0000 0000 0000"
         {...form.getInputProps("iban")}
         onChange={(e) => form.setFieldValue("iban", e.currentTarget.value.replace(/\s+/g, "").toUpperCase())}
       />

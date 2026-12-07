@@ -7,7 +7,7 @@ describe("bank CSV parser", () => {
   it.each(["2026-2-01", "2026-02-30", "not-a-date"])("rejects invalid transaction date %j", (date) => {
     const csv = [
       '"Sąskaitos Nr.","","Data","Gavėjas","Paaiškinimai","Suma","Valiuta","D/K","Įrašo Nr.","Kodas","Įmokos kodas","Dok. Nr.","Kliento kodas mokėtojo IS","Kliento kodas","Pradinis mokėtojas","Galutinis gavėjas",',
-      `"LT307300010202470914","20","${date}","Jelena Pavliukovičienė","Plaukai","130.00","EUR","K","2026073102381611","MK","","","",`,
+      `"LT121000011101001000","20","${date}","Test Customer","Test service","130.00","EUR","K","2026073102381611","MK","","","",`,
     ].join("\n")
 
     expect(() => parseBankCsv(csv)).toThrow("Invalid transaction date")
@@ -16,33 +16,44 @@ describe("bank CSV parser", () => {
   it("detects localized Swedbank CSV exports by account header", () => {
     const csv = [
       '"Sąskaitos Nr.","","Data","Gavėjas","Paaiškinimai","Suma","Valiuta","D/K","Įrašo Nr.","Kodas","Įmokos kodas","Dok. Nr.","Kliento kodas mokėtojo IS","Kliento kodas","Pradinis mokėtojas","Galutinis gavėjas",',
-      '"LT307300010202470914","20","2026-07-31","Jelena Pavliukovičienė","Plaukai","130.00","EUR","K","2026073102381611","MK","","","",',
+      '"LT121000011101001000","20","2026-07-31","Test Customer","Test service","130.00","EUR","K","2026073102381611","MK","","","",',
     ].join("\n")
 
     const parsed = parseBankCsv(csv)
 
     expect(parsed).toEqual({
-      accountIban: "LT307300010202470914",
+      accountIban: "LT121000011101001000",
       rows: [
         {
           docNumber: "",
           date: "2026-07-31",
           currency: "EUR",
           amount: 13000,
-          counterpartyName: "Jelena Pavliukovičienė",
+          counterpartyName: "Test Customer",
           counterpartyIban: null,
           counterpartyBank: null,
           swift: null,
-          purpose: "Plaukai",
+          purpose: "Test service",
           externalRef: "2026073102381611",
           transactionType: "MK",
           direction: "C",
           accountAmount: 13000,
-          accountIban: "LT307300010202470914",
+          accountIban: "LT121000011101001000",
           accountCurrency: "EUR",
         },
       ],
     })
+  })
+
+  it("keeps the account IBAN when a statement only contains own-account transfers", () => {
+    const csv = [
+      '"Sąskaitos Nr.","","Data","Gavėjas","Paaiškinimai","Suma","Valiuta","D/K","Įrašo Nr.","Kodas","Įmokos kodas","Dok. Nr.","Kliento kodas mokėtojo IS","Kliento kodas","Pradinis mokėtojas","Galutinis gavėjas",',
+      '"LT121000011101001000","20","2026-12-03","Test Account Holder","Transfer between own accounts","8000.00","EUR","K","2026120303506904","MK","","","",',
+      '"LT121000011101001000","82","2026-12-07","","Apyvarta","8000.00","EUR","K","","K2","","","",',
+      '"LT121000011101001000","86","2026-12-07","","Likutis pabaigai","8000.00","EUR","K","","LS","","","",',
+    ].join("\n")
+
+    expect(parseBankCsv(csv)).toEqual({ accountIban: "LT121000011101001000", rows: [] })
   })
 })
 

@@ -114,10 +114,10 @@ function parseSwedbankCsv(content: string): BankCsvParse {
 
   for (const cols of records.slice(1)) {
     if ((cols[1] ?? "").trim() !== "20") continue
-    if (isSwedbankOwnAccountTransfer(cols)) continue
 
     const iban = (cols[0] ?? "").trim()
     if (!accountIban) accountIban = iban
+    if (isSwedbankOwnAccountTransfer(cols)) continue
 
     const directionRaw = (cols[7] ?? "").trim()
     let direction: "D" | "C"
