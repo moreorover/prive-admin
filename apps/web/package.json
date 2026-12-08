@@ -45,6 +45,6 @@
     "postcss-simple-vars": "7.0.1",
     "typescript": "catalog:",
     "vite-plus": "catalog:",
-    "wrangler": "4.169.1"
+    "wrangler": "4.170.0"
   }
 }
