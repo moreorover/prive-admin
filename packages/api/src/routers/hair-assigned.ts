@@ -8,7 +8,7 @@ import {
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema } from "../pagination"
 
 const hairAssignedListSchema = pageSchema.extend({
@@ -21,33 +21,37 @@ const hairAssignedListSchema = pageSchema.extend({
 })
 
 export const hairAssignedRouter = router({
-  list: protectedProcedure.input(hairAssignedListSchema).query(async ({ input }) => {
-    try {
-      const result = await listHairAssigned({
-        pageSize: input.pageSize,
-        offset: getOffset(input),
-        appointmentId: input.appointmentId,
-        customerId: input.customerId,
-        source: input.source,
-        search: input.search,
-        from: input.from,
-        to: input.to,
-      })
-      return pagedResult(result.items, input, result.totalCount)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  list: permissionProcedure("sales.read")
+    .input(hairAssignedListSchema)
+    .query(async ({ input }) => {
+      try {
+        const result = await listHairAssigned({
+          pageSize: input.pageSize,
+          offset: getOffset(input),
+          appointmentId: input.appointmentId,
+          customerId: input.customerId,
+          source: input.source,
+          search: input.search,
+          from: input.from,
+          to: input.to,
+        })
+        return pagedResult(result.items, input, result.totalCount)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
-    try {
-      return await getHairAssigned(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  get: permissionProcedure("sales.read")
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ input }) => {
+      try {
+        return await getHairAssigned(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  create: protectedProcedure
+  create: permissionProcedure("sales.create")
     .input(
       z.object({
         hairOrderId: z.string().min(1),
@@ -68,7 +72,7 @@ export const hairAssignedRouter = router({
       }
     }),
 
-  update: protectedProcedure
+  update: permissionProcedure("sales.update")
     .input(
       z.object({
         id: z.string().min(1),
@@ -90,11 +94,13 @@ export const hairAssignedRouter = router({
       }
     }),
 
-  delete: protectedProcedure.input(z.object({ id: z.string().min(1) })).mutation(async ({ input }) => {
-    try {
-      return await deleteHairAssigned(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  delete: permissionProcedure("sales.delete")
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      try {
+        return await deleteHairAssigned(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

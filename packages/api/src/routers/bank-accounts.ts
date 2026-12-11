@@ -2,7 +2,7 @@ import { createBankAccount, getBankAccount, updateBankAccount } from "@prive-adm
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 
 const currencySchema = z.enum(["EUR", "GBP"])
 
@@ -21,29 +21,20 @@ const bankAccountSchema = z.object({
 })
 
 export const bankAccountsRouter = router({
-  get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
-    try {
-      return await getBankAccount(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  get: permissionProcedure("banking.read")
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ input }) => {
+      try {
+        return await getBankAccount(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  create: protectedProcedure.input(bankAccountSchema).mutation(async ({ input }) => {
-    return createBankAccount({
-      legalEntityId: input.legalEntityId,
-      iban: input.iban,
-      currency: input.currency,
-      bankName: input.bankName,
-      swift: input.swift,
-      displayName: input.displayName,
-    })
-  }),
-
-  update: protectedProcedure.input(bankAccountSchema.required({ id: true })).mutation(async ({ input }) => {
-    try {
-      return await updateBankAccount({
-        id: input.id,
+  create: permissionProcedure("banking.create")
+    .input(bankAccountSchema)
+    .mutation(async ({ input }) => {
+      return createBankAccount({
         legalEntityId: input.legalEntityId,
         iban: input.iban,
         currency: input.currency,
@@ -51,8 +42,23 @@ export const bankAccountsRouter = router({
         swift: input.swift,
         displayName: input.displayName,
       })
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+    }),
+
+  update: permissionProcedure("banking.update")
+    .input(bankAccountSchema.required({ id: true }))
+    .mutation(async ({ input }) => {
+      try {
+        return await updateBankAccount({
+          id: input.id,
+          legalEntityId: input.legalEntityId,
+          iban: input.iban,
+          currency: input.currency,
+          bankName: input.bankName,
+          swift: input.swift,
+          displayName: input.displayName,
+        })
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

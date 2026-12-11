@@ -7,6 +7,7 @@ import { env } from "@prive-admin-tanstack/env/server"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { betterAuth } from "better-auth/minimal"
 import { admin } from "better-auth/plugins/admin"
+import { adminAc, userAc } from "better-auth/plugins/admin/access"
 import { twoFactor } from "better-auth/plugins/two-factor"
 
 type AppAuthOptions = BetterAuthOptions & {
@@ -36,6 +37,14 @@ type AppAuthOptions = BetterAuthOptions & {
 
 export type AppAuth = Auth<AppAuthOptions>
 
+const applicationRoles = {
+  admin: adminAc,
+  user: userAc,
+  receptionist: userAc,
+  finance: userAc,
+  manager: userAc,
+} as const
+
 export function createAuth(): AppAuth {
   const db = createDb()
 
@@ -50,7 +59,7 @@ export function createAuth(): AppAuth {
       disableSignUp: true,
     },
     plugins: [
-      admin(),
+      admin({ roles: applicationRoles, adminRoles: ["admin"], defaultRole: "user" }),
       passkey({
         rpName: "Privé",
         rpID: new URL(env.CORS_ORIGIN).hostname,

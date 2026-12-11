@@ -1,6 +1,6 @@
 import { useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { trpc } from "@/utils/trpc"
@@ -12,11 +12,15 @@ import {
   type CashTransactionFilters,
   defaultCashCustomersListInput,
 } from "./-data/cash-data"
+import { hasRoutePermission } from "./-data/permissions"
 
 const searchDebounceMs = 300
 
 export const Route = createFileRoute("/_authenticated/cash")({
   component: RouteComponent,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "finance.read")) throw redirect({ to: "/customers" })
+  },
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(

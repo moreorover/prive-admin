@@ -1,11 +1,13 @@
 import { createAdminUserService, type AdminUsersApi } from "@prive-admin-tanstack/application/services"
+import { applicationRoles } from "@prive-admin-tanstack/application/services/authorization"
 import { auth } from "@prive-admin-tanstack/auth"
 import { z } from "zod"
 
-import { protectedProcedure, router } from "../index"
+import { ownerProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema, searchSchema } from "../pagination"
 
-const roleSchema = z.union([z.string().min(1), z.array(z.string().min(1)).min(1)])
+const roleValueSchema = z.enum(applicationRoles)
+const roleSchema = z.union([roleValueSchema, z.array(roleValueSchema).min(1)])
 const userIdSchema = z.object({ userId: z.string().min(1) })
 // AppAuth is intentionally kept independent of plugin-specific endpoint types. The
 // admin plugin is installed in the auth package, so this is the transport boundary.
@@ -44,7 +46,7 @@ const updateSchema = z.object({
 })
 
 export const adminUsersRouter = router({
-  list: protectedProcedure.input(listSchema).query(async ({ ctx, input }) => {
+  list: ownerProcedure.input(listSchema).query(async ({ ctx, input }) => {
     const result = await adminService.list({
       headers: ctx.headers,
       query: {
@@ -63,19 +65,19 @@ export const adminUsersRouter = router({
     return pagedResult(result.users, input, result.total)
   }),
 
-  create: protectedProcedure
+  create: ownerProcedure
     .input(createSchema)
     .mutation(({ ctx, input }) => adminService.create({ headers: ctx.headers, body: input })),
 
-  update: protectedProcedure
+  update: ownerProcedure
     .input(updateSchema)
     .mutation(({ ctx, input }) => adminService.update({ headers: ctx.headers, body: input })),
 
-  remove: protectedProcedure
+  remove: ownerProcedure
     .input(userIdSchema)
     .mutation(({ ctx, input }) => adminService.remove({ headers: ctx.headers, body: input })),
 
-  ban: protectedProcedure
+  ban: ownerProcedure
     .input(
       userIdSchema.extend({
         banReason: z.string().trim().max(500).optional(),
@@ -84,15 +86,15 @@ export const adminUsersRouter = router({
     )
     .mutation(({ ctx, input }) => adminService.ban({ headers: ctx.headers, body: input })),
 
-  unban: protectedProcedure
+  unban: ownerProcedure
     .input(userIdSchema)
     .mutation(({ ctx, input }) => adminService.unban({ headers: ctx.headers, body: input })),
 
-  setRole: protectedProcedure
+  setRole: ownerProcedure
     .input(userIdSchema.extend({ role: roleSchema }))
     .mutation(({ ctx, input }) => adminService.setRole({ headers: ctx.headers, body: input })),
 
-  setPassword: protectedProcedure
+  setPassword: ownerProcedure
     .input(userIdSchema.extend({ newPassword: z.string().min(8) }))
     .mutation(({ ctx, input }) => adminService.setPassword({ headers: ctx.headers, body: input })),
 })

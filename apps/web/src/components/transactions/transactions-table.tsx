@@ -28,8 +28,8 @@ type TransactionsTableRootProps = {
 }
 
 type TransactionActionsProps = {
-  onEdit: (item: TransactionRow) => void
-  onDelete: (item: TransactionRow) => void
+  onEdit?: (item: TransactionRow) => void
+  onDelete?: (item: TransactionRow) => void
 }
 
 type TransactionPaginationProps = {
@@ -88,12 +88,16 @@ function createActionsColumn(): TransactionColumnComponent<TransactionActionsPro
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => onEdit(row)}>
-              Update
-            </Menu.Item>
-            <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => onDelete(row)}>
-              Delete
-            </Menu.Item>
+            {onEdit && (
+              <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => onEdit(row)}>
+                Update
+              </Menu.Item>
+            )}
+            {onDelete && (
+              <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => onDelete(row)}>
+                Delete
+              </Menu.Item>
+            )}
           </Menu.Dropdown>
         </Menu>
       </Table.Td>

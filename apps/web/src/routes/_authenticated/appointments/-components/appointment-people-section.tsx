@@ -11,21 +11,25 @@ export function AppointmentPeopleSection({
   onChangeMaster,
   onPickPersonnel,
   onCreateTransaction,
+  canUpdateAppointment,
 }: {
   master: Customer
   personnel: Person[]
   onChangeMaster: () => void
   onPickPersonnel: () => void
-  onCreateTransaction: (customerId: string) => void
+  onCreateTransaction?: (customerId: string) => void
+  canUpdateAppointment: boolean
 }) {
   return (
     <Group grow align="flex-start">
       <Card withBorder>
         <Group justify="space-between" mb="sm">
           <Title order={5}>Master</Title>
-          <Button variant="subtle" size="xs" leftSection={<IconUser size={12} />} onClick={onChangeMaster}>
-            Change
-          </Button>
+          {canUpdateAppointment && (
+            <Button variant="subtle" size="xs" leftSection={<IconUser size={12} />} onClick={onChangeMaster}>
+              Change
+            </Button>
+          )}
         </Group>
         <PersonCard person={master} onCreateTransaction={onCreateTransaction} />
       </Card>
@@ -33,9 +37,11 @@ export function AppointmentPeopleSection({
       <Card withBorder>
         <Group justify="space-between" mb="sm">
           <Title order={5}>Personnel</Title>
-          <Button variant="subtle" size="xs" leftSection={<IconUsers size={12} />} onClick={onPickPersonnel}>
-            Pick
-          </Button>
+          {canUpdateAppointment && (
+            <Button variant="subtle" size="xs" leftSection={<IconUsers size={12} />} onClick={onPickPersonnel}>
+              Pick
+            </Button>
+          )}
         </Group>
         {personnel.length > 0 ? (
           <Stack gap="xs">
@@ -57,7 +63,7 @@ export function AppointmentPeopleSection({
   )
 }
 
-function PersonCard({ person, onCreateTransaction }: { person: Customer; onCreateTransaction: (id: string) => void }) {
+function PersonCard({ person, onCreateTransaction }: { person: Customer; onCreateTransaction?: (id: string) => void }) {
   return (
     <Card withBorder padding="xs">
       <Group justify="space-between" gap="xs">
@@ -71,18 +77,20 @@ function PersonCard({ person, onCreateTransaction }: { person: Customer; onCreat
             {person.name}
           </Text>
         </Group>
-        <Menu shadow="md" width={180} position="bottom-end">
-          <Menu.Target>
-            <ActionIcon variant="subtle" size="sm" aria-label="Person actions">
-              <IconDots size={14} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item leftSection={<IconCash size={14} />} onClick={() => onCreateTransaction(person.id)}>
-              New transaction
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
+        {onCreateTransaction && (
+          <Menu shadow="md" width={180} position="bottom-end">
+            <Menu.Target>
+              <ActionIcon variant="subtle" size="sm" aria-label="Person actions">
+                <IconDots size={14} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconCash size={14} />} onClick={() => onCreateTransaction(person.id)}>
+                New transaction
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        )}
       </Group>
     </Card>
   )

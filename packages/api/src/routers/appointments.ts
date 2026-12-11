@@ -8,7 +8,7 @@ import {
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema } from "../pagination"
 
 const appointmentInputSchema = z.object({
@@ -39,41 +39,47 @@ const appointmentUpdateSchema = z
   })
 
 export const appointmentsRouter = router({
-  list: protectedProcedure.input(appointmentListSchema).query(async ({ input }) => {
-    const result = await listAppointments({
-      pageSize: input.pageSize,
-      offset: getOffset(input),
-      startDate: input.startDate,
-      endDate: input.endDate,
-      customerId: input.customerId,
-      salonId: input.salonId,
-    })
-    return pagedResult(result.items, input, result.totalCount)
-  }),
-
-  get: protectedProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {
-    try {
-      return await getAppointment(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
-
-  create: protectedProcedure.input(appointmentInputSchema).mutation(async ({ input }) => {
-    try {
-      return await createAppointment({
-        name: input.name,
-        startsAt: input.startsAt,
-        clientId: input.clientId,
-        masterId: input.masterId,
+  list: permissionProcedure("appointments.read")
+    .input(appointmentListSchema)
+    .query(async ({ input }) => {
+      const result = await listAppointments({
+        pageSize: input.pageSize,
+        offset: getOffset(input),
+        startDate: input.startDate,
+        endDate: input.endDate,
+        customerId: input.customerId,
         salonId: input.salonId,
       })
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+      return pagedResult(result.items, input, result.totalCount)
+    }),
 
-  linkPersonnel: protectedProcedure
+  get: permissionProcedure("appointments.read")
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      try {
+        return await getAppointment(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
+
+  create: permissionProcedure("appointments.create")
+    .input(appointmentInputSchema)
+    .mutation(async ({ input }) => {
+      try {
+        return await createAppointment({
+          name: input.name,
+          startsAt: input.startsAt,
+          clientId: input.clientId,
+          masterId: input.masterId,
+          salonId: input.salonId,
+        })
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
+
+  linkPersonnel: permissionProcedure("appointments.update")
     .input(z.object({ appointmentId: z.string().min(1), personnelIds: z.array(z.string().min(1)) }))
     .mutation(async ({ input }) => {
       try {
@@ -83,11 +89,13 @@ export const appointmentsRouter = router({
       }
     }),
 
-  update: protectedProcedure.input(appointmentUpdateSchema).mutation(async ({ input }) => {
-    try {
-      return await updateAppointment(input)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  update: permissionProcedure("appointments.update")
+    .input(appointmentUpdateSchema)
+    .mutation(async ({ input }) => {
+      try {
+        return await updateAppointment(input)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

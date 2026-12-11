@@ -8,7 +8,7 @@ import {
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema, searchSchema } from "../pagination"
 
 const pgIntegerSchema = z.number().int().min(-2147483648).max(2147483647)
@@ -38,59 +38,67 @@ function dateToTimestampStart(value: string) {
 }
 
 export const cashTransactionsRouter = router({
-  list: protectedProcedure.input(listSchema).query(async ({ input }) => {
-    const result = await listCashTransactions({
-      pageSize: input.pageSize,
-      offset: getOffset(input),
-      search: input.search ?? undefined,
-      customerId: input.customerId,
-      currency: input.currency,
-      direction: input.direction,
-      dateFrom: input.dateFrom,
-      dateTo: input.dateTo,
-    })
-    return pagedResult(result.items, input, result.totalCount)
-  }),
-
-  create: protectedProcedure.input(cashTransactionSchema).mutation(async ({ input, ctx }) => {
-    try {
-      await getCustomer(input.customerId)
-      return await createCashTransaction({
+  list: permissionProcedure("finance.read")
+    .input(listSchema)
+    .query(async ({ input }) => {
+      const result = await listCashTransactions({
+        pageSize: input.pageSize,
+        offset: getOffset(input),
+        search: input.search ?? undefined,
         customerId: input.customerId,
-        createdById: ctx.session.user.id,
-        createdAt: dateToTimestampStart(input.createdAt),
-        description: input.description?.trim() || null,
-        notes: input.notes?.trim() || null,
-        amount: input.amount,
         currency: input.currency,
+        direction: input.direction,
+        dateFrom: input.dateFrom,
+        dateTo: input.dateTo,
       })
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+      return pagedResult(result.items, input, result.totalCount)
+    }),
 
-  update: protectedProcedure.input(cashTransactionSchema.required({ id: true })).mutation(async ({ input }) => {
-    try {
-      await getCustomer(input.customerId)
-      return await updateCashTransaction({
-        id: input.id,
-        customerId: input.customerId,
-        createdAt: dateToTimestampStart(input.createdAt),
-        description: input.description?.trim() || null,
-        notes: input.notes?.trim() || null,
-        amount: input.amount,
-        currency: input.currency,
-      })
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  create: permissionProcedure("finance.create")
+    .input(cashTransactionSchema)
+    .mutation(async ({ input, ctx }) => {
+      try {
+        await getCustomer(input.customerId)
+        return await createCashTransaction({
+          customerId: input.customerId,
+          createdById: ctx.session.user.id,
+          createdAt: dateToTimestampStart(input.createdAt),
+          description: input.description?.trim() || null,
+          notes: input.notes?.trim() || null,
+          amount: input.amount,
+          currency: input.currency,
+        })
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  delete: protectedProcedure.input(z.object({ id: z.string().min(1) })).mutation(async ({ input }) => {
-    try {
-      return await deleteCashTransaction(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  update: permissionProcedure("finance.update")
+    .input(cashTransactionSchema.required({ id: true }))
+    .mutation(async ({ input }) => {
+      try {
+        await getCustomer(input.customerId)
+        return await updateCashTransaction({
+          id: input.id,
+          customerId: input.customerId,
+          createdAt: dateToTimestampStart(input.createdAt),
+          description: input.description?.trim() || null,
+          notes: input.notes?.trim() || null,
+          amount: input.amount,
+          currency: input.currency,
+        })
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
+
+  delete: permissionProcedure("finance.delete")
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      try {
+        return await deleteCashTransaction(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

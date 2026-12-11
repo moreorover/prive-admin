@@ -1,3 +1,5 @@
+import type { Permission } from "@prive-admin-tanstack/api/authorization"
+
 import { Button, Card, Container, Group, Modal, SimpleGrid, Stack, Tabs, Text, TextInput, Title } from "@mantine/core"
 import { useForm } from "@mantine/form"
 import { IconPencil, IconPhone } from "@tabler/icons-react"
@@ -16,10 +18,10 @@ type CustomerDetail = {
 }
 type CustomerSummary = {
   appointmentCount: number
-  transactionSumsMinor: Record<(typeof CURRENCIES)[number], number>
-  hairAssignedProfitSum: number
-  hairAssignedSoldForSum: number
-  hairAssignedWeightInGramsSum: number
+  transactionSumsMinor: Record<(typeof CURRENCIES)[number], number> | null
+  hairAssignedProfitSum: number | null
+  hairAssignedSoldForSum: number | null
+  hairAssignedWeightInGramsSum: number | null
   noteCount: number
   customerCreatedAt: string | Date
 }
@@ -29,6 +31,7 @@ export function CustomerDetailPage({
   customerId,
   customer,
   summary,
+  permissions,
   onCreatePersonnel,
   createPersonnelPending,
   editOpen,
@@ -40,6 +43,7 @@ export function CustomerDetailPage({
   customerId: string
   customer: CustomerDetail | undefined
   summary: CustomerSummary | undefined
+  permissions?: readonly Permission[]
   onCreatePersonnel?: (type: "master" | "assistant") => void
   createPersonnelPending: boolean
   editOpen: boolean
@@ -49,6 +53,14 @@ export function CustomerDetailPage({
   onTabChange: (activeTab: string, value: string | null) => void
 }) {
   const location = useLocation()
+  const canReadFinance = permissions?.includes("finance.read") ?? false
+  const canReadSales = permissions?.includes("sales.read") ?? false
+  const canDisplayFinance = canReadFinance && summary?.transactionSumsMinor !== null
+  const canDisplaySales =
+    canReadSales &&
+    summary?.hairAssignedProfitSum !== null &&
+    summary?.hairAssignedSoldForSum !== null &&
+    summary?.hairAssignedWeightInGramsSum !== null
 
   const activeTab = location.pathname.endsWith("/notes")
     ? "notes"
@@ -114,24 +126,30 @@ export function CustomerDetailPage({
         )}
         <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }}>
           <StatCard label="Appointments" value={String(summary.appointmentCount)} />
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Transactions
-            </Text>
-            <Title order={4}>
-              {(() => {
-                const parts = CURRENCIES.flatMap((currency) =>
-                  summary.transactionSumsMinor[currency] !== 0
-                    ? [formatMinor(summary.transactionSumsMinor[currency], currency)]
-                    : [],
-                )
-                return parts.length > 0 ? parts.join(" · ") : formatMinor(0, "EUR")
-              })()}
-            </Title>
-          </Card>
-          <StatCard label="Hair profit" value={`€${summary.hairAssignedProfitSum.toFixed(2)}`} />
-          <StatCard label="Hair sold for" value={`€${summary.hairAssignedSoldForSum.toFixed(2)}`} />
-          <StatCard label="Hair weight" value={`${summary.hairAssignedWeightInGramsSum}g`} />
+          {canDisplayFinance && (
+            <Card padding="md">
+              <Text size="xs" c="dimmed">
+                Transactions
+              </Text>
+              <Title order={4}>
+                {(() => {
+                  const parts = CURRENCIES.flatMap((currency) =>
+                    summary.transactionSumsMinor?.[currency] !== 0
+                      ? [formatMinor(summary.transactionSumsMinor?.[currency] ?? 0, currency)]
+                      : [],
+                  )
+                  return parts.length > 0 ? parts.join(" · ") : formatMinor(0, "EUR")
+                })()}
+              </Title>
+            </Card>
+          )}
+          {canDisplaySales && (
+            <>
+              <StatCard label="Hair profit" value={`€${(summary.hairAssignedProfitSum ?? 0).toFixed(2)}`} />
+              <StatCard label="Hair sold for" value={`€${(summary.hairAssignedSoldForSum ?? 0).toFixed(2)}`} />
+              <StatCard label="Hair weight" value={`${summary.hairAssignedWeightInGramsSum ?? 0}g`} />
+            </>
+          )}
           <StatCard label="Notes" value={String(summary.noteCount)} />
           <Card padding="md">
             <Text size="xs" c="dimmed">

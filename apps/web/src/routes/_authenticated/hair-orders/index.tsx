@@ -1,10 +1,11 @@
 import { useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { trpc } from "@/utils/trpc"
 
+import { hasRoutePermission } from "../-data/permissions"
 import { useCreateHairOrderAction } from "./-actions/hair-order-actions"
 import { HairOrdersPage } from "./-components/index-page"
 
@@ -14,6 +15,9 @@ const searchDebounceMs = 300
 
 export const Route = createFileRoute("/_authenticated/hair-orders/")({
   component: RouteComponent,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "orders.read")) throw redirect({ to: "/customers" })
+  },
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(trpc.hairOrders.list.queryOptions({ page: 1, pageSize: hairOrdersPageSize })),

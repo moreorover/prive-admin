@@ -31,8 +31,8 @@ type HairAssignedTableRootProps = {
 }
 
 type HairAssignedActionsProps = {
-  onEdit: (item: HairAssignedRow) => void
-  onDelete: (item: HairAssignedRow) => void
+  onEdit?: (item: HairAssignedRow) => void
+  onDelete?: (item: HairAssignedRow) => void
 }
 
 type HairAssignedPaginationProps = {
@@ -212,12 +212,16 @@ const Actions = createColumn<HairAssignedActionsProps>("actions", "", ({ onEdit,
   return (
     <Table.Td>
       <Group gap={4}>
-        <ActionIcon variant="subtle" size="sm" onClick={() => onEdit(row)} aria-label="Edit">
-          <IconPencil size={14} />
-        </ActionIcon>
-        <ActionIcon variant="subtle" size="sm" color="red" onClick={() => onDelete(row)} aria-label="Delete">
-          <IconTrash size={14} />
-        </ActionIcon>
+        {onEdit && (
+          <ActionIcon variant="subtle" size="sm" onClick={() => onEdit(row)} aria-label="Edit">
+            <IconPencil size={14} />
+          </ActionIcon>
+        )}
+        {onDelete && (
+          <ActionIcon variant="subtle" size="sm" color="red" onClick={() => onDelete(row)} aria-label="Delete">
+            <IconTrash size={14} />
+          </ActionIcon>
+        )}
       </Group>
     </Table.Td>
   )

@@ -160,7 +160,7 @@ describe("appointment service", () => {
   it.each(["create", "update", "linkPersonnel"] as const)(
     "maps %s eligibility errors through the API",
     async (operation) => {
-      const caller = appointmentsRouter.createCaller({ session: { user: { id: "user-1" } } } as never)
+      const caller = appointmentsRouter.createCaller({ session: { user: { id: "user-1", role: "admin" } } } as never)
       const result =
         operation === "create"
           ? caller.create(input)
@@ -172,7 +172,7 @@ describe("appointment service", () => {
   )
 
   it("maps duplicate assignment errors through the API", async () => {
-    const caller = appointmentsRouter.createCaller({ session: { user: { id: "user-1" } } } as never)
+    const caller = appointmentsRouter.createCaller({ session: { user: { id: "user-1", role: "admin" } } } as never)
     dbMock.listPersonnelByCustomerIds.mockResolvedValue([{ ...profile, customerId: "assistant", type: "assistant" }])
     dbMock.getAppointment.mockResolvedValue({ id: "appointment-1", personnel: [{ personnelId: "assistant" }] })
     await expect(
@@ -181,7 +181,7 @@ describe("appointment service", () => {
   })
 
   it("rejects empty link identifiers at the API boundary", async () => {
-    const caller = appointmentsRouter.createCaller({ session: { user: { id: "user-1" } } } as never)
+    const caller = appointmentsRouter.createCaller({ session: { user: { id: "user-1", role: "admin" } } } as never)
     await expect(caller.linkPersonnel({ appointmentId: "", personnelIds: ["assistant"] })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     })

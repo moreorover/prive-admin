@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { authClient } from "@/lib/auth-client"
 
+type UserRole = "user" | "receptionist" | "finance" | "manager" | "admin"
+
 async function unwrap<T extends { data: unknown; error: { message?: string } | null }>(result: T) {
   if (result.error) throw new Error(result.error.message || "The admin action failed")
   return result.data
@@ -30,7 +32,7 @@ export function useAdminActions() {
   return {
     createUser: useAdminMutation(
       queryClient,
-      (input: { name: string; email: string; password: string; role: "admin" | "user" }) =>
+      (input: { name: string; email: string; password: string; role: UserRole }) =>
         authClient.admin.createUser(input).then(unwrap),
       "User created",
     ),
@@ -42,7 +44,7 @@ export function useAdminActions() {
     ),
     setRole: useAdminMutation(
       queryClient,
-      (input: { userId: string; role: "admin" | "user" }) => authClient.admin.setRole(input).then(unwrap),
+      (input: { userId: string; role: UserRole }) => authClient.admin.setRole(input).then(unwrap),
       "User role updated",
     ),
     setPassword: useAdminMutation(

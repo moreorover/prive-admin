@@ -1,9 +1,11 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 import { BreadcrumbItem } from "@/components/breadcrumbs"
+
+import { hasRoutePermission } from "../-data/permissions"
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: ({ context }) => {
-    if (!context.isAdmin) throw redirect({ to: "/dashboard" })
+    if (!hasRoutePermission(context, "users.manage")) throw redirect({ to: "/customers" })
   },
   component: () => (
     <>

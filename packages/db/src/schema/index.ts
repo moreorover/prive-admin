@@ -1,4 +1,5 @@
 export * from "./auth"
+export * from "./authorization"
 export * from "./bank-account"
 export * from "./bank-statement-attachment"
 export * from "./bank-statement-entry"

@@ -2,7 +2,7 @@ import type { ScheduleViewLevel } from "@mantine/schedule"
 
 import { useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import dayjs from "dayjs"
 import { useState } from "react"
 
@@ -13,12 +13,16 @@ import {
   appointmentSalonOptionsQueryOptions,
   calendarAppointmentsQueryOptions,
 } from "./-data/calendar-data"
+import { hasRoutePermission } from "./-data/permissions"
 import { appointmentMasterOptionsQueryOptions } from "./appointments/-data/appointment-detail-data"
 
 const searchDebounceMs = 300
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   component: RouteComponent,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "appointments.read")) throw redirect({ to: "/customers" })
+  },
   loader: async ({ context }) => {
     await context.queryClient.prefetchQuery(calendarAppointmentsQueryOptions(dayjs().format("YYYY-MM-DD"), "month"))
   },

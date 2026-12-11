@@ -33,18 +33,20 @@ export function useHairSalesData({
   page,
   search,
   availableHairOrdersEnabled,
+  canReadSales = true,
 }: {
   customerId: string
   page: number
   search: string
   availableHairOrdersEnabled: boolean
+  canReadSales?: boolean
 }) {
   const queryOptions = hairSalesQueryOptions(customerId, page, search)
   const availableHairOrdersQueryOptions = availableHairOrdersListQueryOptions()
-  const { data } = useQuery(queryOptions)
+  const { data, error } = useQuery({ ...queryOptions, enabled: canReadSales })
   const { data: availableHairOrdersData, isLoading: availableHairOrdersLoading } = useQuery({
     ...availableHairOrdersQueryOptions,
-    enabled: availableHairOrdersEnabled,
+    enabled: availableHairOrdersEnabled && canReadSales,
   })
   const hairAssigned = (data?.items ?? []) as HairAssignedRow[]
   const totalCount = data?.totalCount ?? 0
@@ -60,5 +62,6 @@ export function useHairSalesData({
     totalPages,
     clampedPage,
     hasItemsOnCurrentPage: hairAssigned.length > 0,
+    error,
   }
 }

@@ -1,7 +1,14 @@
 import type { FormEvent } from "react"
 
-import { Button, Group, Modal, PasswordInput, Select, Stack, TextInput } from "@mantine/core"
+import { Button, Checkbox, Group, Modal, PasswordInput, Select, Stack, TextInput } from "@mantine/core"
 import { useState } from "react"
+
+const userRoleOptions = ["user", "receptionist", "finance", "manager", "admin"] as const
+const userRoles = new Set(userRoleOptions)
+type UserRole = (typeof userRoleOptions)[number]
+function isUserRole(value: string | null | undefined): value is UserRole {
+  return typeof value === "string" && userRoles.has(value as UserRole)
+}
 
 type UserRecord = {
   id: string
@@ -21,9 +28,9 @@ export function CreateUserDialog({
   opened: boolean
   pending: boolean
   onClose: () => void
-  onSubmit: (values: { name: string; email: string; password: string; role: "admin" | "user" }) => Promise<unknown>
+  onSubmit: (values: { name: string; email: string; password: string; role: UserRole }) => Promise<unknown>
 }) {
-  const [values, setValues] = useState<{ name: string; email: string; password: string; role: "admin" | "user" }>({
+  const [values, setValues] = useState<{ name: string; email: string; password: string; role: UserRole }>({
     name: "",
     email: "",
     password: "",
@@ -62,9 +69,9 @@ export function CreateUserDialog({
           />
           <Select
             label="Role"
-            data={["user", "admin"]}
+            data={userRoleOptions}
             value={values.role}
-            onChange={(role) => setValues({ ...values, role: role === "admin" ? "admin" : "user" })}
+            onChange={(role) => setValues({ ...values, role: isUserRole(role) ? role : "user" })}
           />
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
@@ -182,14 +189,22 @@ export function RoleDialog({
   pending,
   onClose,
   onSubmit,
+  roleGroups,
+  assignedRoleGroups,
+  onRoleGroupsChange,
 }: {
   user: UserRecord | null
   opened: boolean
   pending: boolean
   onClose: () => void
-  onSubmit: (values: { userId: string; role: "admin" | "user" }) => Promise<unknown>
+  onSubmit: (values: { userId: string; role: UserRole }) => Promise<unknown>
+  roleGroups: Array<{ id: string; name: string; key: string }>
+  assignedRoleGroups: Array<{ id: string; name: string; key: string }>
+  onRoleGroupsChange: (userId: string, roleGroupIds: string[]) => Promise<unknown>
 }) {
-  const [role, setRole] = useState<"admin" | "user">(user?.role?.split(",")[0] === "admin" ? "admin" : "user")
+  const [role, setRole] = useState<UserRole>(
+    isUserRole(user?.role?.split(",")[0]) ? (user.role!.split(",")[0] as UserRole) : "user",
+  )
   if (!user) return null
 
   const handleSubmit = async () => {
@@ -202,10 +217,22 @@ export function RoleDialog({
       <Stack>
         <Select
           label="Role"
-          data={["user", "admin"]}
+          data={userRoleOptions}
           value={role}
-          onChange={(next) => setRole(next === "admin" ? "admin" : "user")}
+          onChange={(next) => setRole(isUserRole(next) ? next : "user")}
         />
+        <Checkbox.Group
+          label="Permission groups"
+          description="Groups define the user's effective actions."
+          value={assignedRoleGroups.map((group) => group.id)}
+          onChange={(values) => void onRoleGroupsChange(user.id, values)}
+        >
+          <Stack gap="xs" mt="xs">
+            {roleGroups.map((group) => (
+              <Checkbox key={group.id} value={group.id} label={`${group.name} (${group.key})`} />
+            ))}
+          </Stack>
+        </Checkbox.Group>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Cancel

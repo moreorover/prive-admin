@@ -39,7 +39,7 @@ const servicesMock = vi.hoisted(() => ({
 
 vi.mock("@prive-admin-tanstack/application/services", () => servicesMock)
 
-const ctx = { session: { user: { id: "user-1" } } } as never
+const ctx = { session: { user: { id: "user-1", role: "admin" } } } as never
 
 describe("resource read routers", () => {
   beforeEach(() => {

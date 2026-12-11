@@ -68,12 +68,21 @@ export function useAppointmentDetailData({
   hairAssignedPage,
   transactionsPage,
   availableHairOrdersEnabled,
+  canReadSales,
+  canReadFinance,
+  canReadOrders,
 }: {
   appointmentId: string
   hairAssignedPage: number
   transactionsPage: number
   availableHairOrdersEnabled: boolean
+  canReadSales?: boolean
+  canReadFinance?: boolean
+  canReadOrders?: boolean
 }) {
+  const salesReadable = canReadSales ?? false
+  const financeReadable = canReadFinance ?? false
+  const ordersReadable = canReadOrders ?? false
   const appointmentQueryOptions = appointmentDetailQueryOptions(appointmentId)
   const availableHairOrdersQueryOptions = availableHairOrdersListQueryOptions()
   const hairAssignedQueryOptions = appointmentHairAssignedQueryOptions(appointmentId, hairAssignedPage)
@@ -82,10 +91,10 @@ export function useAppointmentDetailData({
   const { data: appointment } = useQuery(appointmentQueryOptions)
   const { data: availableHairOrdersData, isLoading: availableHairOrdersLoading } = useQuery({
     ...availableHairOrdersQueryOptions,
-    enabled: availableHairOrdersEnabled,
+    enabled: availableHairOrdersEnabled && ordersReadable,
   })
-  const { data: hairAssignedData } = useQuery(hairAssignedQueryOptions)
-  const { data: transactionsData } = useQuery(transactionsQueryOptions)
+  const { data: hairAssignedData } = useQuery({ ...hairAssignedQueryOptions, enabled: salesReadable })
+  const { data: transactionsData } = useQuery({ ...transactionsQueryOptions, enabled: financeReadable })
   const { data: userSettings } = useQuery(trpc.userSettings.get.queryOptions())
 
   const hairAssigned = (hairAssignedData?.items ?? []) as HairAssignedRow[]

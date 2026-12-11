@@ -20,13 +20,13 @@ it("replaces personnelPage after its mounted query refetches", async () => {
     ],
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient; isAdmin: boolean }>()()
+  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient; permissions: readonly ["finance.read"] }>()()
   // Supply the file route's parent and path as the generated route tree does.
   const report = Route.update({ getParentRoute: () => rootRoute, path: "/appointment-finance" } as never)
   const router = createRouter({
     routeTree: rootRoute.addChildren([report]),
     history,
-    context: { queryClient: client, isAdmin: true },
+    context: { queryClient: client, permissions: ["finance.read"] },
   })
   const pageTwo = { page: 2, pageSize: 10, totalCount: 11 }
   const personRow = {

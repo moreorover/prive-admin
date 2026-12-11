@@ -1,13 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 
 import { trpc } from "@/utils/trpc"
 
+import { hasRoutePermission } from "../../-data/permissions"
 import { useUpdateLegalEntityAction } from "./-actions/legal-entity-actions"
 import { LegalEntityLayout } from "./-components/route-page"
 
 export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntityId")({
   component: RouteComponent,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "entities.read")) throw redirect({ to: "/customers" })
+  },
   loader: async ({ context, params }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(trpc.legalEntities.get.queryOptions({ id: params.legalEntityId })),

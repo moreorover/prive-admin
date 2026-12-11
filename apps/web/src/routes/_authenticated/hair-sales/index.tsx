@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
+import { hasRoutePermission } from "../-data/permissions"
 import { HairSalesPage } from "./-components/index-page"
 import { type HairSalesSource, hairSalesQueryOptions, PAGE_SIZE, searchSchema } from "./-data/index-data"
 
@@ -11,6 +12,9 @@ const searchNavigationDebounceMs = 300
 export const Route = createFileRoute("/_authenticated/hair-sales/")({
   component: RouteComponent,
   validateSearch: searchSchema,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "sales.read")) throw redirect({ to: "/customers" })
+  },
   loaderDeps: ({ search }) => ({
     page: search.page ?? 1,
     search: search.search ?? "",

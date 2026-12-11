@@ -4,7 +4,7 @@ import { personnelRouter } from "./personnel"
 
 const services = vi.hoisted(() => ({ listPersonnel: vi.fn(), createPersonnel: vi.fn() }))
 vi.mock("@prive-admin-tanstack/application/services", () => services)
-const ctx = { session: { user: { id: "owner" } } } as never
+const ctx = { session: { user: { id: "owner", role: "admin" } } } as never
 
 describe("personnel list transport", () => {
   beforeEach(() => vi.clearAllMocks())

@@ -43,6 +43,9 @@ export function AdminUsersPage({
   sessionsUser,
   sessions,
   sessionsPending,
+  roleGroups,
+  assignedRoleGroups,
+  onRoleGroupsChange,
   onOpenSessions,
   onCloseSessions,
   onSearchChange,
@@ -55,6 +58,9 @@ export function AdminUsersPage({
   sessionsUser: UserRecord | null
   sessions: AdminSession[]
   sessionsPending: boolean
+  roleGroups: Array<{ id: string; name: string; key: string }>
+  assignedRoleGroups: Array<{ id: string; name: string; key: string }>
+  onRoleGroupsChange: (userId: string, roleGroupIds: string[]) => Promise<unknown>
   onOpenSessions: (user: UserRecord) => void
   onCloseSessions: () => void
   onSearchChange: (search: string) => void
@@ -146,6 +152,7 @@ export function AdminUsersPage({
                           leftSection={<IconShield size={15} />}
                           onClick={() => {
                             setSelected(user)
+                            onOpenSessions(user)
                             setDialog("role")
                           }}
                         >
@@ -234,6 +241,9 @@ export function AdminUsersPage({
         pending={actions.setRole.isPending}
         onClose={closeDialog}
         onSubmit={(values) => actions.setRole.mutateAsync(values)}
+        roleGroups={roleGroups}
+        assignedRoleGroups={assignedRoleGroups}
+        onRoleGroupsChange={onRoleGroupsChange}
       />
       <PasswordDialog
         key={`password-${selected?.id ?? "none"}`}

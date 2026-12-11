@@ -35,6 +35,17 @@ export function AppointmentDetailPage({
   appointmentId,
   financeTotals,
   detailData,
+  canReadFinance = true,
+  canReadSales = true,
+  canCreateFinance = true,
+  canUpdateFinance = true,
+  canDeleteFinance = true,
+  canCreateSales = true,
+  canUpdateSales = true,
+  canDeleteSales = true,
+  canUpdateAppointment = true,
+  canCreateNote = false,
+  createNotePending = false,
   transactionsPage,
   hairAssignedPage,
   createOpen,
@@ -67,10 +78,22 @@ export function AppointmentDetailPage({
   onUpdateAppointment,
   onUpdateMaster,
   onLinkPersonnel,
+  onCreateNote = async () => undefined,
 }: {
   appointmentId: string
   financeTotals?: AppointmentTotals
   detailData: AppointmentDetailData
+  canReadFinance?: boolean
+  canReadSales?: boolean
+  canCreateFinance?: boolean
+  canUpdateFinance?: boolean
+  canDeleteFinance?: boolean
+  canCreateSales?: boolean
+  canUpdateSales?: boolean
+  canDeleteSales?: boolean
+  canUpdateAppointment?: boolean
+  canCreateNote?: boolean
+  createNotePending?: boolean
   transactionsPage: number
   hairAssignedPage: number
   createOpen: boolean
@@ -103,6 +126,7 @@ export function AppointmentDetailPage({
   onUpdateAppointment: (values: { id: string; name: string; startsAt: string }) => void
   onUpdateMaster: (values: { id: string; masterId: string }) => void
   onLinkPersonnel: (values: { appointmentId: string; personnelIds: string[] }) => void
+  onCreateNote?: (values: { note: string }) => Promise<unknown>
 }) {
   const [editItem, setEditItem] = useState<HairAssignedRow | null>(null)
   const [deleteItem, setDeleteItem] = useState<HairAssignedRow | null>(null)
@@ -186,9 +210,11 @@ export function AppointmentDetailPage({
           </Group>
         }
         actions={
-          <Button size="sm" leftSection={<IconPencil size={14} />} onClick={() => setEditAppointmentOpen(true)}>
-            Edit appointment
-          </Button>
+          canUpdateAppointment ? (
+            <Button size="sm" leftSection={<IconPencil size={14} />} onClick={() => setEditAppointmentOpen(true)}>
+              Edit appointment
+            </Button>
+          ) : undefined
         }
       />
       <Stack>
@@ -200,10 +226,11 @@ export function AppointmentDetailPage({
             onChangeMasterOpenChange(true)
           }}
           onPickPersonnel={() => onPickPersonnelOpenChange(true)}
-          onCreateTransaction={openCreateTx}
+          onCreateTransaction={canCreateFinance ? openCreateTx : undefined}
+          canUpdateAppointment={canUpdateAppointment}
         />
 
-        {financeTotals && (
+        {canReadFinance && financeTotals && (
           <Card withBorder>
             <Stack>
               <Title order={5}>Appointment finance</Title>
@@ -215,141 +242,168 @@ export function AppointmentDetailPage({
           </Card>
         )}
 
-        <Card withBorder>
-          <Group justify="space-between" mb="sm">
-            <Title order={5}>
-              <Group gap={6}>
-                <IconCash size={14} />
-                Transactions Summary
+        {canReadFinance && (
+          <>
+            <Card withBorder>
+              <Group justify="space-between" mb="sm">
+                <Title order={5}>
+                  <Group gap={6}>
+                    <IconCash size={14} />
+                    Transactions Summary
+                  </Group>
+                </Title>
               </Group>
-            </Title>
-          </Group>
-          {txRows.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              No transactions yet.
-            </Text>
-          ) : (
-            <Group align="flex-start" gap="xl" wrap="wrap">
-              <Stack gap="md">
-                {Array.from(totalsByCurrency, ([c, amount]) => (
-                  <Stack key={c} gap={2}>
-                    <Text size="xs" c="dimmed" tt="uppercase">
-                      {c}
-                    </Text>
-                    <Text size="sm">
-                      Current page total: <b>{formatMinor(amount, c)}</b>
-                    </Text>
+              {txRows.length === 0 ? (
+                <Text size="sm" c="dimmed">
+                  No transactions yet.
+                </Text>
+              ) : (
+                <Group align="flex-start" gap="xl" wrap="wrap">
+                  <Stack gap="md">
+                    {Array.from(totalsByCurrency, ([c, amount]) => (
+                      <Stack key={c} gap={2}>
+                        <Text size="xs" c="dimmed" tt="uppercase">
+                          {c}
+                        </Text>
+                        <Text size="sm">
+                          Current page total: <b>{formatMinor(amount, c)}</b>
+                        </Text>
+                      </Stack>
+                    ))}
                   </Stack>
-                ))}
+                </Group>
+              )}
+            </Card>
+
+            <Card withBorder>
+              <Group justify="space-between" mb="sm">
+                <Stack gap={0}>
+                  <Title order={5}>Transactions</Title>
+                  <Text size="xs" c="dimmed">
+                    {formatPageRange({
+                      page: transactionsPage,
+                      pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
+                      itemCount: txRows.length,
+                      totalCount: transactionsTotalCount,
+                    })}
+                  </Text>
+                </Stack>
+                {canCreateFinance && (
+                  <Button
+                    variant="subtle"
+                    size="xs"
+                    leftSection={<IconPlus size={12} />}
+                    onClick={() => openCreateTx(appointment.client.id)}
+                  >
+                    New
+                  </Button>
+                )}
+              </Group>
+              {(() => {
+                return (
+                  <TransactionsTable items={txRows}>
+                    <TransactionsTable.Customer />
+                    <TransactionsTable.Name />
+                    <TransactionsTable.Amount />
+                    {(canUpdateFinance || canDeleteFinance) && (
+                      <TransactionsTable.Actions
+                        onEdit={canUpdateFinance ? (row) => setEditTxId(row.id) : undefined}
+                        onDelete={canDeleteFinance ? setDeleteTx : undefined}
+                      />
+                    )}
+                    {showTransactionsPagination ? (
+                      <TransactionsTable.Pagination
+                        page={transactionsPage}
+                        pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
+                        itemCount={txRows.length}
+                        totalCount={transactionsTotalCount}
+                        onChange={onTransactionsPageChange}
+                        label={`Page ${Math.min(transactionsPage, transactionsTotalPages)} of ${transactionsTotalPages}`}
+                      />
+                    ) : null}
+                  </TransactionsTable>
+                )
+              })()}
+            </Card>
+          </>
+        )}
+
+        {canReadSales && (
+          <Card withBorder>
+            <Group justify="space-between" mb="sm">
+              <Stack gap={0}>
+                <Title order={5}>Hair Assigned</Title>
+                <Text size="xs" c="dimmed">
+                  {formatPageRange({
+                    page: hairAssignedPage,
+                    pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
+                    itemCount: hairAssigned.length,
+                    totalCount: hairAssignedTotalCount,
+                  })}
+                </Text>
               </Stack>
+              {canCreateSales && (
+                <Button
+                  variant="subtle"
+                  size="xs"
+                  leftSection={<IconPlus size={12} />}
+                  onClick={() => onCreateOpenChange(true)}
+                >
+                  Add
+                </Button>
+              )}
             </Group>
-          )}
-        </Card>
+            <HairAssignedTable items={hairAssigned}>
+              <HairAssignedTable.Client />
+              <HairAssignedTable.HairOrder />
+              <HairAssignedTable.SoldAt />
+              <HairAssignedTable.Weight />
+              <HairAssignedTable.SoldFor />
+              <HairAssignedTable.Profit />
+              <HairAssignedTable.PricePerGram />
+              {(canUpdateSales || canDeleteSales) && (
+                <HairAssignedTable.Actions
+                  onEdit={canUpdateSales ? setEditItem : undefined}
+                  onDelete={canDeleteSales ? setDeleteItem : undefined}
+                />
+              )}
+              {showHairAssignedPagination ? (
+                <HairAssignedTable.Pagination
+                  page={hairAssignedPage}
+                  pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
+                  itemCount={hairAssigned.length}
+                  totalCount={hairAssignedTotalCount}
+                  onChange={onHairAssignedPageChange}
+                  label={`Page ${Math.min(hairAssignedPage, hairAssignedTotalPages)} of ${hairAssignedTotalPages}`}
+                />
+              ) : null}
+            </HairAssignedTable>
+          </Card>
+        )}
 
-        <Card withBorder>
-          <Group justify="space-between" mb="sm">
-            <Stack gap={0}>
-              <Title order={5}>Transactions</Title>
-              <Text size="xs" c="dimmed">
-                {formatPageRange({
-                  page: transactionsPage,
-                  pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
-                  itemCount: txRows.length,
-                  totalCount: transactionsTotalCount,
-                })}
-              </Text>
-            </Stack>
-            <Button
-              variant="subtle"
-              size="xs"
-              leftSection={<IconPlus size={12} />}
-              onClick={() => openCreateTx(appointment.client.id)}
-            >
-              New
-            </Button>
-          </Group>
-          {(() => {
-            return (
-              <TransactionsTable items={txRows}>
-                <TransactionsTable.Customer />
-                <TransactionsTable.Name />
-                <TransactionsTable.Amount />
-                <TransactionsTable.Actions onEdit={(row) => setEditTxId(row.id)} onDelete={setDeleteTx} />
-                {showTransactionsPagination ? (
-                  <TransactionsTable.Pagination
-                    page={transactionsPage}
-                    pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
-                    itemCount={txRows.length}
-                    totalCount={transactionsTotalCount}
-                    onChange={onTransactionsPageChange}
-                    label={`Page ${Math.min(transactionsPage, transactionsTotalPages)} of ${transactionsTotalPages}`}
-                  />
-                ) : null}
-              </TransactionsTable>
-            )
-          })()}
-        </Card>
-
-        <Card withBorder>
-          <Group justify="space-between" mb="sm">
-            <Stack gap={0}>
-              <Title order={5}>Hair Assigned</Title>
-              <Text size="xs" c="dimmed">
-                {formatPageRange({
-                  page: hairAssignedPage,
-                  pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
-                  itemCount: hairAssigned.length,
-                  totalCount: hairAssignedTotalCount,
-                })}
-              </Text>
-            </Stack>
-            <Button
-              variant="subtle"
-              size="xs"
-              leftSection={<IconPlus size={12} />}
-              onClick={() => onCreateOpenChange(true)}
-            >
-              Add
-            </Button>
-          </Group>
-          <HairAssignedTable items={hairAssigned}>
-            <HairAssignedTable.Client />
-            <HairAssignedTable.HairOrder />
-            <HairAssignedTable.SoldAt />
-            <HairAssignedTable.Weight />
-            <HairAssignedTable.SoldFor />
-            <HairAssignedTable.Profit />
-            <HairAssignedTable.PricePerGram />
-            <HairAssignedTable.Actions onEdit={setEditItem} onDelete={setDeleteItem} />
-            {showHairAssignedPagination ? (
-              <HairAssignedTable.Pagination
-                page={hairAssignedPage}
-                pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
-                itemCount={hairAssigned.length}
-                totalCount={hairAssignedTotalCount}
-                onChange={onHairAssignedPageChange}
-                label={`Page ${Math.min(hairAssignedPage, hairAssignedTotalPages)} of ${hairAssignedTotalPages}`}
-              />
-            ) : null}
-          </HairAssignedTable>
-        </Card>
-
-        <AppointmentNotesCard notes={appointment.notes ?? []} />
-
-        <CreateHairAssignedDialog
-          open={createOpen}
-          onOpenChange={onCreateOpenChange}
-          clientId={appointment.client.id}
-          appointmentId={appointmentId}
-          loading={createHairAssignedPending}
-          onCreate={(values) => {
-            onCreateHairAssigned(values)
-            onCreateOpenChange(false)
-          }}
-          availableOrders={availableHairOrders}
-          availableOrdersLoading={availableHairOrdersLoading}
+        <AppointmentNotesCard
+          notes={appointment.notes ?? []}
+          canCreate={canCreateNote}
+          loading={createNotePending}
+          onCreate={onCreateNote}
         />
-        {editItem && (
+
+        {canCreateSales && (
+          <CreateHairAssignedDialog
+            open={createOpen}
+            onOpenChange={onCreateOpenChange}
+            clientId={appointment.client.id}
+            appointmentId={appointmentId}
+            loading={createHairAssignedPending}
+            onCreate={(values) => {
+              onCreateHairAssigned(values)
+              onCreateOpenChange(false)
+            }}
+            availableOrders={availableHairOrders}
+            availableOrdersLoading={availableHairOrdersLoading}
+          />
+        )}
+        {canUpdateSales && editItem && (
           <EditHairAssignedDialog
             open={!!editItem}
             onOpenChange={(open) => !open && setEditItem(null)}
@@ -361,7 +415,7 @@ export function AppointmentDetailPage({
             }}
           />
         )}
-        {deleteItem && (
+        {canDeleteSales && deleteItem && (
           <DeleteHairAssignedDialog
             open={!!deleteItem}
             onOpenChange={(open) => !open && setDeleteItem(null)}
@@ -415,23 +469,25 @@ export function AppointmentDetailPage({
             }}
           />
         )}
-        <CreateTransactionDialog
-          open={createTxOpen}
-          onOpenChange={(open) => {
-            setCreateTxOpen(open)
-            if (!open) setCreateTxCustomerId(null)
-          }}
-          appointmentId={appointmentId}
-          customerId={txCustomerId}
-          defaultCurrency={txDefaultCurrency}
-          loading={createTransactionPending}
-          onCreate={(values) => {
-            onCreateTransaction(values)
-            setCreateTxOpen(false)
-            setCreateTxCustomerId(null)
-          }}
-        />
-        {editTx && (
+        {canCreateFinance && (
+          <CreateTransactionDialog
+            open={createTxOpen}
+            onOpenChange={(open) => {
+              setCreateTxOpen(open)
+              if (!open) setCreateTxCustomerId(null)
+            }}
+            appointmentId={appointmentId}
+            customerId={txCustomerId}
+            defaultCurrency={txDefaultCurrency}
+            loading={createTransactionPending}
+            onCreate={(values) => {
+              onCreateTransaction(values)
+              setCreateTxOpen(false)
+              setCreateTxCustomerId(null)
+            }}
+          />
+        )}
+        {canUpdateFinance && editTx && (
           <EditTransactionDialog
             open={!!editTx}
             onOpenChange={(open) => !open && setEditTxId(null)}
@@ -444,7 +500,7 @@ export function AppointmentDetailPage({
             }}
           />
         )}
-        {deleteTx && (
+        {canDeleteFinance && deleteTx && (
           <DeleteTransactionDialog
             open={!!deleteTx}
             onOpenChange={(open) => !open && setDeleteTx(null)}

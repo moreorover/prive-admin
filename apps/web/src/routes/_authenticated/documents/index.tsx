@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 
 import { useBankAttachmentExport } from "../-actions/bank-attachment-export-actions"
 import { bankTransactionsOptionsQueryOptions } from "../-data/bank-transactions-data"
+import { hasRoutePermission } from "../-data/permissions"
 import { useDocumentActions } from "./-actions/document-actions"
 import { DocumentsPage } from "./-components/index-page"
 import { documentsQueryOptions, PAGE_SIZE, searchSchema } from "./-data/index-data"
@@ -10,6 +11,9 @@ import { documentsQueryOptions, PAGE_SIZE, searchSchema } from "./-data/index-da
 export const Route = createFileRoute("/_authenticated/documents/")({
   component: RouteComponent,
   validateSearch: searchSchema,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "documents.read")) throw redirect({ to: "/customers" })
+  },
   loaderDeps: ({ search }) => ({
     page: search.page ?? 1,
     status: search.status ?? "unassigned",

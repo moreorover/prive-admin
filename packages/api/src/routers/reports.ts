@@ -6,7 +6,7 @@ import {
 } from "@prive-admin-tanstack/application/services"
 import { z } from "zod"
 
-import { ownerProcedure, protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { pageSchema } from "../pagination"
 
 const yearSchema = z.object({
@@ -34,17 +34,23 @@ const personnelFinancePeriod = pageSchema
 
 export const reportsRouter = router({
   appointmentFinance: router({
-    get: ownerProcedure
+    get: permissionProcedure("finance.read")
       .input(z.object({ appointmentId: z.string().min(1) }))
       .query(({ input }) => getAppointmentFinance(input.appointmentId)),
   }),
   monthlyAppointmentFinance: router({
-    list: ownerProcedure.input(financePeriod).query(({ input }) => getMonthlyAppointmentFinance(input)),
+    list: permissionProcedure("finance.read")
+      .input(financePeriod)
+      .query(({ input }) => getMonthlyAppointmentFinance(input)),
   }),
   personnelFinance: router({
-    list: ownerProcedure.input(personnelFinancePeriod).query(({ input }) => listPersonnelFinance(input)),
+    list: permissionProcedure("finance.read")
+      .input(personnelFinancePeriod)
+      .query(({ input }) => listPersonnelFinance(input)),
   }),
-  bankAccountMonthlyBreakdown: protectedProcedure.input(yearSchema).query(async ({ input }) => {
-    return await bankAccountMonthlyBreakdown({ year: input.year, legalEntityId: input.legalEntityId })
-  }),
+  bankAccountMonthlyBreakdown: permissionProcedure("banking.read")
+    .input(yearSchema)
+    .query(async ({ input }) => {
+      return await bankAccountMonthlyBreakdown({ year: input.year, legalEntityId: input.legalEntityId })
+    }),
 })
