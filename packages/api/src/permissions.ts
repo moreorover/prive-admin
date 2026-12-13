@@ -1,4 +1,4 @@
-export const permissions = [
+const permissions = [
   "appointments.read",
   "appointments.create",
   "appointments.update",
@@ -38,11 +38,6 @@ export const permissions = [
 ] as const
 
 export type Permission = (typeof permissions)[number]
-
-export const permissionDefinitions = permissions.map((permission) => {
-  const [resource, action] = permission.split(".")
-  return { permission, resource, action }
-})
 
 const rolePermissions: Record<string, readonly Permission[]> = {
   user: ["appointments.read", "customers.read", "notes.read"],
