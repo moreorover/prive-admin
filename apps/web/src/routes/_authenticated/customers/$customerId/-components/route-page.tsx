@@ -124,43 +124,11 @@ export function CustomerDetailPage({
             )}
           </Group>
         )}
-        <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }}>
-          <StatCard label="Appointments" value={String(summary.appointmentCount)} />
-          {canDisplayFinance && (
-            <Card padding="md">
-              <Text size="xs" c="dimmed">
-                Transactions
-              </Text>
-              <Title order={4}>
-                {(() => {
-                  const parts = CURRENCIES.flatMap((currency) =>
-                    summary.transactionSumsMinor?.[currency] !== 0
-                      ? [formatMinor(summary.transactionSumsMinor?.[currency] ?? 0, currency)]
-                      : [],
-                  )
-                  return parts.length > 0 ? parts.join(" · ") : formatMinor(0, "EUR")
-                })()}
-              </Title>
-            </Card>
-          )}
-          {canDisplaySales && (
-            <>
-              <StatCard label="Hair profit" value={`€${(summary.hairAssignedProfitSum ?? 0).toFixed(2)}`} />
-              <StatCard label="Hair sold for" value={`€${(summary.hairAssignedSoldForSum ?? 0).toFixed(2)}`} />
-              <StatCard label="Hair weight" value={`${summary.hairAssignedWeightInGramsSum ?? 0}g`} />
-            </>
-          )}
-          <StatCard label="Notes" value={String(summary.noteCount)} />
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Joined
-            </Text>
-            <Title order={4}>
-              <ClientDate date={summary.customerCreatedAt} />
-            </Title>
-          </Card>
-        </SimpleGrid>
-
+        <CustomerSummaryCards
+          summary={summary}
+          canDisplayFinance={canDisplayFinance}
+          canDisplaySales={canDisplaySales}
+        />
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tabs.List>
             <Tabs.Tab value="appointments">Appointments</Tabs.Tab>
@@ -191,6 +159,52 @@ function StatCard({ label, value }: { label: string; value: string }) {
       </Text>
       <Title order={4}>{value}</Title>
     </Card>
+  )
+}
+
+function CustomerSummaryCards({
+  summary,
+  canDisplayFinance,
+  canDisplaySales,
+}: {
+  summary: CustomerSummary
+  canDisplayFinance: boolean
+  canDisplaySales: boolean
+}) {
+  const transactionTotal = CURRENCIES.flatMap((currency) =>
+    summary.transactionSumsMinor?.[currency] !== 0
+      ? [formatMinor(summary.transactionSumsMinor?.[currency] ?? 0, currency)]
+      : [],
+  )
+
+  return (
+    <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }}>
+      <StatCard label="Appointments" value={String(summary.appointmentCount)} />
+      {canDisplayFinance && (
+        <Card padding="md">
+          <Text size="xs" c="dimmed">
+            Transactions
+          </Text>
+          <Title order={4}>{transactionTotal.length > 0 ? transactionTotal.join(" · ") : formatMinor(0, "EUR")}</Title>
+        </Card>
+      )}
+      {canDisplaySales && (
+        <>
+          <StatCard label="Hair profit" value={`€${(summary.hairAssignedProfitSum ?? 0).toFixed(2)}`} />
+          <StatCard label="Hair sold for" value={`€${(summary.hairAssignedSoldForSum ?? 0).toFixed(2)}`} />
+          <StatCard label="Hair weight" value={`${summary.hairAssignedWeightInGramsSum ?? 0}g`} />
+        </>
+      )}
+      <StatCard label="Notes" value={String(summary.noteCount)} />
+      <Card padding="md">
+        <Text size="xs" c="dimmed">
+          Joined
+        </Text>
+        <Title order={4}>
+          <ClientDate date={summary.customerCreatedAt} />
+        </Title>
+      </Card>
+    </SimpleGrid>
   )
 }
 

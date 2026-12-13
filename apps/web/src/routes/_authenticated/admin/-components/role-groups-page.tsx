@@ -64,6 +64,7 @@ export function RoleGroupsPage({
     else await onCreate({ key, name, description, permissions: selected })
     setOpened(false)
   }
+  const selectedPermissions = new Set(selected)
   return (
     <Container size="xl">
       <PageHeader
@@ -134,7 +135,7 @@ export function RoleGroupsPage({
               <Checkbox
                 key={item.permission}
                 label={`${item.resource} · ${item.action}`}
-                checked={selected.includes(item.permission)}
+                checked={selectedPermissions.has(item.permission)}
                 onChange={(event) =>
                   setSelected((current) =>
                     event.currentTarget.checked
