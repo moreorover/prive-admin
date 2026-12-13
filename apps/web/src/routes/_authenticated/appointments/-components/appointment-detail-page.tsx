@@ -18,7 +18,6 @@ import { PageHeader } from "@/components/page-header"
 import { CreateTransactionDialog } from "@/components/transactions/create-transaction-dialog"
 import { DeleteTransactionDialog } from "@/components/transactions/delete-transaction-dialog"
 import { EditTransactionDialog } from "@/components/transactions/edit-transaction-dialog"
-import { formatPageRange } from "@/lib/resource-pagination"
 
 import type { AppointmentTotals } from "../../-data/appointment-finance-data"
 
@@ -28,6 +27,7 @@ import { ChangeMasterModal, EditAppointmentModal } from "./appointment-edit-moda
 import { FinanceSummaryCard, FinanceTransactionsCard } from "./appointment-finance-sections"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection } from "./appointment-people-section"
+import { AppointmentResourceHeader } from "./appointment-resource-header"
 import { PickPersonnelModal } from "./pick-personnel-modal"
 
 type AppointmentDetailData = ReturnType<typeof useAppointmentDetailData>
@@ -352,24 +352,20 @@ function AppointmentSalesSection({
 }) {
   return (
     <Card withBorder>
-      <Group justify="space-between" mb="sm">
-        <Stack gap={0}>
-          <Title order={5}>Hair Assigned</Title>
-          <Text size="xs" c="dimmed">
-            {formatPageRange({
-              page: hairAssignedPage,
-              pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
-              itemCount: hairAssigned.length,
-              totalCount: hairAssignedTotalCount,
-            })}
-          </Text>
-        </Stack>
-        {canCreateSales && (
-          <Button variant="subtle" size="xs" leftSection={<IconPlus size={12} />} onClick={onCreate}>
-            Add
-          </Button>
-        )}
-      </Group>
+      <AppointmentResourceHeader
+        title="Hair Assigned"
+        page={hairAssignedPage}
+        pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
+        itemCount={hairAssigned.length}
+        totalCount={hairAssignedTotalCount}
+        action={
+          canCreateSales && (
+            <Button variant="subtle" size="xs" leftSection={<IconPlus size={12} />} onClick={onCreate}>
+              Add
+            </Button>
+          )
+        }
+      />
       <HairAssignedTable items={hairAssigned}>
         <HairAssignedTable.Client />
         <HairAssignedTable.HairOrder />

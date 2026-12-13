@@ -3,9 +3,9 @@ import { IconCash, IconPlus } from "@tabler/icons-react"
 
 import { TransactionsTable, type TransactionRow } from "@/components/transactions/transactions-table"
 import { formatMinor, type Currency } from "@/lib/currency"
-import { formatPageRange } from "@/lib/resource-pagination"
 
 import { APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE } from "../-data/appointment-detail-data"
+import { AppointmentResourceHeader } from "./appointment-resource-header"
 
 export function AppointmentFinanceSection({
   txRows,
@@ -125,24 +125,20 @@ export function FinanceTransactionsCard({
 }) {
   return (
     <Card withBorder>
-      <Group justify="space-between" mb="sm">
-        <Stack gap={0}>
-          <Title order={5}>Transactions</Title>
-          <Text size="xs" c="dimmed">
-            {formatPageRange({
-              page: transactionsPage,
-              pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
-              itemCount: txRows.length,
-              totalCount: transactionsTotalCount,
-            })}
-          </Text>
-        </Stack>
-        {canCreateFinance && (
-          <Button variant="subtle" size="xs" leftSection={<IconPlus size={12} />} onClick={onCreate}>
-            New
-          </Button>
-        )}
-      </Group>
+      <AppointmentResourceHeader
+        title="Transactions"
+        page={transactionsPage}
+        pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
+        itemCount={txRows.length}
+        totalCount={transactionsTotalCount}
+        action={
+          canCreateFinance && (
+            <Button variant="subtle" size="xs" leftSection={<IconPlus size={12} />} onClick={onCreate}>
+              New
+            </Button>
+          )
+        }
+      />
       <TransactionsTable items={txRows}>
         <TransactionsTable.Customer />
         <TransactionsTable.Name />
