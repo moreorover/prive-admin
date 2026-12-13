@@ -1,9 +1,12 @@
 import type { ComponentProps } from "react"
 
 import { Button, Card, Container, Group, Stack, Text, Title } from "@mantine/core"
-import { IconCash, IconClock, IconPencil, IconPlus, IconUser } from "@tabler/icons-react"
+import { IconClock, IconPencil, IconPlus, IconUser } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
+
+import type { TransactionRow } from "@/components/transactions/transactions-table"
+import type { Currency } from "@/lib/currency"
 
 import { BreadcrumbItem } from "@/components/breadcrumbs"
 import { ClientDate } from "@/components/client-date"
@@ -15,8 +18,6 @@ import { PageHeader } from "@/components/page-header"
 import { CreateTransactionDialog } from "@/components/transactions/create-transaction-dialog"
 import { DeleteTransactionDialog } from "@/components/transactions/delete-transaction-dialog"
 import { EditTransactionDialog } from "@/components/transactions/edit-transaction-dialog"
-import { TransactionsTable, type TransactionRow } from "@/components/transactions/transactions-table"
-import { formatMinor, type Currency } from "@/lib/currency"
 import { formatPageRange } from "@/lib/resource-pagination"
 
 import type { AppointmentTotals } from "../../-data/appointment-finance-data"
@@ -24,12 +25,253 @@ import type { AppointmentTotals } from "../../-data/appointment-finance-data"
 import { APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE, useAppointmentDetailData } from "../-data/appointment-detail-data"
 import { FinanceTotalsTable } from "../../-components/finance-totals-table"
 import { ChangeMasterModal, EditAppointmentModal } from "./appointment-edit-modals"
+import { FinanceSummaryCard, FinanceTransactionsCard } from "./appointment-finance-sections"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection } from "./appointment-people-section"
 import { PickPersonnelModal } from "./pick-personnel-modal"
 
 type AppointmentDetailData = ReturnType<typeof useAppointmentDetailData>
 type CustomersData = { items: { id: string; name: string }[] }
+type Appointment = NonNullable<AppointmentDetailData["appointment"]>
+
+function AppointmentDialogs({
+  appointmentId,
+  appointment,
+  availableHairOrders,
+  availableHairOrdersLoading,
+  availablePersonnel,
+  masterCustomerOptions,
+  createOpen,
+  pickPersonnelOpen,
+  changeMasterOpen,
+  pickPersonnelSearch,
+  editAppointmentOpen,
+  createTxOpen,
+  txCustomerId,
+  editItem,
+  deleteItem,
+  editTx,
+  deleteTx,
+  canCreateSales,
+  canUpdateSales,
+  canDeleteSales,
+  canCreateFinance,
+  canUpdateFinance,
+  canDeleteFinance,
+  createHairAssignedPending,
+  updateHairAssignedPending,
+  deleteHairAssignedPending,
+  linkPersonnelPending,
+  updateAppointmentPending,
+  createTransactionPending,
+  updateTransactionPending,
+  deleteTransactionPending,
+  txDefaultCurrency,
+  onCreateOpenChange,
+  onPickPersonnelOpenChange,
+  onChangeMasterOpenChange,
+  onPickPersonnelSearchChange,
+  onMasterSearchChange,
+  onCreateHairAssigned,
+  onUpdateHairAssigned,
+  onDeleteHairAssigned,
+  onLinkPersonnel,
+  onUpdateAppointment,
+  onUpdateMaster,
+  onCreateTransaction,
+  onUpdateTransaction,
+  onDeleteTransaction,
+  setEditItem,
+  setDeleteItem,
+  setEditAppointmentOpen,
+  setCreateTxOpen,
+  setCreateTxCustomerId,
+  setEditTxId,
+  setDeleteTx,
+}: {
+  appointmentId: string
+  appointment: Appointment
+  availableHairOrders: AppointmentDetailData["availableHairOrders"]
+  availableHairOrdersLoading: boolean
+  availablePersonnel: CustomersData["items"]
+  masterCustomerOptions: { value: string; label: string }[]
+  createOpen: boolean
+  pickPersonnelOpen: boolean
+  changeMasterOpen: boolean
+  pickPersonnelSearch: string
+  editAppointmentOpen: boolean
+  createTxOpen: boolean
+  txCustomerId: string
+  editItem: HairAssignedRow | null
+  deleteItem: HairAssignedRow | null
+  editTx: TransactionRow | undefined
+  deleteTx: TransactionRow | null
+  canCreateSales: boolean
+  canUpdateSales: boolean
+  canDeleteSales: boolean
+  canCreateFinance: boolean
+  canUpdateFinance: boolean
+  canDeleteFinance: boolean
+  createHairAssignedPending: boolean
+  updateHairAssignedPending: boolean
+  deleteHairAssignedPending: boolean
+  linkPersonnelPending: boolean
+  updateAppointmentPending: boolean
+  createTransactionPending: boolean
+  updateTransactionPending: boolean
+  deleteTransactionPending: boolean
+  txDefaultCurrency: ComponentProps<typeof CreateTransactionDialog>["defaultCurrency"]
+  onCreateOpenChange: (open: boolean) => void
+  onPickPersonnelOpenChange: (open: boolean) => void
+  onChangeMasterOpenChange: (open: boolean) => void
+  onPickPersonnelSearchChange: (search: string) => void
+  onMasterSearchChange: (search: string) => void
+  onCreateHairAssigned: ComponentProps<typeof CreateHairAssignedDialog>["onCreate"]
+  onUpdateHairAssigned: ComponentProps<typeof EditHairAssignedDialog>["onUpdate"]
+  onDeleteHairAssigned: (id: string) => void
+  onLinkPersonnel: (values: { appointmentId: string; personnelIds: string[] }) => void
+  onUpdateAppointment: (values: { id: string; name: string; startsAt: string }) => void
+  onUpdateMaster: (values: { id: string; masterId: string }) => void
+  onCreateTransaction: ComponentProps<typeof CreateTransactionDialog>["onCreate"]
+  onUpdateTransaction: ComponentProps<typeof EditTransactionDialog>["onUpdate"]
+  onDeleteTransaction: (id: string) => void
+  setEditItem: (value: HairAssignedRow | null) => void
+  setDeleteItem: (value: HairAssignedRow | null) => void
+  setEditAppointmentOpen: (value: boolean) => void
+  setCreateTxOpen: (value: boolean) => void
+  setCreateTxCustomerId: (value: string | null) => void
+  setEditTxId: (value: string | null) => void
+  setDeleteTx: (value: TransactionRow | null) => void
+}) {
+  return (
+    <>
+      {canCreateSales && (
+        <CreateHairAssignedDialog
+          open={createOpen}
+          onOpenChange={onCreateOpenChange}
+          clientId={appointment.client.id}
+          appointmentId={appointmentId}
+          loading={createHairAssignedPending}
+          onCreate={(values) => {
+            onCreateHairAssigned(values)
+            onCreateOpenChange(false)
+          }}
+          availableOrders={availableHairOrders}
+          availableOrdersLoading={availableHairOrdersLoading}
+        />
+      )}
+      {canUpdateSales && editItem && (
+        <EditHairAssignedDialog
+          open
+          onOpenChange={(open) => !open && setEditItem(null)}
+          hairAssigned={editItem}
+          loading={updateHairAssignedPending}
+          onUpdate={(values) => {
+            onUpdateHairAssigned(values)
+            setEditItem(null)
+          }}
+        />
+      )}
+      {canDeleteSales && deleteItem && (
+        <DeleteHairAssignedDialog
+          open
+          onOpenChange={(open) => !open && setDeleteItem(null)}
+          hairAssigned={deleteItem}
+          loading={deleteHairAssignedPending}
+          onDelete={(id) => {
+            onDeleteHairAssigned(id)
+            setDeleteItem(null)
+          }}
+        />
+      )}
+      {pickPersonnelOpen && (
+        <PickPersonnelModal
+          open
+          onOpenChange={onPickPersonnelOpenChange}
+          search={pickPersonnelSearch}
+          personnel={availablePersonnel}
+          loading={linkPersonnelPending}
+          onSearchChange={onPickPersonnelSearchChange}
+          onConfirm={(personnelIds) => onLinkPersonnel({ appointmentId, personnelIds })}
+        />
+      )}
+      {editAppointmentOpen && (
+        <EditAppointmentModal
+          key={`${appointmentId}-${appointment.master.id}`}
+          open
+          onOpenChange={setEditAppointmentOpen}
+          currentName={appointment.name}
+          currentStartsAt={appointment.startsAt}
+          loading={updateAppointmentPending}
+          onSubmit={(values) => {
+            onUpdateAppointment({ id: appointmentId, ...values })
+            setEditAppointmentOpen(false)
+          }}
+        />
+      )}
+      {changeMasterOpen && (
+        <ChangeMasterModal
+          key={`${appointmentId}-${appointment.master.id}`}
+          open
+          onOpenChange={onChangeMasterOpenChange}
+          currentMasterId={appointment.master.id}
+          masterOptions={masterCustomerOptions}
+          currentMasterOption={{ value: appointment.master.id, label: appointment.master.name }}
+          loading={updateAppointmentPending}
+          onMasterSearchChange={onMasterSearchChange}
+          onSubmit={(values) => {
+            onUpdateMaster({ id: appointmentId, ...values })
+            onMasterSearchChange("")
+            onChangeMasterOpenChange(false)
+          }}
+        />
+      )}
+      {canCreateFinance && (
+        <CreateTransactionDialog
+          open={createTxOpen}
+          onOpenChange={(open) => {
+            setCreateTxOpen(open)
+            if (!open) setCreateTxCustomerId(null)
+          }}
+          appointmentId={appointmentId}
+          customerId={txCustomerId}
+          defaultCurrency={txDefaultCurrency}
+          loading={createTransactionPending}
+          onCreate={(values) => {
+            onCreateTransaction(values)
+            setCreateTxOpen(false)
+            setCreateTxCustomerId(null)
+          }}
+        />
+      )}
+      {canUpdateFinance && editTx && (
+        <EditTransactionDialog
+          open
+          onOpenChange={(open) => !open && setEditTxId(null)}
+          key={editTx.id}
+          transaction={editTx}
+          loading={updateTransactionPending}
+          onUpdate={(values) => {
+            onUpdateTransaction(values)
+            setEditTxId(null)
+          }}
+        />
+      )}
+      {canDeleteFinance && deleteTx && (
+        <DeleteTransactionDialog
+          open
+          onOpenChange={(open) => !open && setDeleteTx(null)}
+          transaction={deleteTx}
+          loading={deleteTransactionPending}
+          onDelete={(id) => {
+            onDeleteTransaction(id)
+            setDeleteTx(null)
+          }}
+        />
+      )}
+    </>
+  )
+}
 
 function AppointmentFinanceSection({
   txRows,
@@ -62,75 +304,21 @@ function AppointmentFinanceSection({
 }) {
   return (
     <>
-      <Card withBorder>
-        <Title order={5}>
-          <Group gap={6}>
-            <IconCash size={14} />
-            Transactions Summary
-          </Group>
-        </Title>
-        {txRows.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            No transactions yet.
-          </Text>
-        ) : (
-          <Group align="flex-start" gap="xl" wrap="wrap">
-            <Stack gap="md">
-              {Array.from(totalsByCurrency, ([currency, amount]) => (
-                <Stack key={currency} gap={2}>
-                  <Text size="xs" c="dimmed" tt="uppercase">
-                    {currency}
-                  </Text>
-                  <Text size="sm">
-                    Current page total: <b>{formatMinor(amount, currency)}</b>
-                  </Text>
-                </Stack>
-              ))}
-            </Stack>
-          </Group>
-        )}
-      </Card>
-      <Card withBorder>
-        <Group justify="space-between" mb="sm">
-          <Stack gap={0}>
-            <Title order={5}>Transactions</Title>
-            <Text size="xs" c="dimmed">
-              {formatPageRange({
-                page: transactionsPage,
-                pageSize: APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE,
-                itemCount: txRows.length,
-                totalCount: transactionsTotalCount,
-              })}
-            </Text>
-          </Stack>
-          {canCreateFinance && (
-            <Button variant="subtle" size="xs" leftSection={<IconPlus size={12} />} onClick={onCreate}>
-              New
-            </Button>
-          )}
-        </Group>
-        <TransactionsTable items={txRows}>
-          <TransactionsTable.Customer />
-          <TransactionsTable.Name />
-          <TransactionsTable.Amount />
-          {(canUpdateFinance || canDeleteFinance) && (
-            <TransactionsTable.Actions
-              onEdit={canUpdateFinance ? onEdit : undefined}
-              onDelete={canDeleteFinance ? onDelete : undefined}
-            />
-          )}
-          {showTransactionsPagination && (
-            <TransactionsTable.Pagination
-              page={transactionsPage}
-              pageSize={APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE}
-              itemCount={txRows.length}
-              totalCount={transactionsTotalCount}
-              onChange={onPageChange}
-              label={`Page ${Math.min(transactionsPage, transactionsTotalPages)} of ${transactionsTotalPages}`}
-            />
-          )}
-        </TransactionsTable>
-      </Card>
+      <FinanceSummaryCard txRows={txRows} totalsByCurrency={totalsByCurrency} />
+      <FinanceTransactionsCard
+        txRows={txRows}
+        transactionsPage={transactionsPage}
+        transactionsTotalCount={transactionsTotalCount}
+        transactionsTotalPages={transactionsTotalPages}
+        showTransactionsPagination={showTransactionsPagination}
+        canCreateFinance={canCreateFinance}
+        canUpdateFinance={canUpdateFinance}
+        canDeleteFinance={canDeleteFinance}
+        onCreate={onCreate}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onPageChange={onPageChange}
+      />
     </>
   )
 }
@@ -464,130 +652,61 @@ export function AppointmentDetailPage({
           onCreate={onCreateNote}
         />
 
-        {canCreateSales && (
-          <CreateHairAssignedDialog
-            open={createOpen}
-            onOpenChange={onCreateOpenChange}
-            clientId={appointment.client.id}
-            appointmentId={appointmentId}
-            loading={createHairAssignedPending}
-            onCreate={(values) => {
-              onCreateHairAssigned(values)
-              onCreateOpenChange(false)
-            }}
-            availableOrders={availableHairOrders}
-            availableOrdersLoading={availableHairOrdersLoading}
-          />
-        )}
-        {canUpdateSales && editItem && (
-          <EditHairAssignedDialog
-            open={!!editItem}
-            onOpenChange={(open) => !open && setEditItem(null)}
-            hairAssigned={editItem}
-            loading={updateHairAssignedPending}
-            onUpdate={(values) => {
-              onUpdateHairAssigned(values)
-              setEditItem(null)
-            }}
-          />
-        )}
-        {canDeleteSales && deleteItem && (
-          <DeleteHairAssignedDialog
-            open={!!deleteItem}
-            onOpenChange={(open) => !open && setDeleteItem(null)}
-            hairAssigned={deleteItem}
-            loading={deleteHairAssignedPending}
-            onDelete={(id) => {
-              onDeleteHairAssigned(id)
-              setDeleteItem(null)
-            }}
-          />
-        )}
-        {pickPersonnelOpen && (
-          <PickPersonnelModal
-            open={pickPersonnelOpen}
-            onOpenChange={onPickPersonnelOpenChange}
-            search={pickPersonnelSearch}
-            personnel={availablePersonnel}
-            loading={linkPersonnelPending}
-            onSearchChange={onPickPersonnelSearchChange}
-            onConfirm={(personnelIds) => onLinkPersonnel({ appointmentId, personnelIds })}
-          />
-        )}
-        {editAppointmentOpen && (
-          <EditAppointmentModal
-            key={`${appointmentId}-${appointment.master.id}`}
-            open={editAppointmentOpen}
-            onOpenChange={setEditAppointmentOpen}
-            currentName={appointment.name}
-            currentStartsAt={appointment.startsAt}
-            loading={updateAppointmentPending}
-            onSubmit={(values) => {
-              onUpdateAppointment({ id: appointmentId, ...values })
-              setEditAppointmentOpen(false)
-            }}
-          />
-        )}
-        {changeMasterOpen && (
-          <ChangeMasterModal
-            key={`${appointmentId}-${appointment.master.id}`}
-            open={changeMasterOpen}
-            onOpenChange={onChangeMasterOpenChange}
-            currentMasterId={appointment.master.id}
-            masterOptions={masterCustomerOptions}
-            currentMasterOption={{ value: appointment.master.id, label: appointment.master.name }}
-            loading={updateAppointmentPending}
-            onMasterSearchChange={onMasterSearchChange}
-            onSubmit={(values) => {
-              onUpdateMaster({ id: appointmentId, ...values })
-              onMasterSearchChange("")
-              onChangeMasterOpenChange(false)
-            }}
-          />
-        )}
-        {canCreateFinance && (
-          <CreateTransactionDialog
-            open={createTxOpen}
-            onOpenChange={(open) => {
-              setCreateTxOpen(open)
-              if (!open) setCreateTxCustomerId(null)
-            }}
-            appointmentId={appointmentId}
-            customerId={txCustomerId}
-            defaultCurrency={txDefaultCurrency}
-            loading={createTransactionPending}
-            onCreate={(values) => {
-              onCreateTransaction(values)
-              setCreateTxOpen(false)
-              setCreateTxCustomerId(null)
-            }}
-          />
-        )}
-        {canUpdateFinance && editTx && (
-          <EditTransactionDialog
-            open={!!editTx}
-            onOpenChange={(open) => !open && setEditTxId(null)}
-            key={editTx.id}
-            transaction={editTx}
-            loading={updateTransactionPending}
-            onUpdate={(values) => {
-              onUpdateTransaction(values)
-              setEditTxId(null)
-            }}
-          />
-        )}
-        {canDeleteFinance && deleteTx && (
-          <DeleteTransactionDialog
-            open={!!deleteTx}
-            onOpenChange={(open) => !open && setDeleteTx(null)}
-            transaction={deleteTx}
-            loading={deleteTransactionPending}
-            onDelete={(id) => {
-              onDeleteTransaction(id)
-              setDeleteTx(null)
-            }}
-          />
-        )}
+        <AppointmentDialogs
+          appointmentId={appointmentId}
+          appointment={appointment}
+          availableHairOrders={availableHairOrders}
+          availableHairOrdersLoading={availableHairOrdersLoading}
+          availablePersonnel={availablePersonnel}
+          masterCustomerOptions={masterCustomerOptions}
+          createOpen={createOpen}
+          pickPersonnelOpen={pickPersonnelOpen}
+          changeMasterOpen={changeMasterOpen}
+          pickPersonnelSearch={pickPersonnelSearch}
+          editAppointmentOpen={editAppointmentOpen}
+          createTxOpen={createTxOpen}
+          txCustomerId={txCustomerId}
+          editItem={editItem}
+          deleteItem={deleteItem}
+          editTx={editTx}
+          deleteTx={deleteTx}
+          canCreateSales={canCreateSales}
+          canUpdateSales={canUpdateSales}
+          canDeleteSales={canDeleteSales}
+          canCreateFinance={canCreateFinance}
+          canUpdateFinance={canUpdateFinance}
+          canDeleteFinance={canDeleteFinance}
+          updateHairAssignedPending={updateHairAssignedPending}
+          deleteHairAssignedPending={deleteHairAssignedPending}
+          createHairAssignedPending={createHairAssignedPending}
+          linkPersonnelPending={linkPersonnelPending}
+          updateAppointmentPending={updateAppointmentPending}
+          createTransactionPending={createTransactionPending}
+          updateTransactionPending={updateTransactionPending}
+          deleteTransactionPending={deleteTransactionPending}
+          txDefaultCurrency={txDefaultCurrency}
+          onCreateOpenChange={onCreateOpenChange}
+          onPickPersonnelOpenChange={onPickPersonnelOpenChange}
+          onChangeMasterOpenChange={onChangeMasterOpenChange}
+          onPickPersonnelSearchChange={onPickPersonnelSearchChange}
+          onMasterSearchChange={onMasterSearchChange}
+          onCreateHairAssigned={onCreateHairAssigned}
+          onUpdateHairAssigned={onUpdateHairAssigned}
+          onDeleteHairAssigned={onDeleteHairAssigned}
+          onLinkPersonnel={onLinkPersonnel}
+          onUpdateAppointment={onUpdateAppointment}
+          onUpdateMaster={onUpdateMaster}
+          onCreateTransaction={onCreateTransaction}
+          onUpdateTransaction={onUpdateTransaction}
+          onDeleteTransaction={onDeleteTransaction}
+          setEditItem={setEditItem}
+          setDeleteItem={setDeleteItem}
+          setEditAppointmentOpen={setEditAppointmentOpen}
+          setCreateTxOpen={setCreateTxOpen}
+          setCreateTxCustomerId={setCreateTxCustomerId}
+          setEditTxId={setEditTxId}
+          setDeleteTx={setDeleteTx}
+        />
       </Stack>
     </Container>
   )
