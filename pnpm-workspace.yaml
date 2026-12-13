@@ -36,12 +36,6 @@ catalog:
 overrides:
   vite@*: "catalog:"
 
-peerDependencyRules:
-  allowAny:
-    - vite
-  allowedVersions:
-    vite: "*"
-
 allowBuilds:
   esbuild: true
   msgpackr-extract: true
