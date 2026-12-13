@@ -1,4 +1,5 @@
 export * from "./appointments"
+export * from "./authorization"
 export * from "./bank-statement-attachments"
 export * from "./bank-statement-entries"
 export * from "./bank-accounts"

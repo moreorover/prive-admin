@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm"
 
 import { appointment, personnelOnAppointments } from "./appointment"
 import { user, session, account } from "./auth"
+import { roleGroup, roleGroupPermission, userRoleGroup } from "./authorization"
 import { bankAccount } from "./bank-account"
 import { bankStatementAttachment } from "./bank-statement-attachment"
 import { bankStatementEntry } from "./bank-statement-entry"
@@ -26,6 +27,26 @@ export const userRelations = relations(user, ({ one, many }) => ({
   notesCreated: many(note),
   cashTransactionsCreated: many(cashTransaction),
   settings: one(userSettings, { fields: [user.id], references: [userSettings.userId] }),
+  roleGroups: many(userRoleGroup, { relationName: "assignedRoleGroups" }),
+}))
+
+export const roleGroupRelations = relations(roleGroup, ({ many }) => ({
+  permissions: many(roleGroupPermission),
+  users: many(userRoleGroup),
+}))
+
+export const roleGroupPermissionRelations = relations(roleGroupPermission, ({ one }) => ({
+  roleGroup: one(roleGroup, { fields: [roleGroupPermission.roleGroupId], references: [roleGroup.id] }),
+}))
+
+export const userRoleGroupRelations = relations(userRoleGroup, ({ one }) => ({
+  user: one(user, { fields: [userRoleGroup.userId], references: [user.id], relationName: "assignedRoleGroups" }),
+  roleGroup: one(roleGroup, { fields: [userRoleGroup.roleGroupId], references: [roleGroup.id] }),
+  assignedBy: one(user, {
+    fields: [userRoleGroup.assignedById],
+    references: [user.id],
+    relationName: "assignedRoleGroupsBy",
+  }),
 }))
 
 export const sessionRelations = relations(session, ({ one }) => ({

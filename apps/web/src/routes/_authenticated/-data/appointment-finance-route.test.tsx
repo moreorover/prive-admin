@@ -54,38 +54,42 @@ describe("owner appointment finance route", () => {
     const refreshed = getStaleFinanceSearch(search, { totalCount: 1, pageSize: 10 })
     expect(refreshed).toEqual({ ...search, personnelPage: 1 })
   })
-  it("gates direct links and navigation by owner role", async () => {
-    for (const isAdmin of [false, true]) {
+  it("gates direct links and navigation by finance permission", async () => {
+    for (const canReadFinance of [false, true]) {
       expect(
-        getVisibleAppNavGroups(isAdmin)
+        getVisibleAppNavGroups(false, canReadFinance ? ["finance.read"] : [])
           .flatMap((group) => group.items)
           .some((item) => item.to === "/appointment-finance"),
-      ).toBe(isAdmin)
+      ).toBe(canReadFinance)
     }
-    const enter = async (isAdmin: boolean) => Route.options.beforeLoad?.({ context: { isAdmin } } as never)
+    const enter = async (canReadFinance: boolean) =>
+      Route.options.beforeLoad?.({ context: { permissions: canReadFinance ? ["finance.read"] : [] } } as never)
     await Promise.all([
-      expect(enter(false)).rejects.toMatchObject({ options: { to: "/dashboard" } }),
+      expect(enter(false)).rejects.toMatchObject({ options: { to: "/customers" } }),
       expect(enter(true)).resolves.toBeUndefined(),
     ])
   })
 
   it.each([false, true])(
-    "gates the same appointment summary key in the loader and rendered query for admin=%s",
-    async (isAdmin) => {
+    "gates the same appointment summary key in the loader and rendered query for finance permission=%s",
+    async (canReadFinance) => {
       const appointmentId = "appointment-2"
-      const options = appointmentFinanceQueryOptions(appointmentId, isAdmin)
+      const options = appointmentFinanceQueryOptions(appointmentId, canReadFinance)
       const ensureQueryData = vi
         .fn<(options: { queryKey: readonly unknown[] }) => Promise<unknown>>()
         .mockResolvedValue(undefined)
       const loader = AppointmentRoute.options.loader
       if (typeof loader !== "function") throw new Error("Missing appointment loader")
-      await loader({ context: { isAdmin, queryClient: { ensureQueryData } }, params: { appointmentId } } as never)
-      expect(options.enabled).toBe(isAdmin)
+      await loader({
+        context: { permissions: canReadFinance ? ["finance.read"] : [], queryClient: { ensureQueryData } },
+        params: { appointmentId },
+      } as never)
+      expect(options.enabled).toBe(canReadFinance)
       expect(
         ensureQueryData.mock.calls
           .map(([option]) => option.queryKey)
           .filter((key) => JSON.stringify(key) === JSON.stringify(options.queryKey)),
-      ).toHaveLength(isAdmin ? 1 : 0)
+      ).toHaveLength(canReadFinance ? 1 : 0)
     },
   )
 

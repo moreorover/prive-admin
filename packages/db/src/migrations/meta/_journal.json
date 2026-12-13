@@ -71,6 +71,20 @@
       "when": 1796676127779,
       "tag": "0009_blushing_robin_chapel",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796824109523,
+      "tag": "0010_burly_human_fly",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796824109524,
+      "tag": "0011_silly_permission_groups",
+      "breakpoints": true
     }
   ]
 }

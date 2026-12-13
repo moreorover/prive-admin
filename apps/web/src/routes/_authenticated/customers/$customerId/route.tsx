@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/customers/$customerId")({
 
 function RouteComponent() {
   const { customerId } = Route.useParams()
-  const { isAdmin } = Route.useRouteContext()
+  const { permissions } = Route.useRouteContext()
   const createPersonnel = useCreatePersonnelAction()
   const navigate = Route.useNavigate()
   const customer = useQuery(trpc.customers.get.queryOptions({ id: customerId })).data
@@ -32,7 +32,10 @@ function RouteComponent() {
       customerId={customerId}
       customer={customer}
       summary={summary}
-      onCreatePersonnel={isAdmin ? (type) => createPersonnel.mutate({ customerId, type }) : undefined}
+      permissions={permissions}
+      onCreatePersonnel={
+        permissions?.includes("users.manage") ? (type) => createPersonnel.mutate({ customerId, type }) : undefined
+      }
       createPersonnelPending={createPersonnel.isPending}
       editOpen={editOpen}
       updatePending={updateCustomer.isPending}

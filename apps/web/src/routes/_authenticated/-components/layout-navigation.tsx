@@ -1,6 +1,6 @@
 import { Burger, Drawer, Group, Stack, Title } from "@mantine/core"
 
-import { flatAppNavItems, getVisibleAppNavGroups } from "@/lib/app-navigation"
+import { getVisibleAppNavGroups, getVisibleAppNavItems } from "@/lib/app-navigation"
 
 import { Route } from "../route"
 import classes from "../route.module.css"
@@ -25,20 +25,13 @@ export function HeaderTop({ opened, onToggle }: { opened: boolean; onToggle: () 
 }
 
 export function DesktopTabs({ badges }: { badges: { unassigned: number } }) {
-  const { isAdmin } = Route.useRouteContext()
+  const { session, permissions } = Route.useRouteContext()
 
   return (
     <Group className={classes.tabsRow} px="lg" gap={2} wrap="nowrap">
-      {flatAppNavItems
-        .filter((item) => !item.adminOnly || isAdmin)
-        .map((item) => (
-          <NavLinkButton
-            key={item.to}
-            item={item}
-            badge={item.badgeKey ? badges[item.badgeKey] : 0}
-            variant="desktop"
-          />
-        ))}
+      {getVisibleAppNavItems(session.user.role, permissions).map((item) => (
+        <NavLinkButton key={item.to} item={item} badge={item.badgeKey ? badges[item.badgeKey] : 0} variant="desktop" />
+      ))}
     </Group>
   )
 }
@@ -52,12 +45,12 @@ export function MobileNavigationDrawer({
   onClose: () => void
   badges: { unassigned: number }
 }) {
-  const { isAdmin } = Route.useRouteContext()
+  const { session, permissions } = Route.useRouteContext()
 
   return (
     <Drawer opened={opened} onClose={onClose} title="Privé" size="xs" padding="md">
       <Stack gap="lg">
-        {getVisibleAppNavGroups(isAdmin).map((group) => (
+        {getVisibleAppNavGroups(session.user.role, permissions).map((group) => (
           <DrawerNavGroup key={group.label} label={group.label} items={group.items} badges={badges} onClose={onClose} />
         ))}
       </Stack>

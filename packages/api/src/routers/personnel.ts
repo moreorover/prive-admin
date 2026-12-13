@@ -2,7 +2,7 @@ import { createPersonnel, listPersonnel } from "@prive-admin-tanstack/applicatio
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { ownerProcedure, protectedProcedure, router } from "../index"
+import { ownerProcedure, permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema, searchSchema } from "../pagination"
 
 export const personnelRouter = router({
@@ -15,7 +15,7 @@ export const personnelRouter = router({
         throw toTrpcError(error)
       }
     }),
-  list: protectedProcedure
+  list: permissionProcedure("appointments.read")
     .input(
       pageSchema.extend({
         search: searchSchema,

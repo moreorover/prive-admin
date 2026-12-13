@@ -42,7 +42,9 @@ it("keeps the selection pending and reopens empty after a successful assignment"
   }
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   vi.spyOn(Route, "useParams").mockReturnValue({ appointmentId })
-  vi.spyOn(Route, "useRouteContext").mockReturnValue({ isAdmin: false } as never)
+  vi.spyOn(Route, "useRouteContext").mockReturnValue({
+    permissions: ["appointments.read", "appointments.update", "notes.create"],
+  } as never)
   client.setQueryData(appointmentDetailQueryOptions(appointmentId).queryKey, appointment)
   for (const opts of [
     appointmentTransactionsQueryOptions(appointmentId, 1),

@@ -1,36 +1,20 @@
 import { useDebouncedCallback } from "@mantine/hooks"
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
 import { type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
+import { PermissionNotice } from "@/components/permission-notice"
 import { trpc } from "@/utils/trpc"
 
 import { useHairAssignmentActions } from "../../-actions/hair-assignment-actions"
 import { HairSalesPage } from "./-components/hair-sales-page"
-import { HAIR_SALES_PAGE_SIZE, hairSalesQueryOptions, searchSchema, useHairSalesData } from "./-data/hair-sales-data"
+import { searchSchema, useHairSalesData } from "./-data/hair-sales-data"
 
 const searchNavigationDebounceMs = 300
 
 export const Route = createFileRoute("/_authenticated/customers/$customerId/hair-sales")({
   component: RouteComponent,
   validateSearch: searchSchema,
-  loaderDeps: ({ search }) => ({
-    page: search.page ?? 1,
-    search: search.search ?? "",
-  }),
-  loader: async ({ context, deps, params }) => {
-    const data = await context.queryClient.ensureQueryData(
-      hairSalesQueryOptions(params.customerId, deps.page, deps.search),
-    )
-    const totalPages = Math.max(1, Math.ceil(data.totalCount / HAIR_SALES_PAGE_SIZE))
-    if (deps.page > totalPages) {
-      throw redirect({
-        to: "/customers/$customerId/hair-sales",
-        params: { customerId: params.customerId },
-        search: { page: totalPages, search: deps.search },
-      })
-    }
-  },
 })
 
 function RouteComponent() {
@@ -42,8 +26,16 @@ function RouteComponent() {
   const [hairDeleteItem, setHairDeleteItem] = useState<HairAssignedRow | null>(null)
   const page = search.page ?? 1
   const searchValue = search.search ?? ""
+  const permissions = Route.useRouteContext().permissions
+  const canReadSales = permissions?.includes("sales.read") ?? false
   const [draftSearch, setDraftSearch] = useState(searchValue)
-  const data = useHairSalesData({ customerId, page, search: searchValue, availableHairOrdersEnabled: hairCreateOpen })
+  const data = useHairSalesData({
+    customerId,
+    page,
+    search: searchValue,
+    availableHairOrdersEnabled: hairCreateOpen,
+    canReadSales,
+  })
   const customerSummaryQueryKey = trpc.customers.summary.queryOptions({ id: customerId }).queryKey
   const { createHairAssigned, updateHairAssigned, deleteHairAssigned } = useHairAssignmentActions({
     invalidateKeys: [{ queryKey: trpc.customers.hairAssigned.list.queryKey() }, { queryKey: customerSummaryQueryKey }],
@@ -57,6 +49,8 @@ function RouteComponent() {
   useEffect(() => {
     setDraftSearch(searchValue)
   }, [searchValue])
+
+  if (!canReadSales || data.error) return <PermissionNotice resource="hair sales" />
 
   return (
     <HairSalesPage

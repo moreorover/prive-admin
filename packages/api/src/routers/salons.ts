@@ -2,7 +2,7 @@ import { createSalon, getSalon, listSalons, updateSalon } from "@prive-admin-tan
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema } from "../pagination"
 
 const salonSchema = z.object({
@@ -12,28 +12,36 @@ const salonSchema = z.object({
 })
 
 export const salonsRouter = router({
-  list: protectedProcedure.input(pageSchema).query(async ({ input }) => {
-    const result = await listSalons({ pageSize: input.pageSize, offset: getOffset(input) })
-    return pagedResult(result.items, input, result.totalCount)
-  }),
+  list: permissionProcedure("entities.read")
+    .input(pageSchema)
+    .query(async ({ input }) => {
+      const result = await listSalons({ pageSize: input.pageSize, offset: getOffset(input) })
+      return pagedResult(result.items, input, result.totalCount)
+    }),
 
-  get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
-    try {
-      return await getSalon(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  get: permissionProcedure("entities.read")
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ input }) => {
+      try {
+        return await getSalon(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  create: protectedProcedure.input(salonSchema).mutation(async ({ input }) => {
-    return createSalon({ name: input.name, address: input.address })
-  }),
+  create: permissionProcedure("entities.create")
+    .input(salonSchema)
+    .mutation(async ({ input }) => {
+      return createSalon({ name: input.name, address: input.address })
+    }),
 
-  update: protectedProcedure.input(salonSchema.required({ id: true })).mutation(async ({ input }) => {
-    try {
-      return await updateSalon({ id: input.id, name: input.name, address: input.address })
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  update: permissionProcedure("entities.update")
+    .input(salonSchema.required({ id: true }))
+    .mutation(async ({ input }) => {
+      try {
+        return await updateSalon({ id: input.id, name: input.name, address: input.address })
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

@@ -46,4 +46,36 @@ describe("app navigation", () => {
         .some((item) => item.to === "/admin/users"),
     ).toBe(true)
   })
+
+  it("hides sensitive operational sections from receptionist-level users", () => {
+    const visible = getVisibleAppNavGroups("receptionist")
+      .flatMap((group) => group.items)
+      .map((item) => item.to)
+
+    expect(visible).not.toEqual(
+      expect.arrayContaining(["/hair-orders", "/hair-sales", "/documents", "/legal-entities"]),
+    )
+  })
+
+  it("keeps default role navigation aligned with the permission matrix", () => {
+    const visible = (role: string) =>
+      getVisibleAppNavGroups(role)
+        .flatMap((group) => group.items)
+        .map((item) => item.to)
+
+    expect(visible("user")).toEqual(expect.arrayContaining(["/customers", "/calendar", "/settings"]))
+    expect(visible("user")).not.toEqual(
+      expect.arrayContaining(["/dashboard", "/cash", "/bank-transactions", "/legal-entities"]),
+    )
+
+    expect(visible("finance")).toEqual(expect.arrayContaining(["/dashboard", "/cash", "/bank-transactions"]))
+    expect(visible("finance")).not.toEqual(
+      expect.arrayContaining(["/documents", "/hair-orders", "/hair-sales", "/legal-entities"]),
+    )
+
+    expect(visible("manager")).toEqual(
+      expect.arrayContaining(["/dashboard", "/documents", "/hair-orders", "/hair-sales", "/legal-entities"]),
+    )
+    expect(visible("admin")).toEqual(expect.arrayContaining(flatAppNavItems.map((item) => item.to)))
+  })
 })

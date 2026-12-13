@@ -13,6 +13,7 @@ import { legalEntitiesRouter } from "./legal-entities"
 import { notesRouter } from "./notes"
 import { personnelRouter } from "./personnel"
 import { reportsRouter } from "./reports"
+import { roleGroupsRouter } from "./role-groups"
 import { salonsRouter } from "./salons"
 import { sessionRouter } from "./session"
 import { transactionsRouter } from "./transactions"
@@ -34,6 +35,7 @@ export const appRouter = router({
   notes: notesRouter,
   personnel: personnelRouter,
   reports: reportsRouter,
+  roleGroups: roleGroupsRouter,
   salons: salonsRouter,
   session: sessionRouter,
   transactions: transactionsRouter,

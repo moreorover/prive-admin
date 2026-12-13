@@ -8,11 +8,12 @@ import {
   getStaleFinanceSearch,
   personnelFinanceQueryOptions,
 } from "./-data/appointment-finance-data"
+import { hasRoutePermission } from "./-data/permissions"
 
 export const Route = createFileRoute("/_authenticated/appointment-finance")({
   validateSearch: financeSearchSchema,
   beforeLoad: ({ context }) => {
-    if (!context.isAdmin) throw redirect({ to: "/dashboard" })
+    if (!hasRoutePermission(context, "finance.read")) throw redirect({ to: "/customers" })
   },
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {

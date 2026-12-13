@@ -2,7 +2,7 @@ import { getLegalEntity, listLegalEntities, updateLegalEntity } from "@prive-adm
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema } from "../pagination"
 
 const legalEntityUpdateSchema = z.object({
@@ -13,29 +13,35 @@ const legalEntityUpdateSchema = z.object({
 })
 
 export const legalEntitiesRouter = router({
-  list: protectedProcedure.input(pageSchema).query(async ({ input }) => {
-    const result = await listLegalEntities({ pageSize: input.pageSize, offset: getOffset(input) })
-    return pagedResult(result.items, input, result.totalCount)
-  }),
+  list: permissionProcedure("entities.read")
+    .input(pageSchema)
+    .query(async ({ input }) => {
+      const result = await listLegalEntities({ pageSize: input.pageSize, offset: getOffset(input) })
+      return pagedResult(result.items, input, result.totalCount)
+    }),
 
-  get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
-    try {
-      return await getLegalEntity(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  get: permissionProcedure("entities.read")
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ input }) => {
+      try {
+        return await getLegalEntity(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  update: protectedProcedure.input(legalEntityUpdateSchema).mutation(async ({ input }) => {
-    try {
-      return await updateLegalEntity({
-        id: input.id,
-        name: input.name,
-        registrationNumber: input.registrationNumber,
-        vatNumber: input.vatNumber,
-      })
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  update: permissionProcedure("entities.update")
+    .input(legalEntityUpdateSchema)
+    .mutation(async ({ input }) => {
+      try {
+        return await updateLegalEntity({
+          id: input.id,
+          name: input.name,
+          registrationNumber: input.registrationNumber,
+          vatNumber: input.vatNumber,
+        })
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

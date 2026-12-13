@@ -9,11 +9,11 @@ import {
 import { z } from "zod"
 
 import { toTrpcError } from "../errors"
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema } from "../pagination"
 
 export const bankStatementAttachmentsRouter = router({
-  list: protectedProcedure
+  list: permissionProcedure("banking.read")
     .input(
       pageSchema.extend({
         assignmentStatus: z.enum(["assigned", "unassigned", "all"]).default("all"),
@@ -36,7 +36,7 @@ export const bankStatementAttachmentsRouter = router({
       }
     }),
 
-  counts: protectedProcedure.query(async () => {
+  counts: permissionProcedure("banking.read").query(async () => {
     try {
       return await countBankStatementAttachments()
     } catch (error) {
@@ -44,15 +44,17 @@ export const bankStatementAttachmentsRouter = router({
     }
   }),
 
-  get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
-    try {
-      return await getBankStatementAttachment(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  get: permissionProcedure("banking.read")
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ input }) => {
+      try {
+        return await getBankStatementAttachment(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  assign: protectedProcedure
+  assign: permissionProcedure("banking.update")
     .input(z.object({ id: z.string().min(1), entryId: z.string().min(1) }))
     .mutation(async ({ input }) => {
       try {
@@ -62,19 +64,23 @@ export const bankStatementAttachmentsRouter = router({
       }
     }),
 
-  unassign: protectedProcedure.input(z.object({ id: z.string().min(1) })).mutation(async ({ input }) => {
-    try {
-      return await unassignBankStatementAttachment(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  unassign: permissionProcedure("banking.update")
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      try {
+        return await unassignBankStatementAttachment(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 
-  delete: protectedProcedure.input(z.object({ id: z.string().min(1) })).mutation(async ({ input }) => {
-    try {
-      return await deleteBankStatementAttachmentFile(input.id)
-    } catch (error) {
-      throw toTrpcError(error)
-    }
-  }),
+  delete: permissionProcedure("banking.delete")
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      try {
+        return await deleteBankStatementAttachmentFile(input.id)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
 })

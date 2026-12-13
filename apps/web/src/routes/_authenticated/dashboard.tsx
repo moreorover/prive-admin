@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { monthKeyFromDate, parseMonthKey, selectedYearInputs } from "@/lib/dashboard-monthly-stats"
 import { trpc } from "@/utils/trpc"
 
 import { DashboardPage } from "./-components/dashboard-page"
+import { hasRoutePermission } from "./-data/permissions"
 
 const monthSearchSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 const searchSchema = z.object({
@@ -15,6 +16,9 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: RouteComponent,
   validateSearch: searchSchema,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "finance.read")) throw redirect({ to: "/customers" })
+  },
   loaderDeps: ({ search }) => {
     const selected = parseMonthKey(search.month ?? monthKeyFromDate(new Date()))
     return selectedYearInputs(selected)

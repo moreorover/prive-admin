@@ -14,6 +14,7 @@ import {
   normalizeBankTransactionsAccount,
   updateBankTransactionsFilters,
 } from "./-data/bank-transactions-data"
+import { hasRoutePermission } from "./-data/permissions"
 import {
   useBankEntryAttachmentActions,
   useBankStatementEntryActions,
@@ -22,6 +23,9 @@ import {
 export const Route = createFileRoute("/_authenticated/bank-transactions")({
   component: RouteComponent,
   validateSearch: bankTransactionsSearchSchema,
+  beforeLoad: ({ context }) => {
+    if (!hasRoutePermission(context, "banking.read")) throw redirect({ to: "/customers" })
+  },
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     const options = await context.queryClient.fetchQuery(bankTransactionsOptionsQueryOptions(context.queryClient))

@@ -3,9 +3,12 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
+import { trpc } from "@/utils/trpc"
+
 import type { UserRecord } from "./-components/user-dialogs"
 
 import { useAdminActions } from "./-actions/admin-actions"
+import { useRoleGroupActions } from "./-actions/role-group-actions"
 import { AdminUsersPage } from "./-components/users-page"
 import { adminUserSessionsQueryOptions, adminUsersQueryOptions, adminUsersSearchSchema } from "./-data/users-data"
 
@@ -27,8 +30,15 @@ function RouteComponent() {
   const searchValue = search.search
   const data = useQuery(adminUsersQueryOptions(page, searchValue)).data
   const actions = useAdminActions()
+  const roleGroupActions = useRoleGroupActions()
   const [sessionsUser, setSessionsUser] = useState<UserRecord | null>(null)
   const sessions = useQuery(adminUserSessionsQueryOptions(sessionsUser?.id ?? null))
+  const roleGroups = useQuery(trpc.roleGroups.list.queryOptions()).data ?? []
+  const assignedRoleGroups =
+    useQuery({
+      ...trpc.roleGroups.user.queryOptions({ userId: sessionsUser?.id ?? "" }),
+      enabled: Boolean(sessionsUser),
+    }).data ?? []
   const navigateToSearch = useDebouncedCallback((nextSearch: string) => {
     navigate({ search: { page: 1, search: nextSearch }, replace: true })
   }, searchNavigationDebounceMs)
@@ -43,6 +53,20 @@ function RouteComponent() {
       sessionsUser={sessionsUser}
       sessions={sessions.data?.sessions ?? []}
       sessionsPending={sessions.isPending}
+      roleGroups={roleGroups}
+      assignedRoleGroups={assignedRoleGroups}
+      onRoleGroupsChange={async (userId, nextIds) => {
+        const currentIds = new Set(assignedRoleGroups.map((group) => group.id))
+        const next = new Set(nextIds)
+        await Promise.all([
+          ...nextIds
+            .filter((id) => !currentIds.has(id))
+            .map((roleGroupId) => roleGroupActions.assign.mutateAsync({ userId, roleGroupId })),
+          ...assignedRoleGroups
+            .filter((group) => !next.has(group.id))
+            .map((group) => roleGroupActions.unassign.mutateAsync({ userId, roleGroupId: group.id })),
+        ])
+      }}
       onOpenSessions={setSessionsUser}
       onCloseSessions={() => setSessionsUser(null)}
       onSearchChange={(nextSearch) => {

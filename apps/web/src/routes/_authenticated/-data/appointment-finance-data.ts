@@ -38,8 +38,8 @@ export function financeRangeFromDatePickerValue(value: [string | null, string | 
   return from && to ? { from, to } : undefined
 }
 
-export function appointmentFinanceQueryOptions(appointmentId: string, isAdmin: boolean) {
-  return trpc.reports.appointmentFinance.get.queryOptions({ appointmentId }, { enabled: isAdmin })
+export function appointmentFinanceQueryOptions(appointmentId: string, canReadFinance: boolean) {
+  return trpc.reports.appointmentFinance.get.queryOptions({ appointmentId }, { enabled: canReadFinance })
 }
 
 export function personnelFinanceQueryOptions({ from, to, personnelPage }: FinanceSearch) {

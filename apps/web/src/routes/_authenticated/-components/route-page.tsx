@@ -56,16 +56,26 @@ export function AuthenticatedErrorComponent({ error, reset }: ErrorComponentProp
     reset()
     router.invalidate()
   }
+  const isForbidden =
+    (typeof error === "object" &&
+      error !== null &&
+      "data" in error &&
+      (error.data as { code?: string } | undefined)?.code === "FORBIDDEN") ||
+    (error instanceof Error && /Missing permission|Administrator access required/.test(error.message))
 
   return (
     <Box p="md">
       <Card maw={420} mx="auto" mt="xl" p="lg">
         <Group gap="xs" mb="xs">
           <IconAlertCircle size={16} color="var(--mantine-color-red-6)" />
-          <Text fw={500}>Something went wrong</Text>
+          <Text fw={500}>{isForbidden ? "Access denied" : "Something went wrong"}</Text>
         </Group>
         <Text size="sm" c="dimmed" mb="md">
-          {error instanceof Error ? error.message : "An unexpected error occurred."}
+          {isForbidden
+            ? "You do not have permission to view this section."
+            : error instanceof Error
+              ? error.message
+              : "An unexpected error occurred."}
         </Text>
         <Button variant="default" size="sm" leftSection={<IconRefresh size={14} />} onClick={handleRetry}>
           Try again

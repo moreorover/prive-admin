@@ -1,3 +1,5 @@
+import type { Permission } from "@prive-admin-tanstack/api/authorization"
+
 import { useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
@@ -8,6 +10,7 @@ import { trpc } from "@/utils/trpc"
 import { useAppointmentPersonnelActions } from "../-actions/appointment-actions"
 import { useHairAssignmentActions } from "../-actions/hair-assignment-actions"
 import { appointmentFinanceQueryOptions } from "../-data/appointment-finance-data"
+import { useAppointmentNoteActions } from "./-actions/appointment-note-actions"
 import { useAppointmentTransactionActions } from "./-actions/appointment-transaction-actions"
 import { AppointmentDetailPage } from "./-components/appointment-detail-page"
 import {
@@ -20,25 +23,35 @@ import {
 } from "./-data/appointment-detail-data"
 
 const searchDebounceMs = 300
-
 export const Route = createFileRoute("/_authenticated/appointments/$appointmentId")({
   component: RouteComponent,
   loader: async ({ context, params }) => {
+    const permissions = context.permissions ?? []
+    const optionalQueries = [
+      permissions.includes("finance.read") &&
+        context.queryClient.ensureQueryData(appointmentFinanceQueryOptions(params.appointmentId, true)),
+      permissions.includes("sales.read") &&
+        context.queryClient.ensureQueryData(appointmentHairAssignedQueryOptions(params.appointmentId, 1)),
+      permissions.includes("finance.read") &&
+        context.queryClient.ensureQueryData(appointmentTransactionsQueryOptions(params.appointmentId, 1)),
+    ].filter(Boolean)
     await Promise.all([
-      context.isAdmin &&
-        context.queryClient.ensureQueryData(appointmentFinanceQueryOptions(params.appointmentId, context.isAdmin)),
       context.queryClient.ensureQueryData(appointmentDetailQueryOptions(params.appointmentId)),
-      context.queryClient.ensureQueryData(appointmentHairAssignedQueryOptions(params.appointmentId, 1)),
-      context.queryClient.ensureQueryData(appointmentTransactionsQueryOptions(params.appointmentId, 1)),
       context.queryClient.ensureQueryData(trpc.userSettings.get.queryOptions()),
+      ...optionalQueries,
     ])
   },
 })
 
 function RouteComponent() {
   const { appointmentId } = Route.useParams()
-  const { isAdmin } = Route.useRouteContext()
-  const finance = useQuery(appointmentFinanceQueryOptions(appointmentId, isAdmin))
+  const { permissions } = Route.useRouteContext()
+  const effectivePermissions = permissions ?? []
+  const hasPermission = (permission: Permission) => effectivePermissions.includes(permission)
+  const canReadFinance = hasPermission("finance.read")
+  const canReadSales = hasPermission("sales.read")
+  const canReadOrders = hasPermission("orders.read")
+  const finance = useQuery(appointmentFinanceQueryOptions(appointmentId, canReadFinance))
   const [transactionsPage, setTransactionsPage] = useState(1)
   const [hairAssignedPage, setHairAssignedPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
@@ -53,6 +66,9 @@ function RouteComponent() {
     hairAssignedPage,
     transactionsPage,
     availableHairOrdersEnabled: createOpen,
+    canReadSales,
+    canReadFinance,
+    canReadOrders,
   })
   const pickPersonnelCustomersData = useQuery({
     ...appointmentPersonnelOptionsQueryOptions(debouncedPickPersonnelSearch),
@@ -82,12 +98,24 @@ function RouteComponent() {
       setPickPersonnelSearch("")
     },
   })
+  const { createNote } = useAppointmentNoteActions({ appointmentId })
 
   return (
     <AppointmentDetailPage
-      financeTotals={isAdmin ? finance.data?.totals : undefined}
+      financeTotals={canReadFinance ? finance.data?.totals : undefined}
       appointmentId={appointmentId}
       detailData={detailData}
+      canReadFinance={canReadFinance}
+      canReadSales={canReadSales}
+      canCreateFinance={hasPermission("finance.create")}
+      canUpdateFinance={hasPermission("finance.update")}
+      canDeleteFinance={hasPermission("finance.delete")}
+      canCreateSales={hasPermission("sales.create") && canReadOrders}
+      canUpdateSales={hasPermission("sales.update")}
+      canDeleteSales={hasPermission("sales.delete")}
+      canUpdateAppointment={hasPermission("appointments.update")}
+      canCreateNote={hasPermission("notes.create")}
+      createNotePending={createNote.isPending}
       transactionsPage={transactionsPage}
       hairAssignedPage={hairAssignedPage}
       createOpen={createOpen}
@@ -132,6 +160,13 @@ function RouteComponent() {
       onUpdateAppointment={(values) => updateAppointment.mutate(values)}
       onUpdateMaster={(values) => updateAppointment.mutate(values)}
       onLinkPersonnel={(values) => linkPersonnel.mutate(values)}
+      onCreateNote={(values) =>
+        createNote.mutateAsync({
+          ...values,
+          customerId: detailData.appointment?.client.id ?? "",
+          appointmentId,
+        })
+      }
     />
   )
 }

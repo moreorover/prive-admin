@@ -1,7 +1,7 @@
 import { createNote, deleteNote, listNotes } from "@prive-admin-tanstack/application/services"
 import { z } from "zod"
 
-import { protectedProcedure, router } from "../index"
+import { permissionProcedure, router } from "../index"
 import { getOffset, pagedResult, pageSchema } from "../pagination"
 
 const noteSchema = z.object({
@@ -13,7 +13,7 @@ const noteSchema = z.object({
 })
 
 export const notesRouter = router({
-  list: protectedProcedure
+  list: permissionProcedure("notes.read")
     .input(
       pageSchema.extend({
         customerId: z.string().optional(),
@@ -32,17 +32,21 @@ export const notesRouter = router({
       return pagedResult(result.items, input, result.totalCount)
     }),
 
-  create: protectedProcedure.input(noteSchema).mutation(async ({ input, ctx }) => {
-    return createNote({
-      note: input.note,
-      customerId: input.customerId,
-      appointmentId: input.appointmentId,
-      hairOrderId: input.hairOrderId,
-      createdById: ctx.session.user.id,
-    })
-  }),
+  create: permissionProcedure("notes.create")
+    .input(noteSchema)
+    .mutation(async ({ input, ctx }) => {
+      return createNote({
+        note: input.note,
+        customerId: input.customerId,
+        appointmentId: input.appointmentId,
+        hairOrderId: input.hairOrderId,
+        createdById: ctx.session.user.id,
+      })
+    }),
 
-  delete: protectedProcedure.input(z.object({ id: z.string().min(1) })).mutation(async ({ input }) => {
-    await deleteNote(input.id)
-  }),
+  delete: permissionProcedure("notes.delete")
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      await deleteNote(input.id)
+    }),
 })

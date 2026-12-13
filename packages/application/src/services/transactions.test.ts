@@ -14,7 +14,7 @@ const dbMock = vi.hoisted(() => ({
 vi.mock("@prive-admin-tanstack/db", () => dbMock)
 
 const base = { appointmentId: "appointment", customerId: "client", amount: 10000, currency: "EUR" as const }
-const caller = () => transactionsRouter.createCaller({ session: { user: { id: "owner" } } } as never)
+const caller = () => transactionsRouter.createCaller({ session: { user: { id: "owner", role: "admin" } } } as never)
 
 describe("transaction service and API", () => {
   beforeEach(() => {

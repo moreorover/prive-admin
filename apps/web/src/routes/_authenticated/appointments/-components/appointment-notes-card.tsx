@@ -1,15 +1,39 @@
-import { Card, Stack, Text, Title } from "@mantine/core"
+import { Button, Card, Group, Modal, Stack, Text, Textarea, Title } from "@mantine/core"
+import { useForm } from "@mantine/form"
+import { IconPlus } from "@tabler/icons-react"
+import { useState } from "react"
 
 import { ClientDate } from "@/components/client-date"
 
 type Note = { id: string; note: string; createdAt: string | Date; createdBy?: { name: string } | null }
 
-export function AppointmentNotesCard({ notes }: { notes: Note[] }) {
+export function AppointmentNotesCard({
+  notes,
+  canCreate,
+  loading,
+  onCreate,
+}: {
+  notes: Note[]
+  canCreate: boolean
+  loading: boolean
+  onCreate: (values: { note: string }) => Promise<unknown>
+}) {
+  const [open, setOpen] = useState(false)
+  const form = useForm({
+    initialValues: { note: "" },
+    validate: { note: (value) => (value.trim() ? null : "Note cannot be empty") },
+  })
+
   return (
     <Card withBorder>
-      <Title order={5} mb="sm">
-        Notes
-      </Title>
+      <Group justify="space-between" mb="sm">
+        <Title order={5}>Notes</Title>
+        {canCreate && (
+          <Button variant="subtle" size="xs" leftSection={<IconPlus size={12} />} onClick={() => setOpen(true)}>
+            Add note
+          </Button>
+        )}
+      </Group>
       {notes.length > 0 ? (
         <Stack gap="xs">
           {notes.map((note) => (
@@ -26,6 +50,29 @@ export function AppointmentNotesCard({ notes }: { notes: Note[] }) {
           No notes.
         </Text>
       )}
+      <Modal
+        opened={open}
+        onClose={() => {
+          setOpen(false)
+          form.reset()
+        }}
+        title="Add note"
+      >
+        <form
+          onSubmit={form.onSubmit(async (values) => {
+            await onCreate(values)
+            setOpen(false)
+            form.reset()
+          })}
+        >
+          <Stack>
+            <Textarea label="Note" placeholder="Write a note…" minRows={3} {...form.getInputProps("note")} />
+            <Button type="submit" loading={loading}>
+              Add note
+            </Button>
+          </Stack>
+        </form>
+      </Modal>
     </Card>
   )
 }
