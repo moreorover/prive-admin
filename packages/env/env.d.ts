@@ -4,6 +4,7 @@ export interface CloudflareEnv {
   BETTER_AUTH_SECRET: string
   BETTER_AUTH_URL: string
   CORS_ORIGIN: string
+  AUTH_LOGIN_ALERT_WEBHOOK_URL?: string
   NODE_ENV?: "development" | "production" | "test"
 }
 

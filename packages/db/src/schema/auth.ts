@@ -105,3 +105,24 @@ export const twoFactor = sqliteTable(
   },
   (table) => [index("twoFactor_userId_idx").on(table.userId), index("twoFactor_secret_idx").on(table.secret)],
 )
+
+export const authAuditLog = sqliteTable(
+  "auth_audit_log",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    sessionId: text("session_id"),
+    action: text("action").notNull(),
+    status: text("status").notNull(),
+    severity: text("severity").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    metadata: text("metadata"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("auth_audit_log_userId_idx").on(table.userId),
+    index("auth_audit_log_createdAt_idx").on(table.createdAt),
+    index("auth_audit_log_action_idx").on(table.action),
+  ],
+)
