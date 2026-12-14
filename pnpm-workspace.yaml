@@ -6,17 +6,17 @@ catalogMode: prefer
 
 catalog:
   "@hono/trpc-server": 0.4.2
-  "@mantine/charts": 9.8.3
-  "@mantine/core": 9.8.3
-  "@mantine/dates": 9.8.3
-  "@mantine/form": 9.8.3
-  "@mantine/hooks": 9.8.3
-  "@mantine/modals": 9.8.3
-  "@mantine/notifications": 9.8.3
-  "@mantine/schedule": 9.8.3
-  "@trpc/client": 11.35.2
-  "@trpc/server": 11.35.2
-  "@trpc/tanstack-react-query": 11.35.2
+  "@mantine/charts": 9.9.0
+  "@mantine/core": 9.9.0
+  "@mantine/dates": 9.9.0
+  "@mantine/form": 9.9.0
+  "@mantine/hooks": 9.9.0
+  "@mantine/modals": 9.9.0
+  "@mantine/notifications": 9.9.0
+  "@mantine/schedule": 9.9.0
+  "@trpc/client": 11.36.6
+  "@trpc/server": 11.36.6
+  "@trpc/tanstack-react-query": 11.36.6
   "@types/node": 26.6.11
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
@@ -35,12 +35,6 @@ catalog:
 
 overrides:
   vite@*: "catalog:"
-
-peerDependencyRules:
-  allowAny:
-    - vite
-  allowedVersions:
-    vite: "*"
 
 allowBuilds:
   esbuild: true
