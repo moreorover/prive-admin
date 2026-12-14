@@ -101,6 +101,9 @@ export default Alchemy.Stack(
         DB: db,
         NODE_ENV: requireEnv("NODE_ENV"),
         UPLOADS_BUCKET: uploadsBucket,
+        ...(process.env.AUTH_LOGIN_ALERT_WEBHOOK_URL
+          ? { AUTH_LOGIN_ALERT_WEBHOOK_URL: process.env.AUTH_LOGIN_ALERT_WEBHOOK_URL }
+          : {}),
       },
       main: "./apps/server/src/index.ts",
       name: names.serverWorker,

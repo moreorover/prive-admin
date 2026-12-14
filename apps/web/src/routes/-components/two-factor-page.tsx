@@ -1,4 +1,4 @@
-import { Button, Container, Stack, Text, TextInput, Title } from "@mantine/core"
+import { Button, Checkbox, Container, Stack, Text, TextInput, Title } from "@mantine/core"
 import { useForm } from "@mantine/form"
 import { notifications } from "@mantine/notifications"
 import { useNavigate } from "@tanstack/react-router"
@@ -15,6 +15,7 @@ const schema = z.object({
 export function TwoFactorPage() {
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
+  const [trustDevice, setTrustDevice] = useState(true)
   const form = useForm({
     initialValues: { code: "" },
     validate: zodResolver(schema),
@@ -23,7 +24,7 @@ export function TwoFactorPage() {
   const submit = ({ code }: { code: string }) => {
     setSubmitting(true)
     void authClient.twoFactor
-      .verifyTotp({ code, trustDevice: false })
+      .verifyTotp({ code, trustDevice })
       .then((result) => {
         if (result.error) {
           notifications.show({ color: "red", message: result.error.message })
@@ -55,6 +56,11 @@ export function TwoFactorPage() {
               autoComplete="one-time-code"
               autoFocus
               {...form.getInputProps("code")}
+            />
+            <Checkbox
+              label="Trust this device for 30 days"
+              checked={trustDevice}
+              onChange={(event) => setTrustDevice(event.currentTarget.checked)}
             />
             <Button type="submit" fullWidth loading={submitting}>
               Verify and sign in
