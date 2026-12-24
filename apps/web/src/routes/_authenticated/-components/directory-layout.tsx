@@ -4,8 +4,6 @@ import { IconScissors } from "@tabler/icons-react"
 import { Outlet } from "@tanstack/react-router"
 
 import { DeskNavigation } from "../../-components/preview-controls"
-import "../../-components/ui-sdk-preview-page.css"
-import "../../-components/preview-controls.css"
 import "../appointments/-components/appointment-detail.css"
 import "../customers/-components/customers.css"
 

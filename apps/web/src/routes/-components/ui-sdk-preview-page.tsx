@@ -11,8 +11,6 @@ import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
 import { busyTimes, type Draft, type Visit, type Person } from "../-data/desk"
 import { Choice } from "./desk-choice"
-import "./ui-sdk-preview-page.css"
-import "./preview-controls.css"
 
 const key = "YYYY-MM-DD"
 type Editor = {

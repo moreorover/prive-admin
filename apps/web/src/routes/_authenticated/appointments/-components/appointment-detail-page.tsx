@@ -13,8 +13,6 @@ import { AppointmentDialogs } from "./appointment-dialogs"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection, CustomerLink } from "./appointment-people-section"
 import { DetailLedger } from "./detail-ledger"
-import "../../../-components/ui-sdk-preview-page.css"
-import "../../../-components/preview-controls.css"
 import "./appointment-detail.css"
 
 type AppointmentDetailData = ReturnType<typeof useAppointmentDetailData>

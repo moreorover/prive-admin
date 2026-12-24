@@ -7,7 +7,6 @@ import { getActiveAppNavItem } from "@/lib/app-navigation"
 
 import { NavigationContext } from "../../-components/navigation-context"
 import { DirectoryLayout } from "./directory-layout"
-import "../../-components/console.css"
 
 export function AuthenticatedLayout({
   badges,

@@ -2,7 +2,6 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router"
 
 import Loader from "./components/loader"
 import { NotFoundPage } from "./components/router-fallbacks"
-import "./index.css"
 import { routeTree } from "./routeTree.gen"
 import { queryClient, trpc } from "./utils/trpc"
 

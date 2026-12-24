@@ -1,2 +1,6 @@
 @import "@ui-sdk/core/layer.css";
 @import "@prive-admin-tanstack/ui/globals.css";
+@import "./routes/-components/ui-sdk-preview-page.css";
+@import "./routes/-components/preview-controls.css";
+@import "./routes/-components/console.css";
+@import "./routes/-components/access.css";

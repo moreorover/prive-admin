@@ -5,10 +5,6 @@ import { IconDeviceDesktop, IconMoon, IconScissors, IconSun } from "@tabler/icon
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
-import "./ui-sdk-preview-page.css"
-import "./preview-controls.css"
-import "./console.css"
-import "./access.css"
 export function Appearance({ withLabel = false }: { withLabel?: boolean }) {
   const { colorScheme, setColorScheme } = useColorScheme()
   const next = colorScheme === "light" ? "dark" : colorScheme === "dark" ? "auto" : "light"
