@@ -8,7 +8,7 @@ import {
 import { type CashTransactionRow } from "@/components/cash-transactions/cash-transactions-table"
 import { coerceCashTransactionCurrency } from "@/components/cash-transactions/currency"
 import { type SelectOption } from "@/lib/resource-pagination"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 
 type EditCashTransactionDialogProps = {
   open: boolean

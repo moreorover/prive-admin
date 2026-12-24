@@ -58,6 +58,7 @@ describe("route component organization", () => {
     "-components/console-fields",
     "-components/select-field",
     "-components/console-layout",
+    "-components/console-sheet",
     "-components/switcher",
     "-components/page-numbers",
     "-components/amount-entry",

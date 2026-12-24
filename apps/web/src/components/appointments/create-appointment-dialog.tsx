@@ -6,7 +6,7 @@ import { z } from "zod"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { useFields } from "@/lib/use-fields"
 import { Entry } from "@/routes/-components/console-fields"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 import { Pick } from "@/routes/-components/select-field"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
 

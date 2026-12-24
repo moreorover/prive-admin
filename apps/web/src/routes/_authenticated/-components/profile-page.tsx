@@ -5,10 +5,11 @@ import { lazy, Suspense, useState } from "react"
 import type { Currency } from "@/lib/currency"
 
 import Loader from "@/components/loader"
-import { HeadingBar, Panel, Sheet } from "@/routes/-components/console-layout"
+import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 
 import type { PasswordChange } from "./change-password-modal"
 
+const Sheet = lazy(async () => ({ default: (await import("@/routes/-components/console-sheet")).Sheet }))
 const EditUserModal = lazy(async () => ({ default: (await import("./profile-edit-modal")).EditUserModal }))
 const ChangePasswordModal = lazy(async () => ({
   default: (await import("./change-password-modal")).ChangePasswordModal,
@@ -312,29 +313,30 @@ export function ProfilePage({
             handleSubmit={onPassword}
           />
         )}
-        <Sheet title="Revoke passkey" opened={passkeyToRevoke !== null} onClose={() => setPasskeyToRevoke(null)}>
-          <div className="opStack">
-            <span>
-              This will remove this passkey from your account. You will no longer be able to use it to sign in.
-            </span>
-            <div className="opEnd">
-              <Button onClick={() => setPasskeyToRevoke(null)}>Cancel</Button>
-              <Button
-                onClick={async () => {
-                  if (!passkeyToRevoke) return
-                  await onRevokePasskey(passkeyToRevoke.id)
-                  setPasskeyToRevoke(null)
-                }}
-                disabled={revokingPasskeyId === passkeyToRevoke?.id}
-                aria-busy={revokingPasskeyId === passkeyToRevoke?.id}
-                className="danger"
-                data-agent-confirm="Confirm action"
-              >
-                Revoke passkey
-              </Button>
+        {passkeyToRevoke && (
+          <Sheet title="Revoke passkey" opened onClose={() => setPasskeyToRevoke(null)}>
+            <div className="opStack">
+              <span>
+                This will remove this passkey from your account. You will no longer be able to use it to sign in.
+              </span>
+              <div className="opEnd">
+                <Button onClick={() => setPasskeyToRevoke(null)}>Cancel</Button>
+                <Button
+                  onClick={async () => {
+                    await onRevokePasskey(passkeyToRevoke.id)
+                    setPasskeyToRevoke(null)
+                  }}
+                  disabled={revokingPasskeyId === passkeyToRevoke.id}
+                  aria-busy={revokingPasskeyId === passkeyToRevoke.id}
+                  className="danger"
+                  data-agent-confirm="Confirm action"
+                >
+                  Revoke passkey
+                </Button>
+              </div>
             </div>
-          </div>
-        </Sheet>
+          </Sheet>
+        )}
         {twoFactorOpen && (
           <TwoFactorModal
             key={String(twoFactorOpen)}

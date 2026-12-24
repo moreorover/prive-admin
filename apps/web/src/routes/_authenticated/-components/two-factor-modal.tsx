@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/react/button"
 import { lazy, Suspense, useState, type ComponentType, type ComponentProps } from "react"
 
 import { Entry } from "@/routes/-components/console-fields"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 
 const QRCodeSVG = lazy<ComponentType<ComponentProps<typeof import("qrcode.react").QRCodeSVG>>>(() =>
   import("qrcode.react")

@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button"
 
 import { ClientDate } from "@/components/client-date"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 
 import type { AdminSession } from "../-data/users-data"
 import type { UserRecord } from "./user-dialogs"

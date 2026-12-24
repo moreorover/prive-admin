@@ -5,7 +5,7 @@ import { useState } from "react"
 
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
 import { Entry } from "@/routes/-components/console-fields"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 import { Pick } from "@/routes/-components/select-field"
 
 export type ExportAccount = { id: string; displayName: string; iban: string; legalEntityName?: string | null }

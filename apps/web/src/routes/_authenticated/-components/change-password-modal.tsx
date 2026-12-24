@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { useFields } from "@/lib/use-fields"
 import { Entry, Tick } from "@/routes/-components/console-fields"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 export type PasswordChange = (values: { password: string; currentPassword: string; signOut: boolean }) => Promise<void>
 type ChangePasswordModalProps = {
   submitting: boolean

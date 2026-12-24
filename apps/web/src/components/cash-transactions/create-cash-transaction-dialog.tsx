@@ -5,7 +5,7 @@ import {
   type CashTransactionFormCustomer,
   type CashTransactionFormSubmit,
 } from "@/components/cash-transactions/cash-transaction-form"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 
 type CreateCashTransactionDialogProps = {
   open: boolean

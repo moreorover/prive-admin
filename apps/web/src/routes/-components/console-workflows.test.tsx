@@ -316,3 +316,24 @@ it("blocks mismatched passwords and honors the session checkbox", async () => {
   click("Update")
   expect(change).toHaveBeenCalledWith(expect.objectContaining({ password: "test-new-password", signOut: false }))
 })
+
+it("waits for confirmation before revoking the selected passkey", async () => {
+  const revoke = vi.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined)
+  render(
+    <ProfilePage
+      {...profileProps()}
+      passkeys={[{ id: "work", name: "Work", deviceType: "singleDevice", backedUp: false }]}
+      onRevokePasskey={revoke}
+    />,
+  )
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  click("Revoke")
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
+  click("Cancel")
+  expect(revoke).not.toHaveBeenCalled()
+  click("Revoke")
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
+  click("Revoke passkey")
+  expect(revoke).toHaveBeenCalledExactlyOnceWith("work")
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+})

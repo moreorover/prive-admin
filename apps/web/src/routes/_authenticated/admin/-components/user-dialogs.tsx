@@ -4,7 +4,7 @@ import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
 import { Entry } from "@/routes/-components/console-fields"
-import { Sheet } from "@/routes/-components/console-layout"
+import { Sheet } from "@/routes/-components/console-sheet"
 import { Pick } from "@/routes/-components/select-field"
 
 type UserRecord = {
