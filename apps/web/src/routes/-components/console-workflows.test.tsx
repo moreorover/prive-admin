@@ -249,7 +249,9 @@ it("renders an enrollment QR locally and requires six digits before verification
     />,
   )
   click("Enable 2FA")
-  expect(document.querySelector("[role=dialog] svg title")?.textContent).toBe("Scan with your authenticator app")
+  await vi.waitFor(() =>
+    expect(document.querySelector("[role=dialog] svg title")?.textContent).toBe("Scan with your authenticator app"),
+  )
   expect(document.body.textContent).toContain("test-backup")
   await fill("Authenticator code", "1234")
   click("Verify and enable")

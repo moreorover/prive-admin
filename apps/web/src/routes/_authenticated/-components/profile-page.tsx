@@ -1,6 +1,5 @@
 import { IconDeviceLaptop, IconDeviceMobile } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { QRCodeSVG } from "qrcode.react"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -8,6 +7,8 @@ import { isCurrency, CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
 import { useFields } from "@/lib/use-fields"
 import { Entry, Pick, Tick } from "@/routes/-components/console-fields"
 import { HeadingBar, Panel, Sheet } from "@/routes/-components/console-layout"
+
+import { TwoFactorModal } from "./two-factor-modal"
 
 type ParsedUA = { isMobile: boolean; os: string; browser: string }
 
@@ -318,86 +319,6 @@ export function ProfilePage({
         onVerify={onVerifyTwoFactor}
       />
     </div>
-  )
-}
-
-function TwoFactorModal({
-  open,
-  onOpenChange,
-  setup,
-  submitting,
-  onEnable,
-  onVerify,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  setup: { totpURI: string; backupCodes: string[] } | null
-  submitting: boolean
-  onEnable: (password: string) => Promise<void>
-  onVerify: (code: string) => Promise<boolean>
-}) {
-  const [password, setPassword] = useState("")
-  const [code, setCode] = useState("")
-  const verify = async () => {
-    if (await onVerify(code)) onOpenChange(false)
-  }
-
-  return (
-    <Sheet title="Enable two-factor authentication" opened={open} onClose={() => onOpenChange(false)}>
-      {setup ? (
-        <div className="opStack">
-          <span>Scan this QR code with your authenticator app:</span>
-          <div className="opCenter">
-            <QRCodeSVG
-              value={setup.totpURI}
-              size={192}
-              marginSize={4}
-              level="H"
-              title="Scan with your authenticator app"
-            />
-          </div>
-          <span>Or copy the setup URI manually:</span>
-          <Entry readOnly={true} value={setup.totpURI} label="Setup URI" />
-          <span className="opBold">Save these backup codes securely:</span>
-          <pre>{setup.backupCodes.join("\n")}</pre>
-          <Entry
-            label="Authenticator code"
-            value={code}
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            onChange={(event) => setCode(event)}
-          />
-          <Button
-            onClick={verify}
-            disabled={submitting || !/^\d{6}$/.test(code)}
-            aria-busy={submitting}
-            className="primary"
-          >
-            Verify and enable
-          </Button>
-        </div>
-      ) : (
-        <div className="opStack">
-          <span>Confirm your password to generate a TOTP authenticator setup.</span>
-          <Entry
-            label="Current password"
-            value={password}
-            autoComplete="current-password"
-            autoFocus={true}
-            onChange={(event) => setPassword(event)}
-            type="password"
-          />
-          <Button
-            onClick={() => onEnable(password)}
-            disabled={submitting || !password}
-            aria-busy={submitting}
-            className="primary"
-          >
-            Generate setup
-          </Button>
-        </div>
-      )}
-    </Sheet>
   )
 }
 
