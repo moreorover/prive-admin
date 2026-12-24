@@ -4,6 +4,7 @@ import viteReact from "@vitejs/plugin-react"
 import { defineConfig, lazyPlugins } from "vite-plus"
 
 import "./cloudflare.config.ts"
+import { inlineEntry } from "./src/tooling/inline-entry"
 
 export default defineConfig({
   define: {
@@ -13,6 +14,16 @@ export default defineConfig({
   },
   plugins: lazyPlugins(() => [
     cloudflare(),
+    {
+      name: "inline-entry",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler(html, { chunk }) {
+          return inlineEntry(html, chunk)
+        },
+      },
+    },
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
