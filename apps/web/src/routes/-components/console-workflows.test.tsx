@@ -109,18 +109,25 @@ it("rejects incomplete verification codes", async () => {
 })
 it("books the chosen calendar time with all three selected resources", async () => {
   const submit = vi.fn<ComponentProps<typeof CalendarPage>["onCreateAppointment"]>()
+  let finishLoading: () => void
   function Calendar() {
+    const [loading, setLoading] = useState(true)
+    finishLoading = () => setLoading(false)
     const [open, setOpen] = useState(false)
     return (
       <CalendarPage
         date="2026-12-22"
         view="day"
-        appointmentsData={[
-          { id: "2", name: "Later", startsAt: new Date(2026, 11, 22, 17) },
-          { id: "1", name: "Earlier", startsAt: new Date(2026, 11, 22, 9) },
-          { id: "3", name: "Tomorrow", startsAt: new Date(2026, 11, 23, 9) },
-        ]}
-        loading={false}
+        appointmentsData={
+          loading
+            ? undefined
+            : [
+                { id: "2", name: "Later", startsAt: new Date(2026, 11, 22, 17) },
+                { id: "1", name: "Earlier", startsAt: new Date(2026, 11, 22, 9) },
+                { id: "3", name: "Tomorrow", startsAt: new Date(2026, 11, 23, 9) },
+              ]
+        }
+        loading={loading}
         createOpen={open}
         createPending={false}
         onCreateOpenChange={setOpen}
@@ -139,6 +146,12 @@ it("books the chosen calendar time with all three selected resources", async () 
     )
   }
   const fill = render(<Calendar />)
+  expect(document.querySelector(".calendarGrid")?.getAttribute("aria-busy")).toBe("true")
+  expect(document.querySelector(".calendarSlot:disabled")).toBeTruthy()
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Next day"]')?.disabled).toBe(false)
+  flushSync(() => finishLoading())
+  expect(document.querySelector(".calendarGrid")?.getAttribute("aria-busy")).toBe("false")
+  expect(document.querySelector<HTMLButtonElement>(".calendarSlot")?.disabled).toBe(false)
   expect(document.querySelector('[role="dialog"]')).toBeNull()
   expect(document.querySelector(".dayHeading")?.getAttribute("aria-label")).toContain("Tue 22")
   expect(Array.from(document.querySelectorAll(".calendarEvent span"), (el) => el.textContent)).toEqual([

@@ -169,7 +169,7 @@ export function CalendarPage({
       {error ? (
         <p role="alert">{error}</p>
       ) : (
-        <div className="calendarGrid" data-view={view}>
+        <div className="calendarGrid" data-view={view} aria-busy={loading}>
           {view === "month" &&
             ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => <strong key={label}>{label}</strong>)}
           {view === "month" && Array.from({ length: (start.day() + 6) % 7 }, (_, i) => <i key={i} />)}
@@ -180,6 +180,7 @@ export function CalendarPage({
               <div key={key} className="calendarDay" data-today={key === today} data-selected={key === date}>
                 <Button
                   className="dayHeading"
+                  disabled={loading}
                   aria-label={d.format("ddd D") + " · Book on " + key}
                   onClick={() => openCreate(key + " 09:00:00")}
                 >
@@ -204,6 +205,7 @@ export function CalendarPage({
                     return (
                       <Button
                         className="calendarSlot"
+                        disabled={loading}
                         key={time}
                         aria-label={"Book " + key + " at " + time}
                         onClick={() => openCreate(key + " " + time)}

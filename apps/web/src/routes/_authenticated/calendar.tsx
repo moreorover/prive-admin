@@ -25,8 +25,8 @@ export const Route = createFileRoute("/_authenticated/calendar")({
     view: z.optional(z.enum(["month", "week", "day"])),
   }),
   loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD"), view: search.view ?? "month" }),
-  loader: async ({ context, deps }) => {
-    await context.queryClient.prefetchQuery(
+  loader: ({ context, deps }) => {
+    void context.queryClient.prefetchQuery(
       calendarAppointmentsQueryOptions(deps.date, deps.view, context.session.user.id),
     )
   },
