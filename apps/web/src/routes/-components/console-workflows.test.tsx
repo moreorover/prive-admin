@@ -251,6 +251,14 @@ it("shows the profile before secondary queries settle without presenting empty l
   expect(document.body.textContent).not.toContain("No passkeys")
   expect(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Edit")?.disabled).toBe(true)
 })
+it("opens the deferred profile editor with the current name and saved currency", async () => {
+  render(<ProfilePage {...profileProps()} preferredCurrency="GBP" />)
+  click("Edit")
+  await vi.waitFor(() =>
+    expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')?.value).toBe("Test user"),
+  )
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("GBP")
+})
 it("renders an enrollment QR locally and requires six digits before verification", async () => {
   const verify = vi.fn<ComponentProps<typeof ProfilePage>["onVerifyTwoFactor"]>().mockResolvedValue(true)
   const fill = render(
@@ -275,6 +283,7 @@ it("renders an enrollment QR locally and requires six digits before verification
 it("blocks mismatched passwords and honors the session checkbox", async () => {
   const change = vi.fn<ComponentProps<typeof ProfilePage>["onPassword"]>().mockResolvedValue(undefined)
   const fill = render(<ProfilePage {...profileProps()} pwOpen onPassword={change} />)
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
   await fill("Current Password", "test-current")
   await fill("New Password", "test-new-password")
   await fill("Confirm Password", "does-not-match")

@@ -1,14 +1,19 @@
 import { IconDeviceLaptop, IconDeviceMobile } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { useState } from "react"
-import { z } from "zod"
+import { lazy, Suspense, useState } from "react"
 
-import { isCurrency, CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
-import { useFields } from "@/lib/use-fields"
-import { Entry, Pick, Tick } from "@/routes/-components/console-fields"
+import type { Currency } from "@/lib/currency"
+
+import Loader from "@/components/loader"
 import { HeadingBar, Panel, Sheet } from "@/routes/-components/console-layout"
 
-import { TwoFactorModal } from "./two-factor-modal"
+import type { PasswordChange } from "./change-password-modal"
+
+const EditUserModal = lazy(async () => ({ default: (await import("./profile-edit-modal")).EditUserModal }))
+const ChangePasswordModal = lazy(async () => ({
+  default: (await import("./change-password-modal")).ChangePasswordModal,
+}))
+const TwoFactorModal = lazy(async () => ({ default: (await import("./two-factor-modal")).TwoFactorModal }))
 
 type ParsedUA = { isMobile: boolean; os: string; browser: string }
 
@@ -57,7 +62,6 @@ type CurrentSession = {
   session: { id: string }
 }
 
-type PasswordChange = (values: { password: string; currentPassword: string; signOut: boolean }) => Promise<void>
 type LoadState = "pending" | "error" | "success"
 
 function sectionMessage(status: LoadState, name: string) {
@@ -285,161 +289,67 @@ export function ProfilePage({
         </Panel>
       </div>
 
-      <EditUserModal
-        key={preferredCurrency + String(editOpen)}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        initialName={user.name}
-        initialCurrency={preferredCurrency}
-        submitting={updateProfilePending}
-        onUpdate={async (values) => {
-          await onUpdateProfile(values)
-          setEditOpen(false)
-        }}
-      />
-      {pwOpen && (
-        <ChangePasswordModal
-          open={pwOpen}
-          onOpenChange={setPwOpen}
-          submitting={passwordPending}
-          handleSubmit={onPassword}
-        />
-      )}
-      <Sheet title="Revoke passkey" opened={passkeyToRevoke !== null} onClose={() => setPasskeyToRevoke(null)}>
-        <div className="opStack">
-          <span>This will remove this passkey from your account. You will no longer be able to use it to sign in.</span>
-          <div className="opEnd">
-            <Button onClick={() => setPasskeyToRevoke(null)}>Cancel</Button>
-            <Button
-              onClick={async () => {
-                if (!passkeyToRevoke) return
-                await onRevokePasskey(passkeyToRevoke.id)
-                setPasskeyToRevoke(null)
-              }}
-              disabled={revokingPasskeyId === passkeyToRevoke?.id}
-              aria-busy={revokingPasskeyId === passkeyToRevoke?.id}
-              className="danger"
-              data-agent-confirm="Confirm action"
-            >
-              Revoke passkey
-            </Button>
-          </div>
-        </div>
-      </Sheet>
-      <TwoFactorModal
-        key={String(twoFactorOpen)}
-        open={twoFactorOpen}
-        onOpenChange={(open) => {
-          setTwoFactorOpen(open)
-          if (!open) onCloseTwoFactorSetup()
-        }}
-        setup={twoFactorSetup}
-        submitting={twoFactorPending}
-        onEnable={onEnableTwoFactor}
-        onVerify={onVerifyTwoFactor}
-      />
-    </div>
-  )
-}
-
-type EditUserModalProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  initialName: string
-  initialCurrency: string
-  submitting: boolean
-  onUpdate: (values: { name: string; preferredCurrency: Currency }) => Promise<void>
-}
-
-function EditUserModal({ open, onOpenChange, initialName, initialCurrency, submitting, onUpdate }: EditUserModalProps) {
-  const safeInitialCurrency: Currency = initialCurrency === "GBP" || initialCurrency === "EUR" ? initialCurrency : "EUR"
-  const form = useFields<{ name: string; preferredCurrency: Currency }>({
-    name: initialName,
-    preferredCurrency: safeInitialCurrency,
-  })
-
-  const handleSubmit = async (values: { name: string; preferredCurrency: Currency }) => {
-    await onUpdate(values)
-  }
-
-  return (
-    <Sheet title="Edit user" opened={open} onClose={() => onOpenChange(false)}>
-      <form onSubmit={form.submit(handleSubmit)}>
-        <div className="opStack">
-          <Entry label="Full Name" required={true} {...form.field("name")} />
-          <Pick
-            label="Preferred Currency"
-            data={CURRENCY_OPTIONS}
-            value={form.values.preferredCurrency}
-            onChange={(value) => {
-              if (isCurrency(value)) form.set("preferredCurrency", value)
+      <Suspense fallback={<Loader />}>
+        {editOpen && (
+          <EditUserModal
+            key={preferredCurrency + String(editOpen)}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            initialName={user.name}
+            initialCurrency={preferredCurrency}
+            submitting={updateProfilePending}
+            onUpdate={async (values) => {
+              await onUpdateProfile(values)
+              setEditOpen(false)
             }}
           />
-          <Button type="submit" disabled={submitting} aria-busy={submitting} className="primary">
-            Update
-          </Button>
-        </div>
-      </form>
-    </Sheet>
-  )
-}
-
-type ChangePasswordModalProps = {
-  submitting: boolean
-  handleSubmit: PasswordChange
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
-
-function ChangePasswordModal({ open, onOpenChange, submitting, handleSubmit }: ChangePasswordModalProps) {
-  const form = useFields(
-    { currentPassword: "", password: "", confirmPassword: "", signOut: true },
-    z
-      .object({
-        password: z.string().min(8, "Password must be at least 8 characters"),
-        confirmPassword: z.string(),
-      })
-      .refine((v) => v.password === v.confirmPassword, {
-        path: ["confirmPassword"],
-        message: "Passwords do not match",
-      }),
-  )
-
-  return (
-    <Sheet pending={submitting} title="Change password" opened={open} onClose={() => onOpenChange(false)}>
-      <form onSubmit={form.submit(handleSubmit)}>
-        <div className="opStack">
-          <Entry
-            label="Current Password"
-            required={true}
-            autoComplete="current-password"
-            {...form.field("currentPassword")}
-            type="password"
+        )}
+        {pwOpen && (
+          <ChangePasswordModal
+            open={pwOpen}
+            onOpenChange={setPwOpen}
+            submitting={passwordPending}
+            handleSubmit={onPassword}
           />
-          <Entry
-            label="New Password"
-            required={true}
-            autoComplete="new-password"
-            {...form.field("password")}
-            type="password"
+        )}
+        <Sheet title="Revoke passkey" opened={passkeyToRevoke !== null} onClose={() => setPasskeyToRevoke(null)}>
+          <div className="opStack">
+            <span>
+              This will remove this passkey from your account. You will no longer be able to use it to sign in.
+            </span>
+            <div className="opEnd">
+              <Button onClick={() => setPasskeyToRevoke(null)}>Cancel</Button>
+              <Button
+                onClick={async () => {
+                  if (!passkeyToRevoke) return
+                  await onRevokePasskey(passkeyToRevoke.id)
+                  setPasskeyToRevoke(null)
+                }}
+                disabled={revokingPasskeyId === passkeyToRevoke?.id}
+                aria-busy={revokingPasskeyId === passkeyToRevoke?.id}
+                className="danger"
+                data-agent-confirm="Confirm action"
+              >
+                Revoke passkey
+              </Button>
+            </div>
+          </div>
+        </Sheet>
+        {twoFactorOpen && (
+          <TwoFactorModal
+            key={String(twoFactorOpen)}
+            open={twoFactorOpen}
+            onOpenChange={(open) => {
+              setTwoFactorOpen(open)
+              if (!open) onCloseTwoFactorSetup()
+            }}
+            setup={twoFactorSetup}
+            submitting={twoFactorPending}
+            onEnable={onEnableTwoFactor}
+            onVerify={onVerifyTwoFactor}
           />
-          <Entry
-            label="Confirm Password"
-            required={true}
-            autoComplete="new-password"
-            {...form.field("confirmPassword")}
-            type="password"
-          />
-          <Tick
-            label="Sign out other sessions"
-            checked={form.values.signOut}
-            onChange={(v) => form.set("signOut", v)}
-          />
-          <Button type="submit" disabled={submitting} aria-busy={submitting} className="primary">
-            Update
-          </Button>
-        </div>
-      </form>
-    </Sheet>
+        )}
+      </Suspense>
+    </div>
   )
 }
