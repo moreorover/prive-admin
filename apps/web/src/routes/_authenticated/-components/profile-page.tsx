@@ -58,6 +58,14 @@ type CurrentSession = {
 }
 
 type PasswordChange = (values: { password: string; currentPassword: string; signOut: boolean }) => Promise<void>
+type LoadState = "pending" | "error" | "success"
+
+function sectionMessage(status: LoadState, name: string) {
+  if (status === "pending") return <span role="status">Loading {name}…</span>
+  if (status === "error") return <span role="alert">Could not load {name}.</span>
+  return null
+}
+
 export function ProfilePage({
   pwOpen,
   setPwOpen,
@@ -67,6 +75,9 @@ export function ProfilePage({
   onPassword,
   current,
   isPending,
+  sessionsStatus,
+  passkeysStatus,
+  settingsStatus,
   sessions,
   passkeys,
   preferredCurrency,
@@ -95,6 +106,9 @@ export function ProfilePage({
   onPassword: PasswordChange
   current: CurrentSession | null | undefined
   isPending: boolean
+  sessionsStatus: LoadState
+  passkeysStatus: LoadState
+  settingsStatus: LoadState
   sessions: ProfileSession[]
   passkeys: ProfilePasskey[]
   preferredCurrency: string
@@ -135,7 +149,9 @@ export function ProfilePage({
           description="Your display name, email and preferred currency."
           actions={
             <div className="opRow">
-              <Button onClick={() => setEditOpen(true)}>Edit</Button>
+              <Button disabled={settingsStatus !== "success"} onClick={() => setEditOpen(true)}>
+                Edit
+              </Button>
               <Button onClick={() => setPwOpen(true)}>Change password</Button>
               {!twoFactorEnabled && <Button onClick={() => setTwoFactorOpen(true)}>Enable 2FA</Button>}
             </div>
@@ -146,7 +162,9 @@ export function ProfilePage({
             <div className="opStack opTight">
               <span className="opBold">{user.name}</span>
               <span className="opMuted">{user.email}</span>
-              <span className="opMuted">Preferred currency: {preferredCurrency}</span>
+              <span className="opMuted">
+                Preferred currency: {sectionMessage(settingsStatus, "currency") ?? preferredCurrency}
+              </span>
               <div className="opRow">
                 <span className="opMuted">Two-factor authentication:</span>
                 <span className="opBadge">{twoFactorEnabled ? "Enabled" : "Not enabled"}</span>
@@ -185,83 +203,85 @@ export function ProfilePage({
             </Button>
           }
         >
-          {passkeys.length === 0 ? (
-            <span className="opMuted">No passkeys registered yet.</span>
-          ) : (
-            <div className="opStack">
-              {passkeys.map((passkey) => (
-                <div key={passkey.id} className="opBetween">
-                  <div className="opStack opTight">
-                    <span className="opBold">
-                      {passkey.name === user.email ? "Privé passkey" : passkey.name || "Passkey"}
-                    </span>
-                    <span className="opMuted">
-                      {passkey.deviceType}
-                      {passkey.backedUp ? " · Backed up" : ""}
-                    </span>
+          {sectionMessage(passkeysStatus, "passkeys") ??
+            (passkeys.length === 0 ? (
+              <span className="opMuted">No passkeys registered yet.</span>
+            ) : (
+              <div className="opStack">
+                {passkeys.map((passkey) => (
+                  <div key={passkey.id} className="opBetween">
+                    <div className="opStack opTight">
+                      <span className="opBold">
+                        {passkey.name === user.email ? "Privé passkey" : passkey.name || "Passkey"}
+                      </span>
+                      <span className="opMuted">
+                        {passkey.deviceType}
+                        {passkey.backedUp ? " · Backed up" : ""}
+                      </span>
+                    </div>
+                    <div className="opRow">
+                      <span className="opBadge">Registered</span>
+                      <Button
+                        onClick={() => setPasskeyToRevoke(passkey)}
+                        disabled={revokingPasskeyId === passkey.id || revokingPasskeyId !== undefined}
+                        aria-busy={revokingPasskeyId === passkey.id}
+                        className="danger"
+                        data-agent-confirm="Confirm action"
+                      >
+                        Revoke
+                      </Button>
+                    </div>
                   </div>
-                  <div className="opRow">
-                    <span className="opBadge">Registered</span>
-                    <Button
-                      onClick={() => setPasskeyToRevoke(passkey)}
-                      disabled={revokingPasskeyId === passkey.id || revokingPasskeyId !== undefined}
-                      aria-busy={revokingPasskeyId === passkey.id}
-                      className="danger"
-                      data-agent-confirm="Confirm action"
-                    >
-                      Revoke
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            ))}
         </Panel>
 
         <Panel title="Active sessions" description="Devices currently signed in to your account.">
-          {sessions.length === 0 ? (
-            <span className="opMuted">No active sessions.</span>
-          ) : (
-            <div className="opStack">
-              {sessions.flatMap((s) => {
-                if (!s.userAgent) return []
-                const ua = parseUA(s.userAgent)
-                const isCurrent = s.id === currentSessionId
-                return [
-                  <div key={s.id} className="opRow">
-                    {ua.isMobile ? <IconDeviceMobile size={16} /> : <IconDeviceLaptop size={16} />}
-                    <div className="opStack opTight">
-                      <span>
-                        {s.ipAddress && `${s.ipAddress}, `}
-                        {ua.os}, {ua.browser}
-                      </span>
-                      <span className="opMuted">
-                        Signed in: {formatSessionDate(s.createdAt)} · Last active: {formatSessionDate(s.updatedAt)} ·
-                        Expires: {formatSessionDate(s.expiresAt)}
-                      </span>
-                    </div>
-                    <Button
-                      onClick={async () => {
-                        onTerminatingIdChange(s.id)
-                        await onRevokeSession(s.token)
-                      }}
-                      disabled={revokePending && terminatingId === s.id}
-                      className="danger"
-                      data-agent-confirm="Confirm action"
-                    >
-                      {revokePending && terminatingId === s.id ? (
-                        <span role="status">Loading…</span>
-                      ) : isCurrent ? (
-                        "Sign out"
-                      ) : (
-                        "Terminate"
-                      )}
-                    </Button>
-                  </div>,
-                ]
-              })}
-            </div>
-          )}
+          {sectionMessage(sessionsStatus, "sessions") ??
+            (sessions.length === 0 ? (
+              <span className="opMuted">No active sessions.</span>
+            ) : (
+              <div className="opStack">
+                {sessions.flatMap((s) => {
+                  if (!s.userAgent) return []
+                  const ua = parseUA(s.userAgent)
+                  const isCurrent = s.id === currentSessionId
+                  return [
+                    <div key={s.id} className="opRow">
+                      {ua.isMobile ? <IconDeviceMobile size={16} /> : <IconDeviceLaptop size={16} />}
+                      <div className="opStack opTight">
+                        <span>
+                          {s.ipAddress && `${s.ipAddress}, `}
+                          {ua.os}, {ua.browser}
+                        </span>
+                        <span className="opMuted">
+                          Signed in: {formatSessionDate(s.createdAt)} · Last active: {formatSessionDate(s.updatedAt)} ·
+                          Expires: {formatSessionDate(s.expiresAt)}
+                        </span>
+                      </div>
+                      <Button
+                        onClick={async () => {
+                          onTerminatingIdChange(s.id)
+                          await onRevokeSession(s.token)
+                        }}
+                        disabled={revokePending && terminatingId === s.id}
+                        className="danger"
+                        data-agent-confirm="Confirm action"
+                      >
+                        {revokePending && terminatingId === s.id ? (
+                          <span role="status">Loading…</span>
+                        ) : isCurrent ? (
+                          "Sign out"
+                        ) : (
+                          "Terminate"
+                        )}
+                      </Button>
+                    </div>,
+                  ]
+                })}
+              </div>
+            ))}
         </Panel>
       </div>
 

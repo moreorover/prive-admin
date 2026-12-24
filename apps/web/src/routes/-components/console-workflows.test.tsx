@@ -219,6 +219,9 @@ function profileProps(): ComponentProps<typeof ProfilePage> {
     onPassword: done,
     current: { user: { name: "Test user", email: "test@example.com", emailVerified: true }, session: { id: "local" } },
     isPending: false,
+    sessionsStatus: "success",
+    passkeysStatus: "success",
+    settingsStatus: "success",
     sessions: [],
     passkeys: [],
     preferredCurrency: "EUR",
@@ -240,6 +243,14 @@ function profileProps(): ComponentProps<typeof ProfilePage> {
     onCloseTwoFactorSetup: noop,
   }
 }
+it("shows the profile before secondary queries settle without presenting empty lists", () => {
+  render(<ProfilePage {...profileProps()} sessionsStatus="error" passkeysStatus="pending" settingsStatus="pending" />)
+  expect(document.body.textContent).toContain("Test user")
+  expect(document.body.textContent).toContain("Loading passkeys")
+  expect(document.body.textContent).toContain("Could not load sessions")
+  expect(document.body.textContent).not.toContain("No passkeys")
+  expect(Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Edit")?.disabled).toBe(true)
+})
 it("renders an enrollment QR locally and requires six digits before verification", async () => {
   const verify = vi.fn<ComponentProps<typeof ProfilePage>["onVerifyTwoFactor"]>().mockResolvedValue(true)
   const fill = render(

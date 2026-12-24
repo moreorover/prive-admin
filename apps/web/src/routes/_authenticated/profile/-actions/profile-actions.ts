@@ -6,14 +6,7 @@ import { authClient } from "@/lib/auth-client"
 import { type Currency } from "@/lib/currency"
 import { trpc } from "@/utils/trpc"
 
-export const sessionsQueryKey = ["auth", "sessions"] as const
-export const passkeysQueryKey = ["auth", "passkeys"] as const
-
-export async function listPasskeys() {
-  const result = await authClient.passkey.listUserPasskeys()
-  if (result.error) throw new Error(result.error.message)
-  return result.data ?? []
-}
+import { sessionsQueryKey, passkeysQueryKey } from "../-data/profile-data"
 
 export type TwoFactorSetup = { totpURI: string; backupCodes: string[] }
 

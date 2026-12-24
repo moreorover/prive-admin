@@ -8,6 +8,10 @@ import { trpc } from "@/utils/trpc"
 import { useStopImpersonatingAction } from "./-actions/impersonation-actions"
 import { AuthenticatedErrorComponent, AuthenticatedLayout } from "./-components/route-page"
 
+function unassignedOptions() {
+  return trpc.bankStatementAttachments.list.queryOptions({ assignmentStatus: "unassigned" })
+}
+
 export const Route = createFileRoute("/_authenticated")({
   component: RouteComponent,
   errorComponent: AuthenticatedErrorComponent,
@@ -27,10 +31,8 @@ export const Route = createFileRoute("/_authenticated")({
       isAdmin: session.data.user.role?.split(",").includes("admin") ?? false,
     }
   },
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(
-      trpc.bankStatementAttachments.list.queryOptions({ assignmentStatus: "unassigned" }),
-    )
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(unassignedOptions())
   },
 })
 
@@ -47,9 +49,7 @@ function RouteComponent() {
   const stopImpersonating = useStopImpersonatingAction({
     onStopped: () => void navigate({ to: "/admin/users", search: { page: 1, search: "" } }),
   })
-  const unassignedAttachments = useQuery(
-    trpc.bankStatementAttachments.list.queryOptions({ assignmentStatus: "unassigned" }),
-  ).data
+  const unassignedAttachments = useQuery(unassignedOptions()).data
 
   return (
     <AuthenticatedLayout
