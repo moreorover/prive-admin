@@ -21,7 +21,7 @@ function publicRouteFiles(dir: string): string[] {
 }
 
 describe("route component organization", () => {
-  it.each(["ui-sdk-preview-page", "preview-controls"])("keeps %s free of server state", (name) => {
+  it.each(["ui-sdk-preview-page", "preview-controls", "booking-editor"])("keeps %s free of server state", (name) => {
     const source = readFileSync(join(routesDir, "-components", name + ".tsx"), "utf8")
     expect(source).not.toMatch(/\b(useSession|useQuery|useMutation|use\w+Actions|fetch)\s*\(|@\/utils\/trpc/)
   })

@@ -15,6 +15,8 @@ import { expect, it, vi } from "vite-plus/test"
 import { getVisibleAppNavGroups } from "@/lib/app-navigation"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
+import type { Draft } from "../-data/desk"
+
 import { NavigationContext } from "./navigation-context"
 import { DeskNavigation } from "./preview-controls"
 import { UiSdkPreviewPage } from "./ui-sdk-preview-page"
@@ -177,6 +179,7 @@ it("offers available starts and blocks booked times", async () => {
 })
 
 function TestSchedule() {
+  const [draft, setDraft] = useState<Draft>()
   const [filters, setFilters] = useState({ text: "", staff: "", salon: "" })
   const date = "2026-12-23"
   const visits = ["Adele", "Marta"].map((name, i) => ({
@@ -199,7 +202,8 @@ function TestSchedule() {
       setFilters={setFilters}
       setDate={() => {}}
       editor={{
-        change: () => {},
+        draft,
+        change: setDraft,
         customers: [],
         masters: [],
         salons: [],
@@ -236,6 +240,35 @@ it("exposes named schedule controls and filters bookings through UI SDK", async 
     expect(result.ok).toBe(true)
     await expect.poll(() => host.querySelectorAll(".visit").length).toBe(1)
     expect(host.textContent).toContain("Adele")
+  } finally {
+    root.unmount()
+    host.remove()
+  }
+})
+
+it("opens the new and edit forms on demand with their own time and client", async () => {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  try {
+    flushSync(() => root.render(<TestSchedule />))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    for (const [selector, time] of [
+      ['[aria-label="New appointment"]', ""],
+      [".visit", "10:00"],
+    ] as const) {
+      const trigger = host.querySelector<HTMLButtonElement>(selector)!
+      trigger.focus()
+      flushSync(() => trigger.click())
+      await vi.waitFor(() =>
+        expect(document.querySelector<HTMLInputElement>('[role="dialog"] input[name="start"]')?.value).toBe(time),
+      )
+      const dialog = document.querySelector('[role="dialog"]')!
+      expect(dialog.textContent).toContain(time ? "Adele" : "Choose client")
+      expect(dialog.textContent).toContain("Pick time")
+      const close = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Cancel")!
+      flushSync(() => close.click())
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+    }
   } finally {
     root.unmount()
     host.remove()
