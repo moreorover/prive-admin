@@ -14,6 +14,13 @@ if (!rootElement) {
   throw new Error("Root element #app not found")
 }
 
+// Fetch only the initial route's code in parallel with session validation.
+// The router still owns data loading, redirects and import error handling.
+const [initialRoutes] = router.getMatchedRoutes(router.state.location.pathname)
+for (const route of initialRoutes) {
+  void router.loadRouteChunk(route)?.catch(() => undefined)
+}
+
 ReactDOM.createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
