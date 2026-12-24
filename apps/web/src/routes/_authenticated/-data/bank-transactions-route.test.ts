@@ -68,6 +68,21 @@ describe("bank transactions route owner", () => {
     client.clear()
   })
 
+  it("starts unfiltered entries and attachment counts in the same tick as filter options", async () => {
+    const client = createClient()
+    const deps = bankTransactionsSearchSchema.parse({})
+    const list = bankTransactionsQueryOptions(deps)
+    client.setQueryData(list.queryKey, { items: [], totalCount: 0, page: 1, pageSize: 10 })
+    const ensure = vi.spyOn(client, "ensureQueryData")
+    const loading = load(client, deps)
+    expect(ensure.mock.calls.map(([options]) => options.queryKey)).toEqual([
+      list.queryKey,
+      trpc.bankStatementAttachments.counts.queryKey(),
+    ])
+    await loading
+    client.clear()
+  })
+
   it("redirects incompatible direct links before requesting any transaction data", async () => {
     const client = createClient()
     const fetch = vi.spyOn(client, "fetchQuery")

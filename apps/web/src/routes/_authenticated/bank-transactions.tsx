@@ -26,12 +26,15 @@ export const Route = createFileRoute("/_authenticated/bank-transactions")({
   validateSearch: bankTransactionsSearchSchema,
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
-    const options = await context.queryClient.fetchQuery(bankTransactionsOptionsQueryOptions(context.queryClient))
-    const normalized = normalizeBankTransactionsAccount(deps, options.accounts)
-    if (normalized !== deps) {
-      throw redirect({ to: "/bank-transactions", search: normalized, replace: true })
+    const options = context.queryClient.fetchQuery(bankTransactionsOptionsQueryOptions(context.queryClient))
+    if (deps.entityId && deps.bankAccountId) {
+      const normalized = normalizeBankTransactionsAccount(deps, (await options).accounts)
+      if (normalized !== deps) {
+        throw redirect({ to: "/bank-transactions", search: normalized, replace: true })
+      }
     }
     await Promise.all([
+      options,
       context.queryClient.ensureQueryData(bankTransactionsQueryOptions(deps)),
       context.queryClient.ensureQueryData(trpc.bankStatementAttachments.counts.queryOptions()),
     ])
