@@ -9,8 +9,8 @@ import {
 } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { Drawer, DrawerBackdrop, DrawerContent, DrawerTrigger, DrawerTitle, DrawerClose } from "@ui-sdk/react/drawer"
-import { useContext, useState, useSyncExternalStore } from "react"
+import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle, DrawerClose } from "@ui-sdk/react/drawer"
+import { useContext, useRef, useState, useSyncExternalStore } from "react"
 
 import { getVisibleAppNavGroups } from "@/lib/app-navigation"
 
@@ -30,7 +30,9 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
     () => window.matchMedia(mobile).matches,
     () => false,
   )
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // Mount the sheet on first use and keep it through its exit transitions.
+  const [drawerOpen, setDrawerOpen] = useState<boolean | null>(null)
   const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem("desk-compact") === "yes")
   const account = useContext(NavigationContext)
   const groups = getVisibleAppNavGroups(isAdmin)
@@ -49,7 +51,9 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
                 render={
                   <Link
                     to={to}
-                    onClick={() => setDrawerOpen(false)}
+                    onClick={() => {
+                      if (small) setDrawerOpen(false)
+                    }}
                     aria-label={name}
                     aria-current={account.path === to || account.path.startsWith(to + "/") ? "page" : undefined}
                   />
@@ -76,21 +80,32 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
   )
   if (small)
     return (
-      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} side="left" preventEdgeSwipe>
-        <DrawerTrigger className="mobileMenu" aria-label="Open navigation">
+      <>
+        <Button
+          ref={trigger}
+          className="mobileMenu"
+          aria-label="Open navigation"
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen === true}
+          onClick={() => setDrawerOpen(true)}
+        >
           <IconMenu2 size={20} />
-        </DrawerTrigger>
-        <DrawerBackdrop className="navShade" />
-        <DrawerContent className="rail">
-          <div className="railTop">
-            <DrawerTitle>Navigation</DrawerTitle>
-            <DrawerClose aria-label="Close navigation">
-              <IconX size={18} />
-            </DrawerClose>
-          </div>
-          {links}
-        </DrawerContent>
-      </Drawer>
+        </Button>
+        {drawerOpen !== null && (
+          <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} side="left" preventEdgeSwipe>
+            <DrawerBackdrop className="navShade" />
+            <DrawerContent className="rail" finalFocus={() => trigger.current}>
+              <div className="railTop">
+                <DrawerTitle>Navigation</DrawerTitle>
+                <DrawerClose aria-label="Close navigation">
+                  <IconX size={18} />
+                </DrawerClose>
+              </div>
+              {links}
+            </DrawerContent>
+          </Drawer>
+        )}
+      </>
     )
   return (
     <aside className="rail" data-compact={collapsed}>

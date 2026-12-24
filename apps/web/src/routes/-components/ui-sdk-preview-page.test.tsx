@@ -98,11 +98,19 @@ it("navigates through the mobile drawer without reloading the document", async (
         </RouterContextProvider>,
       ),
     )
-    flushSync(() => host.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!.click())
+    const trigger = host.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!
+    expect(trigger.getAttribute("aria-expanded")).toBe("false")
+    flushSync(() => trigger.click())
+    expect(trigger.getAttribute("aria-expanded")).toBe("true")
     await vi.waitFor(() => expect(document.querySelector('[href="/calendar"]')).toBeTruthy())
     flushSync(() => document.querySelector<HTMLAnchorElement>('[href="/calendar"]')!.click())
     await vi.waitFor(() => expect(router.history.location.pathname).toBe("/calendar"))
     await vi.waitFor(() => expect(document.querySelector('[href="/calendar"]')).toBeNull())
+    expect(trigger.getAttribute("aria-expanded")).toBe("false")
+    flushSync(() => trigger.click())
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Close navigation"]')).toBeTruthy())
+    flushSync(() => document.querySelector<HTMLButtonElement>('[aria-label="Close navigation"]')!.click())
+    await vi.waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"))
   } finally {
     root.unmount()
     host.remove()
