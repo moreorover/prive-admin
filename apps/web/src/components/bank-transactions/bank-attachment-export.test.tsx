@@ -1,7 +1,8 @@
 import { Button } from "@ui-sdk/react/button"
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { Pick as Select, Entry as MonthPickerInput } from "@/routes/-components/console-fields"
+import { Entry as MonthPickerInput } from "@/routes/-components/console-fields"
+import { Pick as Select } from "@/routes/-components/select-field"
 
 import { BankAttachmentExportForm } from "./bank-attachment-export"
 import { elements } from "./test-elements"

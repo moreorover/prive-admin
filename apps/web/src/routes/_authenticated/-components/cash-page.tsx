@@ -9,8 +9,9 @@ import { CreateCashTransactionDialog } from "@/components/cash-transactions/crea
 import { DeleteCashTransactionDialog } from "@/components/cash-transactions/delete-cash-transaction-dialog"
 import { EditCashTransactionDialog } from "@/components/cash-transactions/edit-cash-transaction-dialog"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
-import { Entry, Pick } from "@/routes/-components/console-fields"
+import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Panel, Toolbar } from "@/routes/-components/console-layout"
+import { Pick } from "@/routes/-components/select-field"
 
 import {
   CASH_TRANSACTIONS_PAGE_SIZE,

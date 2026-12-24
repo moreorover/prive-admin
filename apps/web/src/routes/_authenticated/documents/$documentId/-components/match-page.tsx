@@ -13,9 +13,10 @@ import {
   type DocumentMatchCandidate,
   type DocumentMatchCandidateFilters,
 } from "@/lib/document-match-candidates"
-import { Pick, Entry } from "@/routes/-components/console-fields"
+import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
+import { Pick } from "@/routes/-components/select-field"
 
 import { MATCH_CANDIDATES_PAGE_SIZE } from "../-data/match-data"
 

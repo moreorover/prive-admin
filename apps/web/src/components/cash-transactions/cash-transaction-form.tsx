@@ -6,7 +6,8 @@ import { isCurrency, CURRENCY_OPTIONS, type Currency, currencySymbol } from "@/l
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { useFields } from "@/lib/use-fields"
 import { AmountEntry } from "@/routes/-components/amount-entry"
-import { Pick, Entry } from "@/routes/-components/console-fields"
+import { Entry } from "@/routes/-components/console-fields"
+import { Pick } from "@/routes/-components/select-field"
 
 const MIN_MINOR_AMOUNT = -2147483648
 const MAX_MINOR_AMOUNT = 2147483647

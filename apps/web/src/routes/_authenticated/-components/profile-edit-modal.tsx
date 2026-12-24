@@ -2,8 +2,9 @@ import { Button } from "@ui-sdk/react/button"
 
 import { isCurrency, CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
 import { useFields } from "@/lib/use-fields"
-import { Entry, Pick } from "@/routes/-components/console-fields"
+import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-layout"
+import { Pick } from "@/routes/-components/select-field"
 type EditUserModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void

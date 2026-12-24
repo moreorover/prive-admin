@@ -56,6 +56,7 @@ describe("route component organization", () => {
     "-components/login-page",
     "-components/two-factor-page",
     "-components/console-fields",
+    "-components/select-field",
     "-components/console-layout",
     "-components/switcher",
     "-components/page-numbers",

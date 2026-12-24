@@ -3,8 +3,9 @@ import type { FormEvent } from "react"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
-import { Entry, Pick } from "@/routes/-components/console-fields"
+import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-layout"
+import { Pick } from "@/routes/-components/select-field"
 
 type UserRecord = {
   id: string
