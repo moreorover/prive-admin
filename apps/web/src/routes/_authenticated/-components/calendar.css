@@ -41,6 +41,9 @@
   & .calendarDay[data-today="true"] .dayHeading {
     background: var(--solid);
     color: white;
+    & time {
+      color: inherit;
+    }
   }
   & .calendarEvent {
     background: var(--hover);

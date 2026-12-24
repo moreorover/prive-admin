@@ -67,7 +67,7 @@ it.each(["Ignore", "Mark as internal", "Undo (IGNORED)"])("routes %s to the corr
       undoPending={false}
     />,
   )
-  click("Files for transaction 1")
+  click("2 files for transaction 1")
   expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledWith(entry.id)
   click("Actions for transaction 1")
   click(label)

@@ -136,6 +136,7 @@ it("books the chosen calendar time with all three selected resources", async () 
   }
   const fill = render(<Calendar />)
   expect(document.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.querySelector(".dayHeading")?.getAttribute("aria-label")).toContain("Tue 22")
   click("New appointment")
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
   await fill("Name", "Consultation")

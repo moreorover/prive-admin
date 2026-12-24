@@ -42,7 +42,7 @@ describe("BankTransactionsPage shell", () => {
       "123.45",
       "EUR",
       'aria-label="Actions for transaction 1"',
-      'aria-label="Files for transaction 1"',
+      'aria-label="2 files for transaction 1"',
       "Page 1 of 3",
     ])
       expect(html).toContain(label)

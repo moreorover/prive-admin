@@ -44,26 +44,26 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
           {[
             ...group.items,
             ...(group.label === "Account" ? [{ label: "Profile", to: "/profile", icon: IconUserCircle }] : []),
-          ].map(({ label, to, icon: Icon }) => (
-            <Button
-              render={
-                <a
-                  href={to}
-                  aria-label={label}
-                  aria-current={account.path === to || account.path.startsWith(to + "/") ? "page" : undefined}
-                />
-              }
-              key={to}
-              aria-label={label}
-              title={label}
-            >
-              <Icon size={18} stroke={1.7} />
-              <span>
-                {label}
-                {to === "/documents" && account.unassigned > 0 ? " (" + account.unassigned + ")" : ""}
-              </span>
-            </Button>
-          ))}
+          ].map(({ label, to, icon: Icon }) => {
+            const name = to === "/documents" && account.unassigned > 0 ? label + " (" + account.unassigned + ")" : label
+            return (
+              <Button
+                render={
+                  <a
+                    href={to}
+                    aria-label={name}
+                    aria-current={account.path === to || account.path.startsWith(to + "/") ? "page" : undefined}
+                  />
+                }
+                key={to}
+                aria-label={name}
+                title={label}
+              >
+                <Icon size={18} stroke={1.7} />
+                <span>{name}</span>
+              </Button>
+            )
+          })}
         </div>
       ))}
       {account.onSignOut && <Appearance withLabel />}

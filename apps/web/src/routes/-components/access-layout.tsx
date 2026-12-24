@@ -16,7 +16,7 @@ export function Appearance({ withLabel = false }: { withLabel?: boolean }) {
   return (
     <Button
       className={withLabel ? "opLogout" : undefined}
-      aria-label={"Color scheme: " + colorScheme + ". Switch to " + next}
+      aria-label={(withLabel ? "Theme · " : "Color scheme: ") + colorScheme + ". Switch to " + next}
       onClick={() => setColorScheme(next)}
     >
       <Icon size={16} />

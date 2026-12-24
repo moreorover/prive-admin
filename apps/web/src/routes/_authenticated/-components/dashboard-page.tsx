@@ -219,7 +219,7 @@ function MetricCard({
             {metric.percentage}%
           </span>
         </div>
-        <h4>{formatValue(metric.current)}</h4>
+        <strong className="opMetric">{formatValue(metric.current)}</strong>
         <span className="opMuted">
           Previous {formatValue(metric.previous)} · {positive ? "+" : ""}
           {formatValue(metric.difference)}

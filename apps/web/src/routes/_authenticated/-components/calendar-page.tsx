@@ -166,7 +166,7 @@ export function CalendarPage({
               <div key={key} className="calendarDay" data-today={key === today} data-selected={key === date}>
                 <Button
                   className="dayHeading"
-                  aria-label={"Book on " + key}
+                  aria-label={d.format("ddd D") + " · Book on " + key}
                   onClick={() => openCreate(key + " 09:00:00")}
                 >
                   <time>{d.format("ddd D")}</time>

@@ -40,7 +40,7 @@
     margin: 0;
   }
   & h3,
-  & h4 {
+  & .opMetric {
     font-size: 21px;
     letter-spacing: -0.03em;
     font-weight: 600;
@@ -388,11 +388,11 @@
       font-size: 12px;
       padding-inline: 5px;
     }
-    & .opGrid:has(h4) {
+    & .opGrid:has(.opMetric) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
-    & .opGrid h4 {
+    & .opGrid .opMetric {
       font-size: 17px;
     }
     & .opGrid .opBetween {

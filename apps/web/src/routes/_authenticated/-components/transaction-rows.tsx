@@ -30,6 +30,7 @@ export function TransactionRows({ entries, ...review }: Review & { entries: Stat
         </thead>
         <tbody>
           {entries.map((entry, i) => {
+            const files = review.attachmentCounts?.[entry.id] ?? 0
             const credit = entry.direction === "C"
             const account = entry.bankAccount
             return (
@@ -56,11 +57,11 @@ export function TransactionRows({ entries, ...review }: Review & { entries: Stat
                 </td>
                 <td>
                   <Button
-                    aria-label={"Files for transaction " + (i + 1)}
+                    aria-label={files + (files === 1 ? " file" : " files") + " for transaction " + (i + 1)}
                     onClick={() => review.onOpenAttachmentEntryChange(entry.id)}
                   >
                     <IconPaperclip size={15} />
-                    {review.attachmentCounts?.[entry.id] ?? 0}
+                    {files}
                   </Button>
                 </td>
                 <td>

@@ -46,7 +46,9 @@ it("keeps appointment navigation and account actions available on detail pages",
     )
     expect(host.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/appointments")
     expect(host.querySelector('a[href="/documents"]')?.textContent).toContain("(3)")
-    expect(agent.snapshot().map((item) => item.label)).toContain("Sign out")
+    expect(agent.snapshot().map((item) => item.label)).toEqual(
+      expect.arrayContaining(["Sign out", "Documents (3)", expect.stringMatching(/^Theme · /)]),
+    )
   } finally {
     root.unmount()
     host.remove()

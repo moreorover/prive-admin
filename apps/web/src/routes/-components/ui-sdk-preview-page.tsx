@@ -224,7 +224,7 @@ export function UiSdkPreviewPage({
               <Button
                 key={d.format(key)}
                 aria-pressed={date === d.format(key)}
-                aria-label={d.format("dddd D MMMM YYYY") + ", " + count + " appointments"}
+                aria-label={d.format("ddd D") + " " + count + " appointments, " + d.format("MMMM YYYY")}
                 onClick={() => setDate(d.format(key))}
               >
                 <span>{d.format("ddd")}</span>
