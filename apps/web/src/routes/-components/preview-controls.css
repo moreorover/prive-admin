@@ -89,6 +89,14 @@
   &:has(.mobileMenu) header {
     padding-left: 50px;
   }
+  & .navLoading {
+    position: absolute;
+    inset: 50px auto auto 6px;
+    z-index: 1;
+    background: var(--subtle);
+    color: var(--ink);
+    padding: 8px;
+  }
   & .navShade {
     background: #0d222f77;
   }

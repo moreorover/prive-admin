@@ -4,18 +4,18 @@ import {
   IconMenu2,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
-  IconX,
   IconUserCircle,
 } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle, DrawerClose } from "@ui-sdk/react/drawer"
-import { useContext, useRef, useState, useSyncExternalStore } from "react"
+import { lazy, Suspense, useContext, useRef, useState, useSyncExternalStore } from "react"
 
 import { getVisibleAppNavGroups } from "@/lib/app-navigation"
 
 import { Appearance } from "./access-layout"
 import { NavigationContext } from "./navigation-context"
+
+const NavigationDrawer = lazy(() => import("./navigation-drawer"))
 
 const mobile = "(max-width: 900px)"
 function subscribe(listener: () => void) {
@@ -92,18 +92,17 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
           <IconMenu2 size={20} />
         </Button>
         {drawerOpen !== null && (
-          <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} side="left" preventEdgeSwipe>
-            <DrawerBackdrop className="navShade" />
-            <DrawerContent className="rail" finalFocus={() => trigger.current}>
-              <div className="railTop">
-                <DrawerTitle>Navigation</DrawerTitle>
-                <DrawerClose aria-label="Close navigation">
-                  <IconX size={18} />
-                </DrawerClose>
-              </div>
+          <Suspense
+            fallback={
+              <span className="navLoading" role="status">
+                Loading navigation…
+              </span>
+            }
+          >
+            <NavigationDrawer open={drawerOpen} onOpenChange={setDrawerOpen} trigger={trigger}>
               {links}
-            </DrawerContent>
-          </Drawer>
+            </NavigationDrawer>
+          </Suspense>
         )}
       </>
     )
