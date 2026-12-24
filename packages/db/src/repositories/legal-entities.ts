@@ -1,5 +1,7 @@
 import { asc, count, eq } from "drizzle-orm"
 
+import type { bankAccount } from "../schema/bank-account"
+
 import { db, type Db } from "../index"
 import { legalEntity } from "../schema/legal-entity"
 
@@ -8,6 +10,10 @@ export type LegalEntityUpsertInput = {
   name: string
   registrationNumber?: string | null
   vatNumber?: string | null
+}
+
+type LegalEntityListItem = typeof legalEntity.$inferSelect & {
+  bankAccounts?: Pick<typeof bankAccount.$inferSelect, "id" | "legalEntityId" | "displayName" | "iban">[]
 }
 
 export async function listLegalEntities(
@@ -19,7 +25,7 @@ export async function listLegalEntities(
     limit: input.pageSize,
     offset: input.offset,
   }
-  const items = input.includeBankAccounts
+  const items: LegalEntityListItem[] = input.includeBankAccounts
     ? await database.query.legalEntity.findMany({
         ...page,
         with: {

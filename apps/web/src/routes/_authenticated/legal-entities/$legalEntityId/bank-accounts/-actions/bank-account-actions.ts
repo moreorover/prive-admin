@@ -153,12 +153,14 @@ export function useBankAccountActions({
 }) {
   const queryClient = useQueryClient()
 
-  const refreshAccountViews = () =>
-    Promise.all([
+  const refreshAccountViews = async () => {
+    await queryClient.invalidateQueries({ queryKey: trpc.legalEntities.list.queryKey({ includeBankAccounts: true }) })
+    await Promise.all([
       queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.bankStatementEntries.list.queryKey() }),
       queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey }),
     ])
+  }
   const update = useMutation({
     ...trpc.bankAccounts.update.mutationOptions(),
     onSuccess: async (_, values) => {

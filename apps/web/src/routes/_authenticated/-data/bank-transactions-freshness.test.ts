@@ -42,26 +42,18 @@ const newAccount = { ...account, id: "account-2", displayName: "New account", ib
 
 function seed(client: QueryClient, updatedAt = Date.now()) {
   client.setQueryData(
-    trpc.legalEntities.list.queryKey({ page: 1, pageSize: 100 }),
+    trpc.legalEntities.list.queryKey({ page: 1, pageSize: 100, includeBankAccounts: true }),
     {
-      items: [entity],
+      items: [{ ...entity, bankAccounts: [account] }],
       totalCount: 1,
       page: 1,
       pageSize: 100,
     },
     { updatedAt },
   )
-  client.setQueryData(
-    trpc.legalEntities.get.queryKey({ id: entity.id }),
-    {
-      ...entity,
-      bankAccounts: [account],
-    },
-    { updatedAt },
-  )
 }
 
-function serveUpdatedResources() {
+function serveUpdatedResources(currentEntity = renamedEntity) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
@@ -75,10 +67,12 @@ function serveUpdatedResources() {
               data = {}
               break
             case "legalEntities.list":
-              data = { items: [renamedEntity], totalCount: 1, page: 1, pageSize: 100 }
-              break
-            case "legalEntities.get":
-              data = { ...renamedEntity, bankAccounts: [renamedAccount, newAccount] }
+              data = {
+                items: [{ ...currentEntity, bankAccounts: [renamedAccount, newAccount] }],
+                totalCount: 1,
+                page: 1,
+                pageSize: 100,
+              }
               break
             case "bankAccounts.create":
               data = newAccount
@@ -166,7 +160,7 @@ describe("bank transaction filter option freshness", () => {
       client.setQueryData(options.queryKey, { entities: [entity], accounts: [account] })
       const observer = new QueryObserver(client, options)
       const unsubscribe = observer.subscribe(() => {})
-      serveUpdatedResources()
+      serveUpdatedResources(operation === "rename entity" ? renamedEntity : entity)
       try {
         if (operation === "rename entity") {
           const action = renderHook(client, () => useUpdateLegalEntityAction({ legalEntityId: entity.id }))
