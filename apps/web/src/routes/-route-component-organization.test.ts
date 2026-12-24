@@ -25,18 +25,21 @@ describe("route component organization", () => {
     const source = readFileSync(join(routesDir, "-components", name + ".tsx"), "utf8")
     expect(source).not.toMatch(/\b(useSession|useQuery|useMutation|use\w+Actions|fetch)\s*\(|@\/utils\/trpc/)
   })
-  it.each(["bank-transactions-page", "transaction-rows", "transaction-files", "transaction-filters"])(
-    "keeps %s prop-driven",
-    (name) => {
-      const source = readFileSync(join(routesDir, "_authenticated/-components/" + name + ".tsx"), "utf8")
-      expect(source).not.toMatch(
-        /\b(useQuery|useSuspenseQuery|useQueries|useMutation|useNavigate|useSearch|useBankTransactionImport|use\w+Actions)\s*\(/,
-      )
-      expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query|@tanstack\/react-router)["']/)
-      expect(source).not.toMatch(/\bRoute\.use/)
-      expect(source).not.toMatch(/from ["'].*\/-actions\//)
-    },
-  )
+  it.each([
+    "bank-transactions-page",
+    "transaction-rows",
+    "transaction-dialogs",
+    "transaction-files",
+    "transaction-filters",
+  ])("keeps %s prop-driven", (name) => {
+    const source = readFileSync(join(routesDir, "_authenticated/-components/" + name + ".tsx"), "utf8")
+    expect(source).not.toMatch(
+      /\b(useQuery|useSuspenseQuery|useQueries|useMutation|useNavigate|useSearch|useBankTransactionImport|use\w+Actions)\s*\(/,
+    )
+    expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query|@tanstack\/react-router)["']/)
+    expect(source).not.toMatch(/\bRoute\.use/)
+    expect(source).not.toMatch(/from ["'].*\/-actions\//)
+  })
 
   it.each([
     "-components/index-page",

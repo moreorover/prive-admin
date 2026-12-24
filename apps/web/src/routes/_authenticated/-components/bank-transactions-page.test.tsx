@@ -7,7 +7,7 @@ import { elements } from "@/components/bank-transactions/test-elements"
 
 import { Pages } from "../customers/-components/customer-controls"
 import { BankTransactionsPage } from "./bank-transactions-page"
-import { StatementImport } from "./transaction-files"
+import { StatementImport } from "./transaction-dialogs"
 import { reviewProps, entry } from "./transaction-fixtures"
 import { TransactionRows } from "./transaction-rows"
 

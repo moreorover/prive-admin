@@ -1,8 +1,11 @@
 import { IconUpload } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
+import { Suspense } from "react"
 
 import type { BankTransactionImportProps } from "@/components/bank-transactions/types"
 import type { TransactionReview } from "@/components/bank-transactions/types"
+
+import Loader from "@/components/loader"
 
 import type {
   BankTransactionsFilters,
@@ -13,7 +16,7 @@ import type {
 
 import { Pages } from "../customers/-components/customer-controls"
 import { DirectoryLayout } from "./directory-layout"
-import { StatementImport } from "./transaction-files"
+import { StatementImport } from "./transaction-dialogs"
 import { TransactionFilters } from "./transaction-filters"
 import "./bank-transactions.css"
 import { TransactionRows } from "./transaction-rows"
@@ -59,7 +62,11 @@ export function BankTransactionsPage({
             </Button>
           )}
         </div>
-        {importAction?.opened && <StatementImport {...importAction} />}
+        {importAction?.opened && (
+          <Suspense fallback={<Loader />}>
+            <StatementImport {...importAction} />
+          </Suspense>
+        )}
         <TransactionFilters options={options} values={search} onChange={onFiltersChange} />
         <div className="bankCount">
           <h2>Transactions</h2>

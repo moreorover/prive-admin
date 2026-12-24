@@ -1,15 +1,17 @@
 import { IconDots, IconPaperclip } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/react/menu"
+import { Suspense } from "react"
 
 import type { StatementEntry } from "@/components/bank-transactions/types"
 
+import Loader from "@/components/loader"
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
 import { formatMinor, type Currency } from "@/lib/currency"
 
 import type { BankTransactionsPage } from "./bank-transactions-page"
 
-import { TransactionFiles } from "./transaction-files"
+import { TransactionFiles } from "./transaction-dialogs"
 
 export type Review = Parameters<typeof BankTransactionsPage>[0]["review"]
 export function TransactionRows({ entries, ...review }: Review & { entries: StatementEntry[] }) {
@@ -98,7 +100,11 @@ export function TransactionRows({ entries, ...review }: Review & { entries: Stat
           })}
         </tbody>
       </table>
-      {active && <TransactionFiles entry={active} review={review} />}
+      {active && (
+        <Suspense fallback={<Loader />}>
+          <TransactionFiles entry={active} review={review} />
+        </Suspense>
+      )}
     </>
   )
 }
