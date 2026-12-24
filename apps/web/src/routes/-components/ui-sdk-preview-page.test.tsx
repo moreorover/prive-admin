@@ -162,6 +162,9 @@ it("exposes named schedule controls and filters bookings through UI SDK", async 
       .filter((c) => !c.offPage && c.component !== "closed" && c.component !== "more")
       .map((c) => c.label)
 
+    const selected = host.querySelector('.week button[aria-pressed="true"]')
+    expect(selected?.textContent).toContain("Wed 23")
+    expect(selected?.getAttribute("aria-description")).toContain("2 appointments")
     expect(labels.every(Boolean)).toBe(true)
     expect(labels).toEqual(
       expect.arrayContaining(["Search appointments", "Filter by stylist", "Filter by salon", "New appointment"]),

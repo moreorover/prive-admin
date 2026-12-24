@@ -224,12 +224,10 @@ export function UiSdkPreviewPage({
               <Button
                 key={d.format(key)}
                 aria-pressed={date === d.format(key)}
-                aria-label={d.format("ddd D") + " " + count + " appointments, " + d.format("MMMM YYYY")}
+                aria-description={d.format("dddd D MMMM YYYY") + ", " + count + " appointments"}
                 onClick={() => setDate(d.format(key))}
               >
-                <span>{d.format("ddd")}</span>
-                <b>{d.date()}</b>
-                <small>{count}</small>
+                <span>{d.format("ddd")}</span> <b>{d.date()}</b> <small>{count}</small>
                 <svg aria-hidden="true" viewBox="0 0 100 3" preserveAspectRatio="none">
                   <rect width={(100 * count) / Math.max(1, ...counts.map((c) => c.count))} height="3" />
                 </svg>
