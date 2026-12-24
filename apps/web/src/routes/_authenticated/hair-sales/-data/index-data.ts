@@ -34,7 +34,7 @@ export function hairSalesQueryOptions(input: {
   return trpc.hairAssigned.list.queryOptions({
     page: input.page,
     pageSize: PAGE_SIZE,
-    search: input.search.trim() || undefined,
+    search: input.search.trim().replace(/^#(?=\d+$)/, "") || undefined,
     source: input.source === "all" ? undefined : input.source,
     ...range,
   })

@@ -1,22 +1,7 @@
-import {
-  ActionIcon,
-  Anchor,
-  Box,
-  Button,
-  Container,
-  FileInput,
-  Group,
-  LoadingOverlay,
-  Pagination,
-  SegmentedControl,
-  Stack,
-  Table,
-  Text,
-  Tooltip,
-} from "@mantine/core"
-import { notifications } from "@mantine/notifications"
-import { IconLinkOff, IconTrash } from "@tabler/icons-react"
+import { IconLinkOff, IconTrash, IconUpload } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
+import { FileInputTrigger, FileInput } from "@ui-sdk/react/file-input"
 import { useState } from "react"
 
 import { attachmentPreviewUrl } from "@/components/attachment-preview"
@@ -25,13 +10,12 @@ import {
   type BankAttachmentExportProps,
   type ExportAccount,
 } from "@/components/bank-transactions/bank-attachment-export"
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { ResourceToolbar } from "@/components/resource-toolbar"
-import { Section } from "@/components/section"
 import { type Currency, formatMinor } from "@/lib/currency"
+import { HeadingBar, Panel, Toolbar } from "@/routes/-components/console-layout"
+import { Switcher, PageNumbers } from "@/routes/-components/console-tools"
 
 import { type DocumentStatus, PAGE_SIZE } from "../-data/index-data"
+import { ConfirmDelete } from "../../customers/-components/customer-controls"
 
 type DocumentsQueryResult = {
   data: DocumentsData | undefined
@@ -43,7 +27,29 @@ type DocumentsData = {
   totalCount: number
 }
 
+function DocumentUpload({ busy, upload }: { busy: boolean; upload: (file: File) => Promise<void> }) {
+  return (
+    <FileInput
+      disabled={busy}
+      name="document"
+      value={[]}
+      onValueChange={([file]) => {
+        if (file) void upload(file)
+      }}
+    >
+      <FileInputTrigger className="primary" aria-label={busy ? "Uploading…" : "Upload document"}>
+        <IconUpload size={16} />
+        {busy ? "Uploading…" : "Upload"}
+      </FileInputTrigger>
+    </FileInput>
+  )
+}
+
 export function DocumentsPage({
+  deleting,
+  onDeleting,
+  removeError,
+  busy,
   status,
   page,
   documentsQuery,
@@ -57,6 +63,10 @@ export function DocumentsPage({
   exportAction,
   accounts,
 }: {
+  busy: boolean
+  deleting: string | null
+  onDeleting: (id: string | null) => void
+  removeError?: string
   status: DocumentStatus
   page: number
   documentsQuery: DocumentsQueryResult
@@ -70,97 +80,92 @@ export function DocumentsPage({
   exportAction: Pick<BankAttachmentExportProps, "pending" | "onExport">
   accounts: ExportAccount[]
 }) {
-  const [busy, setBusy] = useState(false)
   const [fileInputKey, setFileInputKey] = useState(0)
   const documents = documentsQuery.data?.items ?? []
   const totalCount = documentsQuery.data?.totalCount ?? 0
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
   const upload = async (file: File) => {
-    setBusy(true)
-    try {
-      await uploadDocument(file)
-    } catch (err) {
-      notifications.show({ color: "red", message: (err as Error).message })
-    } finally {
-      setBusy(false)
-      setFileInputKey((key) => key + 1)
-    }
+    await uploadDocument(file)
+    setFileInputKey((key) => key + 1)
   }
 
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Documents" order={10} />
-      <PageHeader
+    <div className="opScreen">
+      {deleting && (
+        <ConfirmDelete
+          title="Delete document"
+          description={
+            "Permanently remove " +
+            (documents.find((d) => d.attachment.id === deleting)?.attachment.originalName ?? "this document") +
+            "?"
+          }
+          pending={removePending}
+          close={() => onDeleting(null)}
+          remove={() => onRemove(deleting)}
+          error={removeError}
+        />
+      )}
+      <HeadingBar
         title="Documents"
         description="Uploaded bank statement documents and their assignment status."
         actions={
-          <Group>
+          <div className="opRow documentActions">
             <BankAttachmentExport {...exportAction} accounts={accounts} />
-            <FileInput
-              key={fileInputKey}
-              placeholder="Upload document"
-              disabled={busy}
-              value={null}
-              onChange={(file) => {
-                if (file) void upload(file)
-              }}
-              w={{ base: "100%", xs: 260 }}
-              size="sm"
-            />
-          </Group>
+            <DocumentUpload key={fileInputKey} busy={busy} upload={upload} />
+          </div>
         }
       />
 
-      <Section padding={documents.length > 0 ? 0 : "lg"}>
-        <Stack gap="md">
-          <ResourceToolbar count={totalCount} countLabel={totalCount === 1 ? "document" : "documents"}>
-            <SegmentedControl
+      <Panel>
+        <div className="opStack">
+          <Toolbar count={totalCount} countLabel={totalCount === 1 ? "document" : "documents"}>
+            <Switcher
               value={status}
-              onChange={(value) => onStatusChange(value as DocumentStatus)}
               data={[
                 { label: "Unassigned", value: "unassigned" },
                 { label: "Assigned", value: "assigned" },
                 { label: "All", value: "all" },
               ]}
-              size="sm"
+              onChange={(value) => onStatusChange(value as DocumentStatus)}
+              label="Document assignment"
             />
-          </ResourceToolbar>
+          </Toolbar>
 
-          <Box pos="relative">
-            <LoadingOverlay visible={documentsQuery.isFetching} />
+          <div>
+            {documentsQuery.isFetching && (
+              <span role="status" className="opMuted">
+                Updating…
+              </span>
+            )}
             {documentsQuery.isError ? (
-              <Text size="sm" c="red" px={documents.length > 0 ? "md" : 0} pb="md">
-                Unable to load documents.
-              </Text>
+              <span className="opError">Unable to load documents.</span>
             ) : documents.length > 0 ? (
-              <Table.ScrollContainer minWidth={980}>
+              <div className="opTable">
                 <DocumentsTable
                   documents={documents}
                   unassignPending={unassignPending}
                   removePending={removePending}
                   onUnassign={onUnassign}
-                  onRemove={onRemove}
+                  onRemove={onDeleting}
                 />
-              </Table.ScrollContainer>
+              </div>
             ) : (
-              <Text size="sm" c="dimmed">
-                No {status === "all" ? "" : `${status} `}documents.
-              </Text>
+              <span className="opMuted">No {status === "all" ? "" : `${status} `}documents.</span>
             )}
-          </Box>
+          </div>
 
           {totalCount > PAGE_SIZE ? (
-            <Group justify="space-between" px="md" pb="md">
-              <Text size="sm" c="dimmed">
+            <div className="opBetween">
+              <span className="opMuted">
                 {totalCount} document{totalCount === 1 ? "" : "s"} · Page {Math.min(page, totalPages)} of {totalPages}
-              </Text>
-              <Pagination size="sm" total={totalPages} value={Math.min(page, totalPages)} onChange={onPageChange} />
-            </Group>
+              </span>
+              <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
+            </div>
           ) : null}
-        </Stack>
-      </Section>
-    </Container>
+        </div>
+      </Panel>
+    </div>
   )
 }
 
@@ -205,116 +210,96 @@ function DocumentsTable({
   onRemove: (id: string) => void
 }) {
   return (
-    <Table>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>File</Table.Th>
-          <Table.Th>Assignment</Table.Th>
-          <Table.Th>Legal entity</Table.Th>
-          <Table.Th>Bank account</Table.Th>
-          <Table.Th>Entry</Table.Th>
-          <Table.Th>Counterparty</Table.Th>
-          <Table.Th>Status</Table.Th>
-          <Table.Th />
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Assignment</th>
+          <th>Legal entity</th>
+          <th>Bank account</th>
+          <th>Entry</th>
+          <th>Counterparty</th>
+          <th>Status</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
         {documents.map(({ attachment, assignmentState, entry, bankAccount, legalEntity }) => (
-          <Table.Tr key={attachment.id}>
-            <Table.Td>
-              <Stack gap={2}>
-                <Anchor
-                  href={attachmentPreviewUrl(attachment)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ textAlign: "left", wordBreak: "break-all" }}
-                >
-                  <Text size="sm" td="underline">
-                    {attachment.originalName}
-                  </Text>
-                </Anchor>
-                <Text size="xs" c="dimmed">
-                  Uploaded {new Date(attachment.uploadedAt).toLocaleString()}
-                </Text>
-              </Stack>
-            </Table.Td>
-            <Table.Td>
+          <tr key={attachment.id}>
+            <td data-label="File">
+              <div className="opStack opTight">
+                <a href={attachmentPreviewUrl(attachment)} target="_blank" rel="noopener noreferrer">
+                  <span>{attachment.originalName}</span>
+                </a>
+                <span className="opMuted">Uploaded {new Date(attachment.uploadedAt).toLocaleString()}</span>
+              </div>
+            </td>
+            <td data-label="Assignment">
               {assignmentState === "unassigned" ? (
-                <Button
-                  size="xs"
-                  variant="default"
-                  renderRoot={(props) => (
-                    <Link to="/documents/$documentId/match" params={{ documentId: attachment.id }} {...props} />
-                  )}
-                >
+                <Link to="/documents/$documentId/match" params={{ documentId: attachment.id }} className="opLink">
                   Match
-                </Button>
+                </Link>
               ) : (
-                <Text size="sm">Assigned</Text>
+                <span>Assigned</span>
               )}
-            </Table.Td>
-            <Table.Td>{legalEntity?.name ?? "-"}</Table.Td>
-            <Table.Td>
+            </td>
+            <td data-label="Legal entity">{legalEntity?.name ?? "-"}</td>
+            <td data-label="Bank account">
               {bankAccount ? (
-                <Stack gap={2}>
-                  <Text size="sm">{bankAccount.displayName}</Text>
-                  {bankAccount.bankName ? (
-                    <Text size="xs" c="dimmed">
-                      {bankAccount.bankName}
-                    </Text>
-                  ) : null}
-                </Stack>
+                <div className="opStack opTight">
+                  <span>{bankAccount.displayName}</span>
+                  {bankAccount.bankName ? <span className="opMuted">{bankAccount.bankName}</span> : null}
+                </div>
               ) : (
                 "-"
               )}
-            </Table.Td>
-            <Table.Td>
+            </td>
+            <td data-label="Entry">
               {entry ? (
-                <Stack gap={2}>
-                  <Text size="sm">{entry.date}</Text>
-                  <Text size="xs" c="dimmed">
+                <div className="opStack opTight">
+                  <span>{entry.date}</span>
+                  <span className="opMuted">
                     {entry.direction === "C" ? "+" : "-"}
                     {formatMinor(entry.amount, entry.currency as Currency)}
-                  </Text>
-                </Stack>
+                  </span>
+                </div>
               ) : (
                 "-"
               )}
-            </Table.Td>
-            <Table.Td>{entry?.counterpartyName ?? "-"}</Table.Td>
-            <Table.Td>{entry?.status ?? "-"}</Table.Td>
-            <Table.Td ta="right">
-              <Group gap={4} justify="flex-end" wrap="nowrap">
+            </td>
+            <td data-label="Counterparty">{entry?.counterpartyName ?? "-"}</td>
+            <td data-label="Status">{entry?.status ?? "-"}</td>
+            <td>
+              <div className="opEnd">
                 {assignmentState === "assigned" ? (
-                  <Tooltip label="Unassign">
-                    <ActionIcon
-                      variant="subtle"
-                      color="orange"
-                      onClick={() => onUnassign(attachment.id)}
-                      loading={unassignPending}
+                  <span title="Unassign">
+                    <Button
                       aria-label="Unassign"
+                      onClick={() => onUnassign(attachment.id)}
+                      disabled={unassignPending}
+                      aria-busy={unassignPending}
                     >
                       <IconLinkOff size={14} />
-                    </ActionIcon>
-                  </Tooltip>
+                    </Button>
+                  </span>
                 ) : (
-                  <Tooltip label="Delete">
-                    <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      onClick={() => onRemove(attachment.id)}
-                      loading={removePending}
+                  <span title="Delete">
+                    <Button
                       aria-label="Delete"
+                      onClick={() => onRemove(attachment.id)}
+                      disabled={removePending}
+                      aria-busy={removePending}
+                      className="danger"
                     >
                       <IconTrash size={14} />
-                    </ActionIcon>
-                  </Tooltip>
+                    </Button>
+                  </span>
                 )}
-              </Group>
-            </Table.Td>
-          </Table.Tr>
+              </div>
+            </td>
+          </tr>
         ))}
-      </Table.Tbody>
-    </Table>
+      </tbody>
+    </table>
   )
 }

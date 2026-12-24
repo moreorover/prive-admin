@@ -1,7 +1,5 @@
 import type { ComponentProps } from "react"
 
-import { MantineProvider } from "@mantine/core"
-import { theme } from "@prive-admin-tanstack/ui/theme"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vite-plus/test"
@@ -12,10 +10,6 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => createElement("a", null, children),
 }))
 
-vi.mock("@/components/breadcrumbs", () => ({
-  BreadcrumbItem: () => null,
-}))
-
 vi.mock("@/components/client-date", () => ({
   ClientDate: ({ date }: { date: string }) => createElement("span", null, date),
 }))
@@ -24,6 +18,8 @@ describe("CustomerAppointmentsPage", () => {
   it("renders the customer's appointment role beside each appointment", () => {
     const props = {
       customerId: "customer-1",
+      date: "2026-09-10",
+      onDate: () => {},
       page: 1,
       searchValue: "",
       data: {
@@ -51,9 +47,7 @@ describe("CustomerAppointmentsPage", () => {
       onPageChange: vi.fn<ComponentProps<typeof CustomerAppointmentsPage>["onPageChange"]>(),
     } satisfies ComponentProps<typeof CustomerAppointmentsPage>
 
-    const markup = renderToStaticMarkup(
-      createElement(MantineProvider, { theme }, createElement(CustomerAppointmentsPage, props)),
-    )
+    const markup = renderToStaticMarkup(createElement(CustomerAppointmentsPage, props))
 
     expect(markup).toContain("Role")
     expect(markup).toContain("Client")

@@ -1,89 +1,19 @@
-import { Button, MantineProvider } from "@mantine/core"
+import { Button } from "@ui-sdk/react/button"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { BankTransactionImport } from "@/components/bank-transactions/bank-transaction-import"
-import {
-  BankTransactionsTable,
-  type BankTransactionsTableProps,
-} from "@/components/bank-transactions/bank-transactions-table"
 import { elements } from "@/components/bank-transactions/test-elements"
-import { BreadcrumbProvider } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
 
+import { Pages } from "../customers/-components/customer-controls"
 import { BankTransactionsPage } from "./bank-transactions-page"
+import { StatementImport } from "./transaction-files"
+import { reviewProps, entry } from "./transaction-fixtures"
+import { TransactionRows } from "./transaction-rows"
 
-function reviewProps() {
-  return {
-    attachmentCounts: { "entry-1": 2 },
-    attachments: [],
-    attachmentsLoading: false,
-    unassignedAttachments: [],
-    openAttachmentEntryId: null,
-    uploadingAttachmentEntryId: null,
-    assignPending: false,
-    removePending: false,
-    unassignPending: false,
-    ignorePending: false,
-    undoPending: true,
-    internalPending: false,
-    onOpenAttachmentEntryChange: vi.fn<BankTransactionsTableProps["onOpenAttachmentEntryChange"]>(),
-    onAssign: vi.fn<BankTransactionsTableProps["onAssign"]>(),
-    onRemove: vi.fn<BankTransactionsTableProps["onRemove"]>(),
-    onUnassign: vi.fn<BankTransactionsTableProps["onUnassign"]>(),
-    onUpload: vi.fn<BankTransactionsTableProps["onUpload"]>(),
-    onIgnore: vi.fn<BankTransactionsTableProps["onIgnore"]>(),
-    onUndo: vi.fn<BankTransactionsTableProps["onUndo"]>(),
-    onSetInternal: vi.fn<BankTransactionsTableProps["onSetInternal"]>(),
-  }
-}
-const timestamp = "2026-11-22T00:00:00.000Z"
-const entry = {
-  id: "entry-1",
-  bankAccountId: "account-1",
-  externalRef: "ref-1",
-  docNumber: null,
-  date: "2026-11-21",
-  amount: 12345,
-  currency: "EUR",
-  direction: "C",
-  counterpartyName: "Workspace customer",
-  counterpartyIban: null,
-  counterpartyBank: null,
-  swift: null,
-  purpose: "Workspace invoice",
-  transactionType: null,
-  status: "PENDING",
-  isInternal: false,
-  importedAt: timestamp,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-  bankAccount: {
-    id: "account-1",
-    legalEntityId: "entity-1",
-    iban: "LT123",
-    currency: "EUR",
-    bankName: null,
-    swift: null,
-    displayName: "Main account",
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    legalEntity: {
-      id: "entity-1",
-      name: "First company",
-      type: "LTD",
-      country: "LT",
-      defaultCurrency: "EUR",
-      registrationNumber: null,
-      vatNumber: null,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    },
-  },
-}
 function pageProps() {
   return {
+    isAdmin: true,
     search: { page: 1 },
     options: { entities: [], accounts: [] },
     result: { items: [], totalCount: 0, page: 1, pageSize: 10 },
@@ -95,20 +25,7 @@ function pageProps() {
   }
 }
 function renderPage(overrides: Partial<Parameters<typeof BankTransactionsPage>[0]> = {}) {
-  return renderToStaticMarkup(
-    createElement(
-      MantineProvider,
-      null,
-      createElement(
-        BreadcrumbProvider,
-        null,
-        createElement(BankTransactionsPage, {
-          ...pageProps(),
-          ...overrides,
-        }),
-      ),
-    ),
-  )
+  return renderToStaticMarkup(createElement(BankTransactionsPage, { ...pageProps(), ...overrides }))
 }
 
 describe("BankTransactionsPage shell", () => {
@@ -124,8 +41,8 @@ describe("BankTransactionsPage shell", () => {
       "Workspace invoice",
       "123.45",
       "EUR",
-      'aria-label="Actions"',
-      'aria-label="Files"',
+      'aria-label="Actions for transaction 1"',
+      'aria-label="Files for transaction 1"',
       "Page 1 of 3",
     ])
       expect(html).toContain(label)
@@ -135,7 +52,7 @@ describe("BankTransactionsPage shell", () => {
 
   it("passes populated results and explicit route-owned actions to the shared table", () => {
     const props = { ...pageProps(), result: { items: [entry], totalCount: 21, page: 1, pageSize: 10 } }
-    const table = elements(BankTransactionsPage(props)).find((el) => el.type === BankTransactionsTable)
+    const table = elements(BankTransactionsPage(props)).find((el) => el.type === TransactionRows)
     expect(table).toBeDefined()
     expect(table!.props.entries).toEqual([entry])
     expect(table!.props.attachmentCounts).toEqual({ "entry-1": 2 })
@@ -146,7 +63,7 @@ describe("BankTransactionsPage shell", () => {
     expect(props.review.onIgnore).toHaveBeenCalledWith("entry-1")
     expect(props.review.onUndo).toHaveBeenCalledWith("entry-2")
     expect(props.review.onOpenAttachmentEntryChange).toHaveBeenCalledWith("entry-1")
-    expect(table!.props.showPagination).toBe(false)
+    expect(elements(BankTransactionsPage(props)).find((el) => el.type === Pages)?.props.change).toBe(props.onPageChange)
   })
 
   it("renders the header and all filter controls", () => {
@@ -209,14 +126,13 @@ it("opens the workspace import card from the header using owner callbacks", () =
     importResult: null,
   }
   const closed = elements(BankTransactionsPage({ ...pageProps(), importAction }))
-  expect(closed.some((el) => el.type === BankTransactionImport)).toBe(false)
-  const header = closed.find((el) => el.type === PageHeader)!
-  const action = elements(header.props.actions).find((el) => el.type === Button)!
-  expect(action.props.children).toBe("Import CSV")
+  expect(closed.some((el) => el.type === StatementImport)).toBe(false)
+  const action = closed.find((el) => el.type === Button)!
+  expect(action.props.children).toContain("Import CSV")
   action.props.onClick()
   expect(importAction.onOpen).toHaveBeenCalledOnce()
   const opened = elements(BankTransactionsPage({ ...pageProps(), importAction: { ...importAction, opened: true } }))
-  expect(opened.find((el) => el.type === BankTransactionImport)?.props.onImport).toBe(importAction.onImport)
+  expect(opened.find((el) => el.type === StatementImport)?.props.onImport).toBe(importAction.onImport)
 })
 
 it("does not offer attachment export on the transactions screen", () => {
@@ -231,6 +147,5 @@ it("does not offer attachment export on the transactions screen", () => {
       ],
     },
   }
-  const header = elements(BankTransactionsPage(input)).find((el) => el.type === PageHeader)!
-  expect(header.props.actions.props.children).toBe(null)
+  expect(renderPage(input)).not.toContain("Export")
 })

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as TwoFactorRouteImport } from './routes/two-factor'
+import { Route as UiSdkPreviewRouteImport } from './routes/ui-sdk-preview'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedAppointmentFinanceRouteImport } from './routes/_authenticated/appointment-finance'
 import { Route as AuthenticatedAppointmentsRouteRouteImport } from './routes/_authenticated/appointments/route'
@@ -27,6 +28,7 @@ import { Route as AuthenticatedHairSalesRouteRouteImport } from './routes/_authe
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
+import { Route as AuthenticatedAppointmentsIndexRouteImport } from './routes/_authenticated/appointments/index'
 import { Route as AuthenticatedAppointmentsAppointmentIdRouteImport } from './routes/_authenticated/appointments/$appointmentId'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
 import { Route as AuthenticatedCustomersCustomerIdRouteRouteImport } from './routes/_authenticated/customers/$customerId/route'
@@ -69,6 +71,11 @@ const LoginRoute = LoginRouteImport.update({
 const TwoFactorRoute = TwoFactorRouteImport.update({
   id: '/two-factor',
   path: '/two-factor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UiSdkPreviewRoute = UiSdkPreviewRouteImport.update({
+  id: '/ui-sdk-preview',
+  path: '/ui-sdk-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -148,6 +155,12 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAppointmentsIndexRoute =
+  AuthenticatedAppointmentsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppointmentsRouteRoute,
+  } as any)
 const AuthenticatedAppointmentsAppointmentIdRoute =
   AuthenticatedAppointmentsAppointmentIdRouteImport.update({
     id: '/$appointmentId',
@@ -298,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/two-factor': typeof TwoFactorRoute
+  '/ui-sdk-preview': typeof UiSdkPreviewRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/appointments': typeof AuthenticatedAppointmentsRouteRouteWithChildren
   '/customers': typeof AuthenticatedCustomersRouteRouteWithChildren
@@ -319,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/hair-sales/$hairSaleId': typeof AuthenticatedHairSalesHairSaleIdRoute
   '/salons/$salonId': typeof AuthenticatedSalonsSalonIdRoute
   '/salons/new': typeof AuthenticatedSalonsNewRoute
+  '/appointments/': typeof AuthenticatedAppointmentsIndexRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/documents/': typeof AuthenticatedDocumentsIndexRoute
   '/hair-orders/': typeof AuthenticatedHairOrdersIndexRoute
@@ -341,8 +356,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/two-factor': typeof TwoFactorRoute
+  '/ui-sdk-preview': typeof UiSdkPreviewRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/appointments': typeof AuthenticatedAppointmentsRouteRouteWithChildren
   '/appointment-finance': typeof AuthenticatedAppointmentFinanceRoute
   '/bank-transactions': typeof AuthenticatedBankTransactionsRoute
   '/calendar': typeof AuthenticatedCalendarRoute
@@ -356,6 +371,7 @@ export interface FileRoutesByTo {
   '/hair-sales/$hairSaleId': typeof AuthenticatedHairSalesHairSaleIdRoute
   '/salons/$salonId': typeof AuthenticatedSalonsSalonIdRoute
   '/salons/new': typeof AuthenticatedSalonsNewRoute
+  '/appointments': typeof AuthenticatedAppointmentsIndexRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/documents': typeof AuthenticatedDocumentsIndexRoute
   '/hair-orders': typeof AuthenticatedHairOrdersIndexRoute
@@ -380,6 +396,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/two-factor': typeof TwoFactorRoute
+  '/ui-sdk-preview': typeof UiSdkPreviewRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/appointments': typeof AuthenticatedAppointmentsRouteRouteWithChildren
   '/_authenticated/customers': typeof AuthenticatedCustomersRouteRouteWithChildren
@@ -401,6 +418,7 @@ export interface FileRoutesById {
   '/_authenticated/hair-sales/$hairSaleId': typeof AuthenticatedHairSalesHairSaleIdRoute
   '/_authenticated/salons/$salonId': typeof AuthenticatedSalonsSalonIdRoute
   '/_authenticated/salons/new': typeof AuthenticatedSalonsNewRoute
+  '/_authenticated/appointments/': typeof AuthenticatedAppointmentsIndexRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/documents/': typeof AuthenticatedDocumentsIndexRoute
   '/_authenticated/hair-orders/': typeof AuthenticatedHairOrdersIndexRoute
@@ -425,6 +443,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/two-factor'
+    | '/ui-sdk-preview'
     | '/admin'
     | '/appointments'
     | '/customers'
@@ -446,6 +465,7 @@ export interface FileRouteTypes {
     | '/hair-sales/$hairSaleId'
     | '/salons/$salonId'
     | '/salons/new'
+    | '/appointments/'
     | '/customers/'
     | '/documents/'
     | '/hair-orders/'
@@ -468,8 +488,8 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/two-factor'
+    | '/ui-sdk-preview'
     | '/admin'
-    | '/appointments'
     | '/appointment-finance'
     | '/bank-transactions'
     | '/calendar'
@@ -483,6 +503,7 @@ export interface FileRouteTypes {
     | '/hair-sales/$hairSaleId'
     | '/salons/$salonId'
     | '/salons/new'
+    | '/appointments'
     | '/customers'
     | '/documents'
     | '/hair-orders'
@@ -506,6 +527,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/login'
     | '/two-factor'
+    | '/ui-sdk-preview'
     | '/_authenticated/admin'
     | '/_authenticated/appointments'
     | '/_authenticated/customers'
@@ -527,6 +549,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hair-sales/$hairSaleId'
     | '/_authenticated/salons/$salonId'
     | '/_authenticated/salons/new'
+    | '/_authenticated/appointments/'
     | '/_authenticated/customers/'
     | '/_authenticated/documents/'
     | '/_authenticated/hair-orders/'
@@ -551,6 +574,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
   TwoFactorRoute: typeof TwoFactorRoute
+  UiSdkPreviewRoute: typeof UiSdkPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -581,6 +605,13 @@ declare module '@tanstack/react-router' {
       path: '/two-factor'
       fullPath: '/two-factor'
       preLoaderRoute: typeof TwoFactorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ui-sdk-preview': {
+      id: '/ui-sdk-preview'
+      path: '/ui-sdk-preview'
+      fullPath: '/ui-sdk-preview'
+      preLoaderRoute: typeof UiSdkPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -680,6 +711,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users'
       preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/appointments/': {
+      id: '/_authenticated/appointments/'
+      path: '/'
+      fullPath: '/appointments/'
+      preLoaderRoute: typeof AuthenticatedAppointmentsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppointmentsRouteRoute
     }
     '/_authenticated/appointments/$appointmentId': {
       id: '/_authenticated/appointments/$appointmentId'
@@ -868,12 +906,14 @@ const AuthenticatedAdminRouteRouteWithChildren =
 
 interface AuthenticatedAppointmentsRouteRouteChildren {
   AuthenticatedAppointmentsAppointmentIdRoute: typeof AuthenticatedAppointmentsAppointmentIdRoute
+  AuthenticatedAppointmentsIndexRoute: typeof AuthenticatedAppointmentsIndexRoute
 }
 
 const AuthenticatedAppointmentsRouteRouteChildren: AuthenticatedAppointmentsRouteRouteChildren =
   {
     AuthenticatedAppointmentsAppointmentIdRoute:
       AuthenticatedAppointmentsAppointmentIdRoute,
+    AuthenticatedAppointmentsIndexRoute: AuthenticatedAppointmentsIndexRoute,
   }
 
 const AuthenticatedAppointmentsRouteRouteWithChildren =
@@ -1059,6 +1099,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   LoginRoute: LoginRoute,
   TwoFactorRoute: TwoFactorRoute,
+  UiSdkPreviewRoute: UiSdkPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -21,16 +21,62 @@ function publicRouteFiles(dir: string): string[] {
 }
 
 describe("route component organization", () => {
-  it("keeps the bank transactions page prop-driven", () => {
-    const source = readFileSync(join(routesDir, "_authenticated/-components/bank-transactions-page.tsx"), "utf8")
-    expect(source).not.toMatch(
-      /\b(useQuery|useSuspenseQuery|useQueries|useMutation|useNavigate|useSearch|useBankTransactionImport|use\w+Actions)\s*\(/,
-    )
-    expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query|@tanstack\/react-router)["']/)
-    expect(source).not.toMatch(/\bRoute\.use/)
-    expect(source).not.toMatch(/from ["'].*\/-actions\//)
+  it.each(["ui-sdk-preview-page", "preview-controls"])("keeps %s free of server state", (name) => {
+    const source = readFileSync(join(routesDir, "-components", name + ".tsx"), "utf8")
+    expect(source).not.toMatch(/\b(useSession|useQuery|useMutation|use\w+Actions|fetch)\s*\(|@\/utils\/trpc/)
   })
+  it.each(["bank-transactions-page", "transaction-rows", "transaction-files", "transaction-filters"])(
+    "keeps %s prop-driven",
+    (name) => {
+      const source = readFileSync(join(routesDir, "_authenticated/-components/" + name + ".tsx"), "utf8")
+      expect(source).not.toMatch(
+        /\b(useQuery|useSuspenseQuery|useQueries|useMutation|useNavigate|useSearch|useBankTransactionImport|use\w+Actions)\s*\(/,
+      )
+      expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query|@tanstack\/react-router)["']/)
+      expect(source).not.toMatch(/\bRoute\.use/)
+      expect(source).not.toMatch(/from ["'].*\/-actions\//)
+    },
+  )
 
+  it.each([
+    "-components/index-page",
+    "$legalEntityId/-components/route-page",
+    "$legalEntityId/-components/overview-page",
+    "$legalEntityId/-components/salons-page",
+    "$legalEntityId/bank-accounts/-components/index-page",
+    "$legalEntityId/bank-accounts/-components/bank-account-id-page",
+    "$legalEntityId/bank-accounts/-components/bank-account-form-modals",
+  ])("keeps legal entity view %s free of server state", (name) => {
+    const source = readFileSync(join(routesDir, "_authenticated/legal-entities", name + ".tsx"), "utf8")
+    expect(source).not.toMatch(
+      /\b(useQuery|useSuspenseQuery|useMutation|useQueries|use\w+Actions?|fetch)\s*\(|@\/utils\/trpc|Route\.use/,
+    )
+  })
+  it.each([
+    "-components/login-page",
+    "-components/two-factor-page",
+    "-components/console-fields",
+    "-components/console-layout",
+    "-components/console-tools",
+    ...[
+      "-components/dashboard-page",
+      "-components/profile-page",
+      "-components/settings-page",
+      "-components/cash-page",
+      "-components/calendar-page",
+      "admin/-components/users-page",
+      "admin/-components/user-dialogs",
+      "admin/-components/sessions-dialog",
+      "documents/-components/index-page",
+      "documents/$documentId/-components/match-page",
+      "salons/-components/salon-id-page",
+    ].map((file) => "_authenticated/" + file),
+  ])("keeps %s independent of server actions", (file) => {
+    const source = readFileSync(join(routesDir, file + ".tsx"), "utf8")
+    expect(source).not.toMatch(
+      /\b(useQuery|useSuspenseQuery|useMutation|useQueries|use\w+Actions?|fetch)\s*\(|@\/utils\/trpc|authClient\.|Route\.use|\.mutate(?:Async)?\(/,
+    )
+  })
   it("keeps account-detail attachment downloads and notifications in the route owner", () => {
     const source = readFileSync(
       join(
@@ -42,7 +88,7 @@ describe("route component organization", () => {
     expect(source).not.toMatch(/\b(useQuery|useMutation|useBankAttachmentExport)\s*\(/)
     expect(source).not.toMatch(/\bfetch\s*\(/)
     expect(source).not.toMatch(/window\.location|notifications\.show/)
-    expect(source).not.toMatch(/from ["']@mantine\/notifications["']/)
+    expect(source).not.toMatch(/from ["']@prive-admin-tanstack\/ui\/notifications["']/)
   })
 
   it.each(publicRouteFiles(routesDir))("keeps custom components outside route file %s", (path) => {

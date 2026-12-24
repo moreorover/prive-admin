@@ -1,38 +1,23 @@
-import { ActionIcon, Badge, Button, Container, Group, Menu, Modal, Table, Text, TextInput } from "@mantine/core"
-import { IconDots, IconPlus, IconSearch, IconShield, IconUserOff, IconUserCheck } from "@tabler/icons-react"
+import { IconDots, IconPlus, IconShield, IconUserOff, IconUserCheck } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/react/menu"
 import { useState } from "react"
 
 import { ClientDate } from "@/components/client-date"
-import { PageHeader } from "@/components/page-header"
-import { ResourcePagination } from "@/components/resource-pagination"
-import { ResourceToolbar } from "@/components/resource-toolbar"
-import { Section } from "@/components/section"
+import { Entry } from "@/routes/-components/console-fields"
+import { HeadingBar, Panel, Toolbar } from "@/routes/-components/console-layout"
+import { ConfirmDelete, Pages } from "@/routes/_authenticated/customers/-components/customer-controls"
 
 import { ADMIN_USERS_PAGE_SIZE, type AdminSession } from "../-data/users-data"
 import { SessionsDialog } from "./sessions-dialog"
 import { CreateUserDialog, EditUserDialog, PasswordDialog, RoleDialog, type UserRecord } from "./user-dialogs"
 
-type AdminActions = ReturnType<typeof import("../-actions/admin-actions").useAdminActions>
+type ActionTypes = ReturnType<typeof import("../-actions/admin-actions").useAdminActions>
+type AdminActions = { [K in keyof ActionTypes]: { pending: boolean; run: ActionTypes[K]["mutateAsync"] } }
 type UsersData = { users: UserRecord[]; total: number; limit?: number; offset?: number }
 
 function AdminUsersSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [draftValue, setDraftValue] = useState(value)
-
-  return (
-    <TextInput
-      label="Search"
-      placeholder="Search by name"
-      leftSection={<IconSearch size={16} />}
-      value={draftValue}
-      onChange={(event) => {
-        const nextValue = event.currentTarget.value
-        setDraftValue(nextValue)
-        onChange(nextValue)
-      }}
-      miw={260}
-      flex={1}
-    />
-  )
+  return <Entry label="Search" placeholder="Search by name" value={value} onChange={onChange} />
 }
 
 export function AdminUsersPage({
@@ -72,205 +57,202 @@ export function AdminUsersPage({
   }
 
   return (
-    <Container size="xl">
-      <PageHeader
+    <div className="opScreen">
+      <HeadingBar
         title="User administration"
         description="Manage access, credentials and active sessions for Privé users."
         actions={
-          <Button leftSection={<IconPlus size={14} />} onClick={() => setCreateOpen(true)}>
+          <Button onClick={() => setCreateOpen(true)} className="primary">
+            {<IconPlus size={14} />}
             New user
           </Button>
         }
       />
-      <Section padding={0}>
-        <ResourceToolbar count={total} countLabel={total === 1 ? "user" : "users"}>
-          <AdminUsersSearch key={searchValue} value={searchValue} onChange={onSearchChange} />
-        </ResourceToolbar>
-        <Table.ScrollContainer minWidth={780}>
-          <Table verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>User</Table.Th>
-                <Table.Th>Role</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th>Joined</Table.Th>
-                <Table.Th w={48} />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
+      <Panel>
+        <Toolbar count={total} countLabel={total === 1 ? "user" : "users"}>
+          <AdminUsersSearch value={searchValue} onChange={onSearchChange} />
+        </Toolbar>
+        <div className="opTable">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
               {users.map((user) => (
-                <Table.Tr key={user.id}>
-                  <Table.Td>
-                    <Text fw={500}>{user.name}</Text>
-                    <Text size="xs" c="dimmed">
-                      {user.email}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge variant="light" color={user.role?.includes("admin") ? "violet" : "gray"}>
-                      {user.role ?? "user"}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    {user.banned ? (
-                      <Badge color="red" variant="light">
-                        Banned
-                      </Badge>
-                    ) : (
-                      <Badge color="green" variant="light">
-                        Active
-                      </Badge>
-                    )}
-                  </Table.Td>
-                  <Table.Td c="dimmed">
+                <tr key={user.id}>
+                  <td data-label="User">
+                    <span className="opBold">{user.name}</span>
+                    <span className="opMuted">{user.email}</span>
+                  </td>
+                  <td data-label="Role">
+                    <span className="opBadge">{user.role ?? "user"}</span>
+                  </td>
+                  <td data-label="Status">
+                    {user.banned ? <span className="opBadge">Banned</span> : <span className="opBadge">Active</span>}
+                  </td>
+                  <td data-label="Joined">
                     <ClientDate date={user.createdAt as string} />
-                  </Table.Td>
-                  <Table.Td>
-                    <Menu withinPortal position="bottom-end">
-                      <Menu.Target>
-                        <ActionIcon variant="subtle" aria-label={`Actions for ${user.name}`}>
-                          <IconDots size={18} />
-                        </ActionIcon>
-                      </Menu.Target>
-                      <Menu.Dropdown>
-                        <Menu.Item
-                          onClick={() => {
+                  </td>
+                  <td>
+                    <Menu>
+                      <MenuTrigger aria-label={`Actions for ${user.name}`}>
+                        <IconDots size={18} />
+                      </MenuTrigger>
+
+                      <MenuContent align="end" sideOffset={4}>
+                        <MenuItem
+                          value="Edit details"
+                          onSelect={() => {
                             setSelected(user)
                             setDialog("edit")
                           }}
                         >
                           Edit details
-                        </Menu.Item>
-                        <Menu.Item onClick={() => onOpenSessions(user)}>View sessions</Menu.Item>
-                        <Menu.Item
-                          leftSection={<IconShield size={15} />}
-                          onClick={() => {
+                        </MenuItem>
+                        <MenuItem value="View sessions" onSelect={() => onOpenSessions(user)}>
+                          View sessions
+                        </MenuItem>
+                        <MenuItem
+                          value="Change role"
+                          onSelect={() => {
                             setSelected(user)
                             setDialog("role")
                           }}
                         >
+                          {<IconShield size={15} />}
                           Change role
-                        </Menu.Item>
-                        <Menu.Item
-                          onClick={() => {
+                        </MenuItem>
+                        <MenuItem
+                          value="Set password"
+                          onSelect={() => {
                             setSelected(user)
                             setDialog("password")
                           }}
                         >
                           Set password
-                        </Menu.Item>
+                        </MenuItem>
                         {user.banned ? (
-                          <Menu.Item
-                            leftSection={<IconUserCheck size={15} />}
-                            onClick={() => void actions.unbanUser.mutateAsync({ userId: user.id })}
+                          <MenuItem
+                            value="Unban user"
+                            onSelect={() => void actions.unbanUser.run({ userId: user.id }).catch(() => undefined)}
+                            data-agent-confirm="Unban user"
                           >
+                            {<IconUserCheck size={15} />}
                             Unban user
-                          </Menu.Item>
+                          </MenuItem>
                         ) : (
-                          <Menu.Item
-                            leftSection={<IconUserOff size={15} />}
-                            onClick={() =>
-                              void actions.banUser.mutateAsync({
-                                userId: user.id,
-                                banReason: "Suspended by administrator",
-                              })
+                          <MenuItem
+                            value="Ban user"
+                            onSelect={() =>
+                              void actions.banUser
+                                .run({
+                                  userId: user.id,
+                                  banReason: "Suspended by administrator",
+                                })
+                                .catch(() => undefined)
                             }
+                            data-agent-confirm="Ban user"
                           >
+                            {<IconUserOff size={15} />}
                             Ban user
-                          </Menu.Item>
+                          </MenuItem>
                         )}
-                        <Menu.Item onClick={() => void actions.revokeSessions.mutateAsync({ userId: user.id })}>
+                        <MenuItem
+                          value="Revoke all sessions"
+                          onSelect={() => void actions.revokeSessions.run({ userId: user.id }).catch(() => undefined)}
+                          data-agent-confirm="Revoke all sessions"
+                        >
                           Revoke all sessions
-                        </Menu.Item>
-                        <Menu.Item onClick={() => void actions.impersonateUser.mutateAsync({ userId: user.id })}>
+                        </MenuItem>
+                        <MenuItem
+                          value="Impersonate user"
+                          onSelect={() => void actions.impersonateUser.run({ userId: user.id }).catch(() => undefined)}
+                          data-agent-confirm="Impersonate user"
+                        >
                           Impersonate user
-                        </Menu.Item>
-                        <Menu.Divider />
-                        <Menu.Item color="red" onClick={() => setRemoveCandidate(user)}>
+                        </MenuItem>
+
+                        <MenuItem
+                          value="Remove user"
+                          onSelect={() => setRemoveCandidate(user)}
+                          data-agent-confirm="Remove user"
+                        >
                           Remove user
-                        </Menu.Item>
-                      </Menu.Dropdown>
+                        </MenuItem>
+                      </MenuContent>
                     </Menu>
-                  </Table.Td>
-                </Table.Tr>
+                  </td>
+                </tr>
               ))}
               {users.length === 0 && (
-                <Table.Tr>
-                  <Table.Td colSpan={5} ta="center" c="dimmed">
-                    {searchValue ? "No users match your search." : "No users found."}
-                  </Table.Td>
-                </Table.Tr>
+                <tr>
+                  <td colSpan={5}>{searchValue ? "No users match your search." : "No users found."}</td>
+                </tr>
               )}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-        <ResourcePagination
-          page={page}
-          pageSize={ADMIN_USERS_PAGE_SIZE}
-          totalCount={total}
-          onChange={onPageChange}
-          label={`${total} users`}
-          p="md"
-        />
-      </Section>
+            </tbody>
+          </table>
+        </div>
+        <Pages page={page} size={ADMIN_USERS_PAGE_SIZE} count={total} change={onPageChange} />
+      </Panel>
       <CreateUserDialog
+        key={String(createOpen)}
         opened={createOpen}
-        pending={actions.createUser.isPending}
+        pending={actions.createUser.pending}
         onClose={() => setCreateOpen(false)}
-        onSubmit={(values) => actions.createUser.mutateAsync(values)}
+        onSubmit={(values) => actions.createUser.run(values)}
       />
       <EditUserDialog
         key={`edit-${selected?.id ?? "none"}`}
         user={selected}
         opened={dialog === "edit"}
-        pending={actions.updateUser.isPending}
+        pending={actions.updateUser.pending}
         onClose={closeDialog}
-        onSubmit={(values) => actions.updateUser.mutateAsync(values)}
+        onSubmit={(values) => actions.updateUser.run(values)}
       />
       <RoleDialog
         key={`role-${selected?.id ?? "none"}`}
         user={selected}
         opened={dialog === "role"}
-        pending={actions.setRole.isPending}
+        pending={actions.setRole.pending}
         onClose={closeDialog}
-        onSubmit={(values) => actions.setRole.mutateAsync(values)}
+        onSubmit={(values) => actions.setRole.run(values)}
       />
       <PasswordDialog
         key={`password-${selected?.id ?? "none"}`}
         user={selected}
         opened={dialog === "password"}
-        pending={actions.setPassword.isPending}
+        pending={actions.setPassword.pending}
         onClose={closeDialog}
-        onSubmit={(values) => actions.setPassword.mutateAsync(values)}
+        onSubmit={(values) => actions.setPassword.run(values)}
       />
-      <Modal opened={Boolean(removeCandidate)} onClose={() => setRemoveCandidate(null)} title="Remove user" centered>
-        <Text size="sm">Remove {removeCandidate?.name}? This cannot be undone.</Text>
-        <Group justify="flex-end" mt="lg">
-          <Button variant="default" onClick={() => setRemoveCandidate(null)}>
-            Cancel
-          </Button>
-          <Button
-            color="red"
-            loading={actions.removeUser.isPending}
-            onClick={() => {
-              if (!removeCandidate) return
-              const userId = removeCandidate.id
-              setRemoveCandidate(null)
-              void actions.removeUser.mutateAsync({ userId })
-            }}
-          >
-            Remove user
-          </Button>
-        </Group>
-      </Modal>
+      {removeCandidate && (
+        <ConfirmDelete
+          title="Remove user"
+          description={"Permanently remove " + removeCandidate.name + "? This cannot be undone."}
+          pending={actions.removeUser.pending}
+          close={() => setRemoveCandidate(null)}
+          remove={() => {
+            void actions.removeUser
+              .run({ userId: removeCandidate.id })
+              .then(() => setRemoveCandidate(null))
+              .catch(() => undefined)
+          }}
+        />
+      )}
       <SessionsDialog
         user={sessionsUser}
         sessions={sessions}
         loading={sessionsPending}
-        pending={actions.revokeSession.isPending}
+        pending={actions.revokeSession.pending}
         onClose={onCloseSessions}
-        onRevoke={(sessionToken) => actions.revokeSession.mutateAsync({ sessionToken })}
+        onRevoke={(sessionToken) => actions.revokeSession.run({ sessionToken })}
       />
-    </Container>
+    </div>
   )
 }

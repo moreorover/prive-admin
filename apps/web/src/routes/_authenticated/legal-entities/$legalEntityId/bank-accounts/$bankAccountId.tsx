@@ -1,38 +1,51 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
+import { useState } from "react"
 
 import { trpc } from "@/utils/trpc"
 
+import { entityDirectory } from "../../-data/directory"
 import { useBankAccountActions } from "./-actions/bank-account-actions"
 import { BankAccountPage } from "./-components/bank-account-id-page"
 
 export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntityId/bank-accounts/$bankAccountId")({
   component: RouteComponent,
   loader: async ({ context, params }) => {
-    const queries: Promise<unknown>[] = [
-      context.queryClient.ensureQueryData(trpc.legalEntities.list.queryOptions({ pageSize: 100 })),
-    ]
-
-    if (params.bankAccountId !== "new") {
-      queries.push(
-        context.queryClient.ensureQueryData(trpc.bankAccounts.get.queryOptions({ id: params.bankAccountId })),
-      )
-    }
-
-    await Promise.all(queries)
+    const [account] = await Promise.all([
+      params.bankAccountId === "new"
+        ? undefined
+        : context.queryClient.ensureQueryData(trpc.bankAccounts.get.queryOptions({ id: params.bankAccountId })),
+      context.queryClient.ensureQueryData(entityDirectory(context.queryClient)),
+    ])
+    if (account && account.legalEntityId !== params.legalEntityId)
+      throw redirect({
+        to: "/legal-entities/$legalEntityId/bank-accounts/$bankAccountId",
+        params: { ...params, legalEntityId: account.legalEntityId },
+        replace: true,
+      })
   },
 })
 
 function RouteComponent() {
   const { bankAccountId, legalEntityId } = Route.useParams()
-  const legalEntitiesData = useQuery(trpc.legalEntities.list.queryOptions({ pageSize: 100 })).data
+  const legalEntitiesData = useQuery(entityDirectory(Route.useRouteContext().queryClient)).data
   const bankAccount = useQuery({
     ...trpc.bankAccounts.get.queryOptions({ id: bankAccountId }),
     enabled: bankAccountId !== "new",
   }).data
+  const [editing, setEditing] = useState<string | null>(null)
   const navigate = Route.useNavigate()
   const { create, update } = useBankAccountActions({
     bankAccountId: bankAccountId === "new" ? undefined : bankAccountId,
+    onUpdated: (values) => {
+      setEditing(null)
+      if (values.legalEntityId !== legalEntityId)
+        void navigate({
+          to: "/legal-entities/$legalEntityId/bank-accounts/$bankAccountId",
+          params: { legalEntityId: values.legalEntityId, bankAccountId },
+          replace: true,
+        })
+    },
     onCreated: (values) => {
       navigate({
         to: "/legal-entities/$legalEntityId/bank-accounts",
@@ -43,9 +56,16 @@ function RouteComponent() {
 
   return (
     <BankAccountPage
+      key={legalEntityId + ":" + bankAccountId}
+      editing={editing === bankAccountId}
+      onEdit={(open) => {
+        update.reset()
+        setEditing(open ? bankAccountId : null)
+      }}
+      error={bankAccountId === "new" ? create.error?.message : update.error?.message}
       bankAccountId={bankAccountId}
       legalEntityId={legalEntityId}
-      legalEntities={legalEntitiesData?.items ?? []}
+      legalEntities={legalEntitiesData ?? []}
       bankAccount={bankAccount}
       createPending={create.isPending}
       updatePending={update.isPending}

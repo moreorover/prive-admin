@@ -1,132 +1,112 @@
-import { Badge, Button, Card, Container, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core"
+import { IconFileDescription } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { useState } from "react"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { COUNTRY_FLAGS, COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
-import { LEGAL_ENTITY_SECTIONS, getLegalEntitySectionPath } from "@/lib/legal-entity-navigation"
+import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
+import { LEGAL_ENTITY_SECTIONS } from "@/lib/legal-entity-navigation"
 
-type LegalEntityListQuery = {
-  data:
-    | {
-        items: {
-          id: string
-          name: string
-          country: string
-          type: string
-          defaultCurrency: string
-        }[]
-      }
-    | undefined
-  isPending: boolean
-  isError: boolean
+import { DirectoryLayout } from "../../-components/directory-layout"
+import { SearchBox } from "../../customers/-components/customer-controls"
+import "./entities.css"
+
+type Entity = {
+  id: string
+  name: string
+  country: string
+  type: string
+  defaultCurrency: string
+  registrationNumber: string | null
+  vatNumber: string | null
 }
-
 export function LegalEntitiesIndex({
-  legalEntitiesQuery,
+  isAdmin,
+  entities,
+  loading,
+  error,
   unassignedCount,
 }: {
-  legalEntitiesQuery: LegalEntityListQuery
+  isAdmin: boolean
+  entities: Entity[]
+  loading: boolean
+  error?: string
   unassignedCount: number
 }) {
-  const legalEntities = legalEntitiesQuery.data?.items ?? []
-
+  const [search, setSearch] = useState("")
+  const rows = entities.filter((e) =>
+    [
+      e.name,
+      e.country,
+      COUNTRY_LABELS[e.country as Country],
+      e.type,
+      e.defaultCurrency,
+      e.registrationNumber,
+      e.vatNumber,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  )
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Legal entities" order={10} />
-      <PageHeader title="Legal entities" description="Companies and sole-trader registrations." />
-      {unassignedCount > 0 ? (
-        <Group gap="xs" mb="md">
-          <Text size="sm" c="dimmed">
-            Unassigned documents
-          </Text>
-          <Badge size="sm" variant="filled" color="orange">
-            {unassignedCount}
-          </Badge>
-        </Group>
-      ) : null}
-      {legalEntitiesQuery.isPending ? (
-        <Card withBorder padding="lg">
-          <Text size="sm" c="dimmed">
-            Loading legal entities...
-          </Text>
-        </Card>
-      ) : legalEntitiesQuery.isError ? (
-        <Card withBorder padding="lg">
-          <Stack gap={4}>
-            <Title order={4} fw={600}>
-              Unable to load legal entities
-            </Title>
-            <Text size="sm" c="dimmed">
-              Refresh the page to try again.
-            </Text>
-          </Stack>
-        </Card>
-      ) : legalEntities.length === 0 ? (
-        <Card withBorder padding="lg">
-          <Stack gap={4}>
-            <Title order={4} fw={600}>
-              No legal entities
-            </Title>
-            <Text size="sm" c="dimmed">
-              Legal entities will appear here once they have been added.
-            </Text>
-          </Stack>
-        </Card>
-      ) : (
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-          {legalEntities.map((legalEntity) => {
-            const country = legalEntity.country as Country
-
-            return (
-              <Card key={legalEntity.id} withBorder padding="md">
-                <Stack gap="sm">
-                  <Stack gap={4}>
-                    <Title
-                      order={4}
-                      fw={600}
-                      renderRoot={(props) => (
-                        <Link
-                          to="/legal-entities/$legalEntityId/overview"
-                          params={{ legalEntityId: legalEntity.id }}
-                          {...props}
-                        />
-                      )}
+    <DirectoryLayout title="Legal entities" isAdmin={isAdmin}>
+      <div className="entities">
+        <div className="title">
+          <h1>Legal entities</h1>
+          {unassignedCount > 0 && (
+            <Link className="entityDocs" to="/documents" search={{ status: "unassigned", page: 1 }}>
+              <IconFileDescription size={16} />
+              Unassigned documents <b>{unassignedCount}</b>
+            </Link>
+          )}
+        </div>
+        <div className="customerTools">
+          <SearchBox resource="legal entities" value={search} change={setSearch} />
+          <span role="status">
+            {rows.length} {rows.length === 1 ? "entity" : "entities"}
+          </span>
+        </div>
+        <div className="records">
+          <div className="entityRow entityHead">
+            <span>Legal entity</span>
+            <span>Country</span>
+            <span>Currency</span>
+            <span>Sections</span>
+          </div>
+          {loading ? (
+            <p role="status">Loading legal entities…</p>
+          ) : error ? (
+            <p role="alert">Unable to load legal entities. {error}</p>
+          ) : !rows.length ? (
+            <p>{entities.length ? "No matching legal entities" : "No legal entities"}</p>
+          ) : (
+            rows.map((e) => (
+              <div key={e.id} className="entityRow">
+                <div>
+                  <Link to="/legal-entities/$legalEntityId/overview" params={{ legalEntityId: e.id }}>
+                    <strong>{e.name}</strong>
+                  </Link>
+                  <small>
+                    {e.type}
+                    {e.registrationNumber && " · " + e.registrationNumber}
+                  </small>
+                </div>
+                <span>{COUNTRY_LABELS[e.country as Country] ?? e.country}</span>
+                <span>{e.defaultCurrency}</span>
+                <nav aria-label={e.name}>
+                  {LEGAL_ENTITY_SECTIONS.map((section) => (
+                    <Link
+                      key={section.value}
+                      to={`/legal-entities/$legalEntityId/${section.value}`}
+                      params={{ legalEntityId: e.id }}
                     >
-                      {legalEntity.name}
-                    </Title>
-                    <Text size="sm" c="dimmed">
-                      {legalEntity.type} · {COUNTRY_FLAGS[country]} {COUNTRY_LABELS[country]} ·{" "}
-                      {legalEntity.defaultCurrency}
-                    </Text>
-                  </Stack>
-
-                  <Group gap="xs">
-                    {LEGAL_ENTITY_SECTIONS.map((section) => {
-                      return (
-                        <Button
-                          key={section.value}
-                          size="xs"
-                          variant={section.value === "overview" ? "filled" : "default"}
-                          renderRoot={(props) => (
-                            <Link
-                              to={getLegalEntitySectionPath(legalEntity.id, section.value)}
-                              params={{ legalEntityId: legalEntity.id }}
-                              {...props}
-                            />
-                          )}
-                        >
-                          {section.label}
-                        </Button>
-                      )
-                    })}
-                  </Group>
-                </Stack>
-              </Card>
-            )
-          })}
-        </SimpleGrid>
-      )}
-    </Container>
+                      {section.label}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </DirectoryLayout>
   )
 }

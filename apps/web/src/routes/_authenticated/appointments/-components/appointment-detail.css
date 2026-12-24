@@ -1,0 +1,206 @@
+.desk {
+  & .details {
+    overflow-wrap: anywhere;
+    color: var(--muted);
+  }
+  & .details :is(h1, h2) {
+    color: var(--ink);
+  }
+  & .details a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  & .details a:hover {
+    text-decoration: underline;
+  }
+  & .details .title {
+    margin: 14px 0 24px;
+    gap: 14px;
+  }
+  & .facts,
+  & .facts span,
+  & .rowActions,
+  & .hairValues,
+  & .personList label,
+  & .detailLine,
+  & .details [data-slot="pagination-list"] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  & .facts {
+    gap: 6px 18px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  & .detailGrid {
+    display: grid;
+    grid-template-columns: minmax(235px, 30%) minmax(0, 1fr);
+    gap: 18px;
+  }
+  & .detailGrid > div,
+  & .entry,
+  & .personList {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    min-width: 0;
+  }
+  & .entry {
+    flex: 1;
+    gap: 3px;
+    justify-items: start;
+  }
+  & .details article {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    min-width: 0;
+  }
+  & .detailLine {
+    padding: 10px 14px;
+    gap: 10px;
+    justify-content: space-between;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  & .detailLine + .detailLine {
+    border-top: 1px solid var(--line);
+  }
+  & .detailLine:has(h2) {
+    background: var(--subtle);
+    min-height: 50px;
+  }
+  & .detailLine:first-child {
+    border-radius: 9px 9px 0 0;
+  }
+  & .detailLine:last-child {
+    border-radius: 0 0 9px 9px;
+  }
+  & .detailLine button {
+    padding: 5px 8px;
+    min-height: 31px;
+    font-size: 13px;
+  }
+  & .detailLine button:has(> svg:only-child):is([title], .rowActions button) {
+    border-color: transparent;
+    padding: 5px;
+    color: var(--muted);
+  }
+  & .detailLine button[aria-label^="Delete"]:hover,
+  & .outflow,
+  & [role="alert"] {
+    color: var(--negative);
+  }
+  & .inflow {
+    color: var(--accent);
+  }
+  & .subtotal,
+  & .net {
+    justify-content: end;
+  }
+  & :is(.subtotal, .net) b:first-child {
+    margin-left: auto;
+  }
+  & .net {
+    background: var(--hover);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+    padding-block: 14px;
+  }
+  & .details small {
+    font-size: 12px;
+  }
+  & .note {
+    white-space: pre-wrap;
+  }
+  & .hairValues {
+    flex-wrap: wrap;
+    gap: 12px;
+    text-align: right;
+  }
+  & .hairValues strong {
+    display: block;
+  }
+  & .details [data-slot="pagination-list"] {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  & .personList {
+    max-height: 34dvh;
+    overflow: auto;
+    gap: 5px;
+  }
+  & .personList label {
+    cursor: pointer;
+    gap: 10px;
+  }
+  & .personList [role="checkbox"] {
+    width: 22px;
+    min-height: 22px;
+    padding: 0;
+    flex: none;
+  }
+  & .personList :is([aria-checked="true"], [aria-pressed="true"]) {
+    background: #dff4ef;
+    border-color: var(--accent);
+  }
+  & textarea {
+    resize: vertical;
+    font: inherit;
+    border: 1px solid #82909b;
+    border-radius: 6px;
+    padding: 8px;
+  }
+  & .danger {
+    background: #a03928;
+    color: white;
+    border-color: var(--negative);
+  }
+  & [data-slot="alert-dialog-content"] footer {
+    justify-content: end;
+  }
+}
+@container schedule (max-width:920px) {
+  .desk .hairValues {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+  }
+}
+@container schedule (max-width:760px) {
+  .desk .detailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk .detailGrid > div:first-child {
+    display: contents;
+  }
+
+  .desk .detailGrid > div:first-child > article:last-child {
+    order: 3;
+  }
+}
+@container schedule (max-width:460px) {
+  .desk .detailLine {
+    padding: 9px;
+    gap: 6px;
+  }
+  .desk .detailLine .entry {
+    min-width: 38%;
+  }
+  .desk .detailLine h2 {
+    font-size: 15px;
+  }
+  .desk .facts {
+    font-size: 13px;
+  }
+  .desk .detailLine button {
+    font-size: 12px;
+  }
+}

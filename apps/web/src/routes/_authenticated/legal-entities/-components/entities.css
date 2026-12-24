@@ -1,0 +1,345 @@
+.desk .directory .entities {
+  & .title > div,
+  & .profileActions,
+  & .accountInputs > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  & .profileActions [data-slot="select-trigger"] {
+    max-width: min(270px, 100%);
+    flex: 1;
+  }
+  & .entityDocs,
+  & .entityRow nav,
+  & .entityTabs,
+  & .entityBar,
+  & .entityAction,
+  & .salonRow,
+  & .accountCaption,
+  & [data-slot="number-input-group"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  & .entityDocs,
+  & .entityBar,
+  & .entityAction,
+  & .records,
+  & .entityTabs {
+    font-size: 13px;
+  }
+  & .entityDocs,
+  & .entityAction {
+    gap: 6px;
+    font-weight: 550;
+  }
+  & .entityDocs b {
+    background: #fff0d6;
+    color: #805000;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  & .entityAction {
+    padding: 8px 11px;
+    background: var(--solid);
+    border-radius: 6px;
+    color: white;
+  }
+  & .entityAction:hover {
+    background: #005447;
+    text-decoration: none;
+  }
+  & .records > p {
+    padding: 24px;
+    text-align: center;
+    margin: 0;
+  }
+  & p[role="alert"] {
+    color: var(--negative);
+  }
+  & .entityRow,
+  & .accountRow {
+    display: grid;
+    align-items: center;
+    gap: 12px;
+  }
+  & .entityRow {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(76px, 0.6fr) 240px;
+  }
+  & .entityRow nav {
+    justify-content: space-between;
+    font-weight: 500;
+    flex-wrap: wrap;
+  }
+  & .accountRow {
+    grid-template-columns: 1fr 1fr 85px;
+  }
+  & .entityRow,
+  & .accountRow,
+  & .salonRow,
+  & .accountCaption {
+    padding: 12px 15px;
+  }
+  & .salonRow,
+  & .accountCaption {
+    justify-content: space-between;
+  }
+  & .accountCaption {
+    flex-wrap: wrap;
+  }
+  & .accountCaption > div:last-child {
+    text-align: right;
+    margin-left: auto;
+  }
+  & .accountCaption strong {
+    font-size: 15px;
+  }
+  & :is(.entityRow, .salonRow, .accountRow) + div {
+    border-top: 1px solid var(--line);
+  }
+  & :is(.entityRow, .salonRow, .accountRow):not(.entityHead):hover {
+    background: var(--hover);
+  }
+  & .entityHead {
+    background: var(--subtle);
+    color: var(--muted);
+    font-weight: 550;
+    font-size: 12px;
+    border-radius: 9px 9px 0 0;
+    padding-block: 9px;
+  }
+  & small {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  & strong {
+    font-weight: 600;
+  }
+  & .entityTabs {
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  & .entityTabs a {
+    padding: 8px 1px;
+    color: var(--muted);
+    font-weight: 550;
+    border-bottom: 2px solid transparent;
+  }
+  & .entityTabs a[aria-current="page"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  & .entityFacts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+    gap: 10px 20px;
+    background: var(--subtle);
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin: 0 0 18px;
+  }
+  & dt {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  & dd {
+    font-size: 13px;
+    font-weight: 550;
+    margin: 3px 0 0;
+  }
+  & .entityBar {
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  & [data-slot="number-input-group"] {
+    gap: 0;
+  }
+  & [data-slot="number-input-group"] input {
+    width: 64px;
+    text-align: center;
+    border-radius: 0;
+  }
+  & [data-slot="number-input-group"] button:first-child {
+    border-radius: 6px 0 0 6px;
+    border-right: none;
+  }
+  & [data-slot="number-input-group"] button:last-child {
+    border-radius: 0 6px 6px 0;
+    border-left: none;
+  }
+  & .accountReports {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(462px, 100%), 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  & article {
+    container-type: inline-size;
+  }
+  & table {
+    width: 100%;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+  & th,
+  & td {
+    text-align: right;
+    padding: 6px 12px;
+    border-top: 1px solid var(--line);
+    font-weight: 400;
+  }
+  & th:first-child {
+    text-align: left;
+  }
+  & thead,
+  & tfoot {
+    background: var(--subtle);
+  }
+  & thead th {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 550;
+  }
+  & tfoot :is(th, td) {
+    font-weight: 600;
+    padding-block: 9px;
+  }
+  & tbody tr:hover {
+    background: var(--hover);
+  }
+  & .inflow {
+    color: var(--accent);
+  }
+  & .outflow {
+    color: var(--negative);
+  }
+  & .accountInputs,
+  & .entityChoice {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .accountCreate {
+    padding: 16px;
+  }
+  & .accountCreate .accountInputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & .entityChoice {
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  & .entityChoice button {
+    min-width: 0;
+    width: 100%;
+  }
+}
+@container schedule (max-width:800px) {
+  .desk .directory .entities {
+    & .entityRow,
+    & .accountRow {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+    }
+    & .entityRow > div {
+      grid-column: span 2;
+    }
+    & .entityRow nav {
+      grid-column: span 2;
+      margin-top: 4px;
+      justify-content: start;
+      gap: 14px;
+    }
+    & .entityHead {
+      display: none;
+    }
+    & .accountRow > a {
+      grid-area: 2/1/3/3;
+    }
+    & .entityHead + div {
+      border-top: none;
+    }
+  }
+}
+@container schedule (max-width:600px) {
+  .desk .directory .entities {
+    & .customerTools {
+      justify-content: space-between;
+    }
+    & .customerSearch {
+      flex-basis: 160px;
+    }
+    & .accountCreate .accountInputs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .entityTabs {
+      gap: 12px;
+    }
+    & .entityBar h2 {
+      flex-basis: 100%;
+    }
+    & .profileActions {
+      width: 100%;
+    }
+    & .profileActions [data-slot="select-trigger"] {
+      min-width: 0;
+      max-width: none;
+    }
+    & .entityFacts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .entityRow,
+    & .salonRow,
+    & .accountRow {
+      padding: 11px;
+    }
+  }
+}
+@container (max-width:460px) {
+  .desk .directory .entities article {
+    & th,
+    & td {
+      padding: 7px 4px;
+      font-size: 12px;
+    }
+    & .accountCaption {
+      padding: 10px;
+      gap: 6px;
+    }
+  }
+}
+@container (max-width:360px) {
+  .desk .directory .entities article {
+    & table,
+    & thead,
+    & tbody,
+    & tfoot {
+      display: block;
+    }
+    & tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      padding: 6px;
+    }
+    & th,
+    & td {
+      border: 0;
+      padding: 2px;
+      text-align: left;
+    }
+    & th:first-child {
+      grid-column: span 3;
+      font-weight: 600;
+    }
+    & thead th:first-child {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+}

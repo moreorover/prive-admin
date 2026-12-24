@@ -1,3 +1,4 @@
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
@@ -50,10 +51,52 @@ function RouteComponent() {
   })
   const addPasskey = useAddPasskeyAction({ username: current?.user.email })
   const revokePasskey = useRevokePasskeyAction()
+  const { queryClient } = Route.useRouteContext()
+  const [verifyPending, setVerifyPending] = useState(false)
+  const [passwordPending, setPasswordPending] = useState(false)
+  const [pwOpen, setPwOpen] = useState(false)
   const twoFactor = useEnableTwoFactorAction()
 
   return (
     <ProfilePage
+      pwOpen={pwOpen}
+      setPwOpen={setPwOpen}
+      verifyPending={verifyPending}
+      passwordPending={passwordPending}
+      onVerifyEmail={async () => {
+        if (!current || verifyPending) return
+        setVerifyPending(true)
+        await authClient
+          .sendVerificationEmail({ email: current.user.email })
+          .then((result) => {
+            if (result.error) throw new Error(result.error.message || "Unable to send verification")
+            notifications.show({ color: "green", message: "Verification email sent" })
+          })
+          .catch((e) => {
+            notifications.show({ color: "red", message: (e as Error).message })
+          })
+          .finally(() => setVerifyPending(false))
+      }}
+      onPassword={async (values) => {
+        if (passwordPending) return
+        setPasswordPending(true)
+        await authClient
+          .changePassword({
+            newPassword: values.password,
+            currentPassword: values.currentPassword,
+            revokeOtherSessions: values.signOut,
+          })
+          .then((result) => {
+            if (result.error) throw new Error(result.error.message || "Unable to change password")
+            notifications.show({ color: "green", message: "Password changed" })
+            setPwOpen(false)
+            return queryClient.invalidateQueries({ queryKey: sessionsQueryKey })
+          })
+          .catch((e) => {
+            notifications.show({ color: "red", message: (e as Error).message })
+          })
+          .finally(() => setPasswordPending(false))
+      }}
       current={current}
       isPending={isPending}
       sessions={sessionsResult?.data ?? []}

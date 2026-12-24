@@ -1,6 +1,7 @@
-import { Button, Loader, Modal, Paper, SimpleGrid, Stack, Text } from "@mantine/core"
+import { Button } from "@ui-sdk/react/button"
 
 import { ClientDate } from "@/components/client-date"
+import { Sheet } from "@/routes/-components/console-layout"
 
 import type { AdminSession } from "../-data/users-data"
 import type { UserRecord } from "./user-dialogs"
@@ -21,66 +22,47 @@ export function SessionsDialog({
   onRevoke: (sessionToken: string) => Promise<unknown>
 }) {
   return (
-    <Modal
-      opened={Boolean(user)}
-      onClose={onClose}
-      title={user ? `Sessions for ${user.name}` : "User sessions"}
-      size="xl"
-      centered
-      styles={{
-        content: { maxWidth: "calc(100vw - 2rem)" },
-        body: { overflowX: "hidden" },
-      }}
-    >
+    <Sheet title={user ? `Sessions for ${user.name}` : "User sessions"} opened={Boolean(user)} onClose={onClose}>
       {loading ? (
-        <Loader size="sm" />
+        <span role="status">Loading…</span>
       ) : sessions.length === 0 ? (
-        <Text c="dimmed">No active sessions.</Text>
+        <span className="opMuted">No active sessions.</span>
       ) : (
-        <Stack gap="sm">
+        <div className="opStack">
           {sessions.map((session) => (
-            <Paper key={session.id} withBorder p="sm" radius="md" style={{ minWidth: 0 }}>
-              <Stack gap="sm">
-                <Text size="sm" fw={500} style={{ overflowWrap: "anywhere" }}>
-                  {session.userAgent || "Unknown device"}
-                </Text>
-                <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xs">
+            <div key={session.id} className="opCard">
+              <div className="opStack">
+                <span className="opBold">{session.userAgent || "Unknown device"}</span>
+                <div className="opGrid">
                   <div>
-                    <Text size="xs" c="dimmed">
-                      Started
-                    </Text>
+                    <span className="opMuted">Started</span>
                     <ClientDate date={session.createdAt} />
                   </div>
                   <div>
-                    <Text size="xs" c="dimmed">
-                      Expires
-                    </Text>
+                    <span className="opMuted">Expires</span>
                     <ClientDate date={session.expiresAt} />
                   </div>
                   <div>
-                    <Text size="xs" c="dimmed">
-                      IP address
-                    </Text>
-                    <Text size="sm">{session.ipAddress || "—"}</Text>
+                    <span className="opMuted">IP address</span>
+                    <span>{session.ipAddress || "—"}</span>
                   </div>
-                </SimpleGrid>
+                </div>
                 <Button
-                  size="xs"
-                  variant="light"
-                  color="red"
-                  loading={pending}
                   onClick={async () => {
                     await onRevoke(session.token)
                   }}
-                  w="fit-content"
+                  disabled={pending}
+                  aria-busy={pending}
+                  className="danger"
+                  data-agent-confirm="Confirm action"
                 >
                   Revoke session
                 </Button>
-              </Stack>
-            </Paper>
+              </div>
+            </div>
           ))}
-        </Stack>
+        </div>
       )}
-    </Modal>
+    </Sheet>
   )
 }

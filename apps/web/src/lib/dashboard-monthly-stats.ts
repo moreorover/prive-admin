@@ -42,11 +42,6 @@ export function monthKeyFromDate(date: Date): string {
   return `${year}-${month}`
 }
 
-export function dateFromMonthKey(monthKey: string): Date {
-  const [year, month] = monthKey.split("-").map(Number)
-  return new Date(year, month - 1, 1)
-}
-
 export function parseMonthKey(monthKey: string): DashboardMonth {
   const [year, month] = monthKey.split("-").map(Number)
   return { year, month }

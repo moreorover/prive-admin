@@ -1,19 +1,16 @@
 import type { ComponentProps } from "react"
 
-import { Box, Button, Container, LoadingOverlay, NativeSelect, Select, Table, TextInput } from "@mantine/core"
-import { DateInput } from "@mantine/dates"
-import { IconPlus, IconSearch } from "@tabler/icons-react"
+import { IconPlus } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
 import { CashTransactionsTable, type CashTransactionRow } from "@/components/cash-transactions/cash-transactions-table"
 import { CreateCashTransactionDialog } from "@/components/cash-transactions/create-cash-transaction-dialog"
 import { DeleteCashTransactionDialog } from "@/components/cash-transactions/delete-cash-transaction-dialog"
 import { EditCashTransactionDialog } from "@/components/cash-transactions/edit-cash-transaction-dialog"
-import { PageHeader } from "@/components/page-header"
-import { ResourceToolbar } from "@/components/resource-toolbar"
-import { Section } from "@/components/section"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
+import { Entry, Pick } from "@/routes/-components/console-fields"
+import { HeadingBar, Panel, Toolbar } from "@/routes/-components/console-layout"
 
 import {
   CASH_TRANSACTIONS_PAGE_SIZE,
@@ -26,6 +23,12 @@ type CustomersData = { items: { id: string; name: string }[] }
 type CashTransactionsData = { items: CashTransactionRow[]; totalCount: number }
 
 export function CashPage({
+  createOpen,
+  setCreateOpen,
+  editing,
+  setEditing,
+  deleting,
+  setDeleting,
   page,
   filters,
   customersData,
@@ -48,6 +51,12 @@ export function CashPage({
   onUpdate,
   onDelete,
 }: {
+  createOpen: boolean
+  setCreateOpen: (v: boolean) => void
+  editing: CashTransactionRow | null
+  setEditing: (v: CashTransactionRow | null) => void
+  deleting: CashTransactionRow | null
+  setDeleting: (v: CashTransactionRow | null) => void
   page: number
   filters: CashTransactionFilters
   customersData: CustomersData | undefined
@@ -70,11 +79,16 @@ export function CashPage({
   onUpdate: ComponentProps<typeof EditCashTransactionDialog>["onUpdate"]
   onDelete: (id: string) => void
 }) {
-  const [createOpen, setCreateOpen] = useState(false)
-  const [editing, setEditing] = useState<CashTransactionRow | null>(null)
-  const [deleting, setDeleting] = useState<CashTransactionRow | null>(null)
   const [selectedCustomerOption, setSelectedCustomerOption] = useState<SelectOption | null>(null)
 
+  const [expanded, setExpanded] = useState(false)
+  const count = [
+    filters.customerId,
+    filters.currency,
+    filters.direction !== "all",
+    filters.dateFrom,
+    filters.dateTo,
+  ].filter(Boolean).length
   const customers = customersData?.items ?? []
   const createCustomers = createCustomersData?.items ?? []
   const editCustomers = editCustomersData?.items ?? []
@@ -85,97 +99,105 @@ export function CashPage({
   const totalCount = result?.totalCount ?? 0
 
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Cash" order={10} />
-      <PageHeader
+    <div className="opScreen cashDesk" data-expanded={expanded}>
+      <HeadingBar
         title="Cash"
         description="Record manual cash received from or paid to customers."
         actions={
-          <Button leftSection={<IconPlus size={14} />} onClick={() => setCreateOpen(true)}>
+          <Button onClick={() => setCreateOpen(true)} className="primary">
+            {<IconPlus size={14} />}
             New transaction
           </Button>
         }
       />
 
-      <Section padding={0}>
-        <ResourceToolbar count={totalCount} countLabel={totalCount === 1 ? "transaction" : "transactions"}>
-          <TextInput
+      <Panel>
+        <Toolbar count={totalCount} countLabel={totalCount === 1 ? "transaction" : "transactions"}>
+          <Entry
             label="Search"
             placeholder="Description, notes, or customer"
-            leftSection={<IconSearch size={16} />}
             value={filters.search}
             onChange={(event) => {
-              onFiltersChange({ search: event.currentTarget.value })
+              onFiltersChange({ search: event })
             }}
-            flex="1 1 18rem"
           />
-          <Select
+          <Button className="cashFilters" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            Filters{count ? " (" + count + ")" : ""}
+          </Button>
+          <Pick
             label="Customer"
             placeholder="All customers"
-            searchable
-            clearable
-            searchValue={customerSearch}
-            onSearchChange={onCustomerSearchChange}
-            data={customerOptions}
             value={filters.customerId}
+            clearable={true}
+            data={customerOptions}
+            searchable={true}
             onChange={(value) => {
               onFiltersChange({ customerId: value ?? "" })
               const option = customerOptions.find((candidate) => candidate.value === value)
               setSelectedCustomerOption(option ?? null)
             }}
-            w={{ base: "100%", xs: 180 }}
+            searchValue={customerSearch}
+            onSearchChange={onCustomerSearchChange}
           />
-          <NativeSelect
+          <Pick
             label="Currency"
+            value={filters.currency}
             data={[
               { value: "", label: "All" },
               { value: "EUR", label: "EUR" },
               { value: "GBP", label: "GBP" },
             ]}
-            value={filters.currency}
             onChange={(event) => {
-              onFiltersChange({ currency: event.currentTarget.value as CashTransactionCurrencyFilter })
+              onFiltersChange({ currency: event as CashTransactionCurrencyFilter })
             }}
-            w={{ base: "100%", xs: 180 }}
           />
-          <NativeSelect
+          <Pick
             label="Direction"
+            value={filters.direction}
             data={[
               { value: "all", label: "All" },
               { value: "received", label: "Received" },
               { value: "paid", label: "Paid" },
             ]}
-            value={filters.direction}
             onChange={(event) => {
-              onFiltersChange({ direction: event.currentTarget.value as CashTransactionDirection })
+              onFiltersChange({ direction: event as CashTransactionDirection })
             }}
-            w={{ base: "100%", xs: 180 }}
           />
-          <DateInput
+          <Entry
             label="From"
-            valueFormat="DD MMM YYYY"
-            clearable
             value={filters.dateFrom}
             onChange={(value) => {
               onFiltersChange({ dateFrom: value ?? "" })
             }}
-            w={{ base: "100%", xs: 180 }}
+            type="date"
           />
-          <DateInput
+          <Entry
             label="To"
-            valueFormat="DD MMM YYYY"
-            clearable
             value={filters.dateTo}
             onChange={(value) => {
               onFiltersChange({ dateTo: value ?? "" })
             }}
-            w={{ base: "100%", xs: 180 }}
+            type="date"
           />
-        </ResourceToolbar>
+          <Button
+            disabled={!count && !filters.search}
+            onClick={() => {
+              onCustomerSearchChange("")
+              setSelectedCustomerOption(null)
+              onFiltersChange({ customerId: "", search: "", direction: "all", currency: "", dateFrom: "", dateTo: "" })
+            }}
+          >
+            Clear filters
+          </Button>
+        </Toolbar>
 
-        <Box pos="relative">
-          <LoadingOverlay visible={isFetching} />
-          <Table.ScrollContainer minWidth={760}>
+        <div>
+          {isFetching && (
+            <span role="status" className="opMuted">
+              Updating…
+            </span>
+          )}
+          <div className="opTable">
             <CashTransactionsTable items={result?.items ?? []}>
               <CashTransactionsTable.Date />
               <CashTransactionsTable.Customer />
@@ -191,9 +213,9 @@ export function CashPage({
                 onChange={onPageChange}
               />
             </CashTransactionsTable>
-          </Table.ScrollContainer>
-        </Box>
-      </Section>
+          </div>
+        </div>
+      </Panel>
 
       <CreateCashTransactionDialog
         open={createOpen}
@@ -202,10 +224,7 @@ export function CashPage({
         customerSearch={createCustomerSearch}
         onCustomerSearchChange={onCreateCustomerSearchChange}
         loading={createPending}
-        onCreate={(values) => {
-          onCreate(values)
-          setCreateOpen(false)
-        }}
+        onCreate={onCreate}
       />
       {editing ? (
         <EditCashTransactionDialog
@@ -218,10 +237,7 @@ export function CashPage({
           customerSearch={editCustomerSearch}
           onCustomerSearchChange={onEditCustomerSearchChange}
           loading={updatePending}
-          onUpdate={(values) => {
-            onUpdate(values)
-            setEditing(null)
-          }}
+          onUpdate={onUpdate}
         />
       ) : null}
       {deleting ? (
@@ -232,12 +248,9 @@ export function CashPage({
           }}
           transaction={deleting}
           loading={deletePending}
-          onDelete={(id) => {
-            onDelete(id)
-            setDeleting(null)
-          }}
+          onDelete={onDelete}
         />
       ) : null}
-    </Container>
+    </div>
   )
 }

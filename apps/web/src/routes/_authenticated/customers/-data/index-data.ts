@@ -2,10 +2,10 @@ import { z } from "zod"
 
 import { trpc } from "@/utils/trpc"
 
-const PAGE_SIZE = 10
+export const PAGE_SIZE = 10
 
 export const searchSchema = z.object({
-  page: z.number().int().min(1).optional(),
+  page: z.coerce.number().int().min(1).optional(),
   search: z.string().optional(),
 })
 

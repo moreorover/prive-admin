@@ -1,11 +1,13 @@
-import { useDebouncedCallback, useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
+import dayjs from "dayjs"
 import { useEffect, useState } from "react"
+import { useDebouncedCallback, useDebounce } from "use-debounce"
 
 import { trpc } from "@/utils/trpc"
 
 import { useCreateAppointmentAction } from "../../-actions/appointment-actions"
+import { weekOptions } from "../../../-data/desk"
 import { CustomerAppointmentsPage } from "./-components/appointments-page"
 import {
   PAGE_SIZE,
@@ -50,7 +52,7 @@ function RouteComponent() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [draftSearch, setDraftSearch] = useState(searchValue)
   const [masterSearch, setMasterSearch] = useState("")
-  const [debouncedMasterSearch] = useDebouncedValue(masterSearch, searchDebounceMs)
+  const [debouncedMasterSearch] = useDebounce(masterSearch, searchDebounceMs)
   const data = useQuery(appointmentsQueryOptions(customerId, page, searchValue)).data
   const roleAwareData = data
     ? {
@@ -61,20 +63,28 @@ function RouteComponent() {
         }),
       }
     : undefined
+  const { session } = Route.useRouteContext()
+  const [day, setDay] = useState("")
+  const availability = useQuery({
+    ...weekOptions(day || dayjs().format("YYYY-MM-DD"), session.user.id),
+    enabled: createDialogOpen,
+  })
   const masterCustomersData = useQuery({
     ...appointmentMasterOptionsQueryOptions(debouncedMasterSearch),
     enabled: createDialogOpen,
-  }).data
+  })
   const salonsData = useQuery({
     ...appointmentSalonOptionsQueryOptions(),
     enabled: createDialogOpen,
-  }).data
+  })
   const createAppointment = useCreateAppointmentAction({
     invalidateKeys: [
+      { queryKey: trpc.appointments.list.queryKey() },
       { queryKey: trpc.customers.appointments.list.queryKey() },
-      { queryKey: trpc.customers.summary.queryOptions({ id: customerId }).queryKey },
+      { queryKey: trpc.customers.summary.queryKey() },
     ],
     onCreated: (created) => {
+      setCreateDialogOpen(false)
       if (created?.id) {
         navigate({ to: "/appointments/$appointmentId", params: { appointmentId: created.id } })
       }
@@ -96,11 +106,25 @@ function RouteComponent() {
       data={roleAwareData}
       createDialogOpen={createDialogOpen}
       masterSearch={masterSearch}
-      masterCustomersData={masterCustomersData}
-      salonsData={salonsData}
+      masterCustomersData={masterCustomersData.data}
+      salonsData={salonsData.data}
+      visits={availability.data}
+      date={day}
+      onDate={setDay}
+      error={
+        createAppointment.error?.message ??
+        (availability.isError || masterCustomersData.isError || salonsData.isError
+          ? "Could not load booking options. Reopen to retry."
+          : undefined)
+      }
       createPending={createAppointment.isPending}
       onCreateAppointment={(values) => createAppointment.mutate(values)}
-      onCreateDialogOpenChange={setCreateDialogOpen}
+      onCreateDialogOpenChange={(open) => {
+        setMasterSearch("")
+        createAppointment.reset()
+        setDay(dayjs().add(1, "hour").format("YYYY-MM-DD"))
+        setCreateDialogOpen(open)
+      }}
       onMasterSearchChange={setMasterSearch}
       onSearchChange={(nextSearch) => {
         setDraftSearch(nextSearch)

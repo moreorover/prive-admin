@@ -1,8 +1,11 @@
-import { type ScheduleViewLevel } from "@mantine/schedule"
+import { queryOptions } from "@tanstack/react-query"
 import dayjs from "dayjs"
 
-import { trpc } from "@/utils/trpc"
+import { trpc, trpcClient } from "@/utils/trpc"
 
+import { allPages } from "../../-data/desk"
+
+export type ScheduleViewLevel = "month" | "week" | "day"
 const CALENDAR_APPOINTMENTS_PAGE_SIZE = 100
 const APPOINTMENT_OPTION_PAGE_SIZE = 100
 
@@ -29,11 +32,15 @@ function getVisibleDateRange(date: string, view: ScheduleViewLevel) {
   }
 }
 
-export function calendarAppointmentsQueryOptions(date: string, view: ScheduleViewLevel) {
-  return trpc.appointments.list.queryOptions({
-    page: 1,
-    pageSize: CALENDAR_APPOINTMENTS_PAGE_SIZE,
-    ...getVisibleDateRange(date, view),
+export function calendarAppointmentsQueryOptions(date: string, view: ScheduleViewLevel, userId: string) {
+  const range = getVisibleDateRange(date, view)
+  return queryOptions({
+    queryKey: [...trpc.appointments.list.queryKey(), "calendar", userId, range],
+    queryFn: ({ signal }) =>
+      allPages((page) =>
+        trpcClient.appointments.list.query({ ...range, page, pageSize: CALENDAR_APPOINTMENTS_PAGE_SIZE }, { signal }),
+      ),
+    staleTime: 15000,
   })
 }
 

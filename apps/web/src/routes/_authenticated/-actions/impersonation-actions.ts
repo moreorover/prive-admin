@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { authClient } from "@/lib/auth-client"

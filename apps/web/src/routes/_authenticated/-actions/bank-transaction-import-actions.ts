@@ -1,11 +1,8 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 
-import type {
-  BankStatementImportPreview,
-  BankStatementImportResult,
-} from "@/components/bank-transactions/bank-transaction-import"
+import type { BankStatementImportPreview, BankStatementImportResult } from "@/components/bank-transactions/types"
 
 import { trpc } from "@/utils/trpc"
 

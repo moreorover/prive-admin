@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useRef, useState } from "react"
 
 async function downloadAttachments(bankAccountId: string, month: Date) {

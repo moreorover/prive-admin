@@ -7,16 +7,16 @@
     <script>
       ;(function () {
         try {
-          var scheme = window.localStorage.getItem("mantine-color-scheme-value") || "auto"
+          var scheme = window.localStorage.getItem("prive-color-scheme") || "auto"
           var resolved =
             scheme === "auto"
               ? window.matchMedia("(prefers-color-scheme: dark)").matches
                 ? "dark"
                 : "light"
               : scheme
-          document.documentElement.dataset.mantineColorScheme = resolved
+          document.documentElement.dataset.colorScheme = resolved
         } catch (_) {
-          document.documentElement.dataset.mantineColorScheme = "light"
+          document.documentElement.dataset.colorScheme = "light"
         }
       })()
     </script>

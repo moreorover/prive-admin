@@ -1,25 +1,20 @@
-import { Anchor, Box, Button, Container, Group, Modal, Select, Stack, Tabs, Text, TextInput } from "@mantine/core"
-import { useForm } from "@mantine/form"
-import { useDisclosure } from "@mantine/hooks"
 import { IconArrowLeft, IconPencil } from "@tabler/icons-react"
-import { Link, Outlet, useLocation } from "@tanstack/react-router"
-import { TRPCClientError } from "@trpc/client"
-import { zodResolver } from "mantine-form-zod-resolver"
+import { Link, Outlet } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
+import { Field, FieldLabel } from "@ui-sdk/react/field"
+import { Input } from "@ui-sdk/react/input"
+import { useState } from "react"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { COUNTRY_FLAGS, COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
-import {
-  LEGAL_ENTITY_SECTIONS,
-  type LegalEntitySectionValue,
-  getLegalEntitySectionFromPath,
-  getLegalEntitySectionPath,
-} from "@/lib/legal-entity-navigation"
+import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
+import { LEGAL_ENTITY_SECTIONS, type LegalEntitySectionValue } from "@/lib/legal-entity-navigation"
 import { legalEntityUpdateSchema } from "@/lib/schemas"
 
-import { Route } from "../route"
+import { DirectoryLayout } from "../../../-components/directory-layout"
+import { Choice } from "../../../../-components/desk-choice"
+import { Editor } from "../../../customers/-components/customer-controls"
+import "../../-components/entities.css"
 
-type LegalEntity = {
+type Entity = {
   id: string
   name: string
   type: string
@@ -28,234 +23,169 @@ type LegalEntity = {
   registrationNumber: string | null
   vatNumber: string | null
 }
-type LegalEntityQuery = {
-  data: LegalEntity | undefined
-  isError: boolean
-  error: unknown
+type EditProps = {
+  savePending: boolean
+  saveError?: string
+  onEdit: (open: boolean) => void
+  onSaveLegalEntity: (values: { id: string; name: string; registrationNumber: string; vatNumber: string }) => void
 }
-
 export function LegalEntityLayout({
-  legalEntityQuery,
+  isAdmin,
+  entity,
+  error,
   legalEntities,
-  savePending,
-  onSaveLegalEntity,
-}: {
-  legalEntityQuery: LegalEntityQuery
-  legalEntities: Pick<LegalEntity, "id" | "name">[]
-  savePending: boolean
-  onSaveLegalEntity: (values: EditValues & { id: string }) => Promise<unknown>
+  section,
+  onSwitch,
+  editing,
+  ...edit
+}: EditProps & {
+  isAdmin: boolean
+  entity?: Entity
+  error?: string
+  legalEntities: { id: string; name: string }[]
+  section: LegalEntitySectionValue
+  onSwitch: (id: string) => void
+  editing: boolean
 }) {
-  const { legalEntityId } = Route.useParams()
-  const navigate = Route.useNavigate()
-  const location = useLocation()
-  const activeSection = getLegalEntitySectionFromPath(location.pathname)
-  const [editOpened, { open: openEdit, close: closeEdit }] = useDisclosure(false)
-
-  const legalEntity = legalEntityQuery.data
-  const country = legalEntity?.country as Country | undefined
-  const description = legalEntity
-    ? `${legalEntity.type}${country ? ` · ${COUNTRY_FLAGS[country]} ${COUNTRY_LABELS[country]}` : ""} · ${legalEntity.defaultCurrency}`
-    : undefined
-
-  const handleSectionChange = (value: string | null) => {
-    if (!value || value === activeSection) return
-    navigate({
-      to: getLegalEntitySectionPath(legalEntityId, value as LegalEntitySectionValue),
-      params: { legalEntityId },
-    })
-  }
-
-  const handleEntityChange = (nextLegalEntityId: string | null) => {
-    if (!nextLegalEntityId || nextLegalEntityId === legalEntityId) return
-    navigate({
-      to: getLegalEntitySectionPath(nextLegalEntityId, activeSection),
-      params: { legalEntityId: nextLegalEntityId },
-    })
-  }
-
-  if (legalEntityQuery.isError && isNotFoundError(legalEntityQuery.error)) {
-    return (
-      <Container size="xl">
-        <Stack gap="md">
-          <Anchor component={Link} to="/legal-entities" size="xs" c="dimmed">
-            <Group gap={4}>
-              <IconArrowLeft size={12} />
-              Back to legal entities
-            </Group>
-          </Anchor>
-          <Text c="dimmed">Legal entity not found.</Text>
-        </Stack>
-      </Container>
-    )
-  }
-
-  if (legalEntityQuery.isError) {
-    return (
-      <Container size="xl">
-        <Stack gap="md">
-          <Anchor component={Link} to="/legal-entities" size="xs" c="dimmed">
-            <Group gap={4}>
-              <IconArrowLeft size={12} />
-              Back to legal entities
-            </Group>
-          </Anchor>
-          <Stack gap={4}>
-            <Text fw={600}>Unable to load legal entity</Text>
-            <Text c="dimmed" size="sm">
-              Refresh the page to try again.
-            </Text>
-          </Stack>
-        </Stack>
-      </Container>
-    )
-  }
-
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Legal entities" to="/legal-entities" order={10} />
-      <BreadcrumbItem
-        label={legalEntity?.name ?? "Legal entity"}
-        to={`/legal-entities/${legalEntityId}/overview`}
-        order={20}
-      />
-      <PageHeader
-        title={legalEntity?.name ?? "Legal entity"}
-        description={description}
-        actions={
+    <DirectoryLayout title="Legal entities" isAdmin={isAdmin}>
+      <div className="entities">
+        <Link className="backCustomers" to="/legal-entities">
+          <IconArrowLeft size={15} />
+          Legal entities
+        </Link>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : !entity ? (
+          <p role="status">Loading legal entity…</p>
+        ) : (
           <>
-            <Select
-              aria-label="Switch legal entity"
-              data={legalEntities.map((entity) => ({ value: entity.id, label: entity.name }))}
-              value={legalEntityId}
-              onChange={handleEntityChange}
-              disabled={legalEntities.length <= 1}
-              searchable={legalEntities.length > 5}
-              size="sm"
-              w={{ base: "100%", sm: 220 }}
-            />
-            <Button variant="default" leftSection={<IconPencil size={14} />} onClick={openEdit} disabled={!legalEntity}>
-              Edit
-            </Button>
-          </>
-        }
-      />
-      <Stack>
-        <Tabs value={activeSection} onChange={handleSectionChange}>
-          <Box style={{ overflowX: "auto" }}>
-            <Tabs.List style={{ flexWrap: "nowrap", minWidth: "max-content" }}>
-              {LEGAL_ENTITY_SECTIONS.map((section) => (
-                <Tabs.Tab key={section.value} value={section.value}>
-                  {section.label}
-                </Tabs.Tab>
+            <div className="title">
+              <div>
+                <h1>{entity.name}</h1>
+                <div className="contact">
+                  {[
+                    entity.type,
+                    COUNTRY_LABELS[entity.country as Country] ?? entity.country,
+                    entity.defaultCurrency,
+                  ].join(" · ")}
+                </div>
+              </div>
+              <div className="profileActions">
+                {legalEntities.length > 1 && (
+                  <Choice
+                    label="Switch legal entity"
+                    options={legalEntities}
+                    value={entity}
+                    placeholder="Switch legal entity"
+                    change={({ id }) => {
+                      if (id !== entity.id) onSwitch(id)
+                    }}
+                  />
+                )}
+                <Button onClick={() => edit.onEdit(true)}>
+                  <IconPencil size={15} />
+                  Edit entity
+                </Button>
+              </div>
+            </div>
+            <nav className="entityTabs" aria-label="Legal entity sections">
+              {LEGAL_ENTITY_SECTIONS.map((s) => (
+                <Link
+                  key={s.value}
+                  to={`/legal-entities/$legalEntityId/${s.value}`}
+                  params={{ legalEntityId: entity.id }}
+                  aria-current={section === s.value ? "page" : undefined}
+                >
+                  {s.label}
+                </Link>
               ))}
-            </Tabs.List>
-          </Box>
-        </Tabs>
-
-        <Outlet />
-      </Stack>
-
-      <EditLegalEntityModal
-        opened={editOpened}
-        onClose={closeEdit}
-        legalEntityId={legalEntityId}
-        initial={
-          legalEntity
-            ? {
-                name: legalEntity.name,
-                registrationNumber: legalEntity.registrationNumber ?? "",
-                vatNumber: legalEntity.vatNumber ?? "",
-              }
-            : null
-        }
-        savePending={savePending}
-        onSave={onSaveLegalEntity}
-      />
-    </Container>
+            </nav>
+            {section === "overview" && (
+              <dl className="entityFacts">
+                <div>
+                  <dt>Registration number</dt>
+                  <dd>{entity.registrationNumber || "—"}</dd>
+                </div>
+                <div>
+                  <dt>VAT number</dt>
+                  <dd>{entity.vatNumber || "—"}</dd>
+                </div>
+              </dl>
+            )}
+            <Outlet />
+            {editing && <EntityEditor key={entity.id} entity={entity} {...edit} />}
+          </>
+        )}
+      </div>
+    </DirectoryLayout>
   )
 }
 
-function isNotFoundError(error: unknown) {
-  return error instanceof TRPCClientError && error.data?.code === "NOT_FOUND"
-}
-
-type EditValues = {
-  name: string
-  registrationNumber: string
-  vatNumber: string
-}
-
-function EditLegalEntityModal({
-  opened,
-  onClose,
-  legalEntityId,
-  initial,
+export function EntityEditor({
+  entity,
   savePending,
-  onSave,
-}: {
-  opened: boolean
-  onClose: () => void
-  legalEntityId: string
-  initial: EditValues | null
-  savePending: boolean
-  onSave: (values: EditValues & { id: string }) => Promise<unknown>
-}) {
-  const initialValues = initial && { id: legalEntityId, ...initial }
-
-  return (
-    <Modal opened={opened} onClose={onClose} title="Edit legal entity">
-      {opened && initialValues && (
-        <EditLegalEntityForm
-          initialValues={initialValues}
-          onClose={onClose}
-          savePending={savePending}
-          onSave={onSave}
-        />
-      )}
-    </Modal>
-  )
-}
-
-function EditLegalEntityForm({
-  initialValues,
-  onClose,
-  savePending,
-  onSave,
-}: {
-  initialValues: EditValues & { id: string }
-  onClose: () => void
-  savePending: boolean
-  onSave: (values: EditValues & { id: string }) => Promise<unknown>
-}) {
-  const form = useForm<EditValues & { id: string }>({
-    initialValues,
-    validate: zodResolver(legalEntityUpdateSchema),
+  saveError,
+  onEdit,
+  onSaveLegalEntity,
+}: EditProps & { entity: Entity }) {
+  const [values, set] = useState({
+    id: entity.id,
+    name: entity.name,
+    registrationNumber: entity.registrationNumber ?? "",
+    vatNumber: entity.vatNumber ?? "",
   })
-
+  const [error, setError] = useState<string>()
+  const close = () => onEdit(false)
   return (
-    <form
-      onSubmit={form.onSubmit(async (values) => {
-        await onSave(values)
-        onClose()
-      })}
+    <Editor
+      title="Edit legal entity"
+      description={entity.name}
+      close={close}
+      pending={savePending}
+      error={error ?? saveError}
     >
-      <Stack>
-        <TextInput label="Name" required {...form.getInputProps("name")} />
-        <TextInput
-          label="Registration number"
-          placeholder="Companies House / JAR"
-          {...form.getInputProps("registrationNumber")}
-        />
-        <TextInput label="VAT number" {...form.getInputProps("vatNumber")} />
-        <Group justify="flex-end">
-          <Button variant="subtle" onClick={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          const next = {
+            ...values,
+            name: values.name.trim(),
+            registrationNumber: values.registrationNumber.trim(),
+            vatNumber: values.vatNumber.trim(),
+          }
+          const result = legalEntityUpdateSchema.safeParse(next)
+          if (!result.success) {
+            setError(result.error.issues[0]?.message)
+            return
+          }
+          setError(undefined)
+          if (!savePending) onSaveLegalEntity(next)
+        }}
+      >
+        {(["name", "registrationNumber", "vatNumber"] as const).map((key) => (
+          <Field key={key}>
+            <FieldLabel>
+              {{ name: "Name", registrationNumber: "Registration number", vatNumber: "VAT number" }[key]}
+            </FieldLabel>
+            <Input
+              name={key}
+              required={key === "name"}
+              maxLength={key === "name" ? 120 : 40}
+              value={values[key]}
+              onValueChange={(v) => set({ ...values, [key]: v })}
+            />
+          </Field>
+        ))}
+        <footer>
+          <Button type="button" disabled={savePending} onClick={close}>
             Cancel
           </Button>
-          <Button type="submit" loading={savePending}>
-            Save
+          <Button className="primary" type="submit" disabled={savePending}>
+            {savePending ? "Saving…" : "Save"}
           </Button>
-        </Group>
-      </Stack>
-    </form>
+        </footer>
+      </form>
+    </Editor>
   )
 }

@@ -1,8 +1,8 @@
-import { useDebouncedCallback } from "@mantine/hooks"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { useDebouncedCallback } from "use-debounce"
 
-import { type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
+import { type HairAssignedRow } from "@/components/hair-assigned/row"
 import { trpc } from "@/utils/trpc"
 
 import { useHairAssignmentActions } from "../../-actions/hair-assignment-actions"
@@ -46,7 +46,18 @@ function RouteComponent() {
   const data = useHairSalesData({ customerId, page, search: searchValue, availableHairOrdersEnabled: hairCreateOpen })
   const customerSummaryQueryKey = trpc.customers.summary.queryOptions({ id: customerId }).queryKey
   const { createHairAssigned, updateHairAssigned, deleteHairAssigned } = useHairAssignmentActions({
-    invalidateKeys: [{ queryKey: trpc.customers.hairAssigned.list.queryKey() }, { queryKey: customerSummaryQueryKey }],
+    invalidateKeys: [{ queryKey: customerSummaryQueryKey }],
+    onCreated: () => {
+      setHairCreateOpen(false)
+      navigateToSearch.cancel()
+      navigate({ search: { page: 1, search: searchValue }, replace: true })
+    },
+    onUpdated: () => setHairEditItem(null),
+    onDeleted: () => {
+      setHairDeleteItem(null)
+      if (page > 1 && data.hairAssigned.length === 1)
+        navigate({ search: { page: page - 1, search: searchValue }, replace: true })
+    },
     selectedEditItem: hairEditItem,
     selectedDeleteItem: hairDeleteItem,
   })
@@ -69,9 +80,21 @@ function RouteComponent() {
       createPending={createHairAssigned.isPending}
       updatePending={updateHairAssigned.isPending}
       deletePending={deleteHairAssigned.isPending}
-      onHairCreateOpenChange={setHairCreateOpen}
-      onHairEditItemChange={setHairEditItem}
-      onHairDeleteItemChange={setHairDeleteItem}
+      error={
+        (hairCreateOpen ? createHairAssigned : hairEditItem ? updateHairAssigned : deleteHairAssigned).error?.message
+      }
+      onHairCreateOpenChange={(v) => {
+        createHairAssigned.reset()
+        setHairCreateOpen(v)
+      }}
+      onHairEditItemChange={(v) => {
+        updateHairAssigned.reset()
+        setHairEditItem(v)
+      }}
+      onHairDeleteItemChange={(v) => {
+        deleteHairAssigned.reset()
+        setHairDeleteItem(v)
+      }}
       onSearchChange={(nextSearch) => {
         setDraftSearch(nextSearch)
         navigateToSearch(nextSearch)
@@ -80,17 +103,9 @@ function RouteComponent() {
         navigateToSearch.cancel()
         navigate({ search: { page: nextPage, search: searchValue } })
       }}
-      onCreate={(values) => {
-        navigateToSearch.cancel()
-        createHairAssigned.mutate(values)
-        navigate({ search: { page: 1, search: searchValue }, replace: true })
-      }}
-      onUpdate={(values) => updateHairAssigned.mutate(values)}
-      onDelete={(id) => {
-        navigateToSearch.cancel()
-        deleteHairAssigned.mutate({ id })
-        navigate({ search: { page: 1, search: searchValue }, replace: true })
-      }}
+      onCreate={createHairAssigned.mutate}
+      onUpdate={updateHairAssigned.mutate}
+      onDelete={(id) => deleteHairAssigned.mutate({ id })}
     />
   )
 }

@@ -1,7 +1,7 @@
-import { useDebouncedCallback } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { useDebouncedCallback } from "use-debounce"
 
 import { useCustomerNoteActions } from "./-actions/note-actions"
 import { NotesPage } from "./-components/notes-page"
@@ -40,9 +40,12 @@ function RouteComponent() {
   const navigateToSearch = useDebouncedCallback((nextSearch: string) => {
     navigate({ search: { page: 1, search: nextSearch }, replace: true })
   }, searchNavigationDebounceMs)
+  const [open, setOpen] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
   const { createNote, deleteNote } = useCustomerNoteActions({
     customerId,
     onCreated: () => {
+      setOpen(false)
       navigateToSearch.cancel()
       navigate({ search: { page: 1, search: searchValue }, replace: true })
     },
@@ -59,8 +62,31 @@ function RouteComponent() {
       searchValue={draftSearch}
       data={data}
       createPending={createNote.isPending}
-      onCreateNote={(values) => createNote.mutateAsync(values)}
-      onDeleteNote={(id) => deleteNote.mutate({ id })}
+      open={open}
+      onOpen={(value) => {
+        createNote.reset()
+        setOpen(value)
+      }}
+      deleting={deleting}
+      onDeleting={(id) => {
+        deleteNote.reset()
+        setDeleting(id)
+      }}
+      error={(open ? createNote : deleteNote).error?.message}
+      deletePending={deleteNote.isPending}
+      onCreateNote={createNote.mutate}
+      onDeleteNote={(id) =>
+        deleteNote.mutate(
+          { id },
+          {
+            onSuccess: () => {
+              setDeleting(null)
+              if (page > 1 && data?.items.length === 1)
+                navigate({ search: { page: page - 1, search: searchValue }, replace: true })
+            },
+          },
+        )
+      }
       onSearchChange={(nextSearch) => {
         setDraftSearch(nextSearch)
         navigateToSearch(nextSearch)

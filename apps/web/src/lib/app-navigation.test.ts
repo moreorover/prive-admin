@@ -16,6 +16,7 @@ describe("app navigation", () => {
   })
 
   it("marks nested routes by their parent navigation item", () => {
+    expect(getActiveAppNavItem("/appointments/123")?.to).toBe("/appointments")
     expect(getActiveAppNavItem("/customers/123")?.to).toBe("/customers")
     expect(getActiveAppNavItem("/legal-entities/entity-1/documents")?.to).toBe("/legal-entities")
     expect(getActiveAppNavItem("/hair-orders/order-1")?.to).toBe("/hair-orders")

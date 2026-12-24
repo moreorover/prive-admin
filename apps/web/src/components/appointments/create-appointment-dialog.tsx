@@ -1,10 +1,13 @@
-import { Button, Group, Modal, Select, Stack, TextInput } from "@mantine/core"
-import { DateTimePicker } from "@mantine/dates"
-import { useForm } from "@mantine/form"
+import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 import { useState } from "react"
+import { z } from "zod"
 
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
+import { useFields } from "@/lib/use-fields"
+import { Entry, Pick } from "@/routes/-components/console-fields"
+import { Sheet } from "@/routes/-components/console-layout"
+import { StartTimePicker } from "@/routes/-components/preview-controls"
 
 type CreateAppointmentDialogProps = {
   open: boolean
@@ -56,7 +59,7 @@ export function CreateAppointmentDialog({
   onMasterSearchChange,
 }: CreateAppointmentDialogProps) {
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="New Appointment">
+    <Sheet title="New appointment" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
       <CreateAppointmentForm
         defaultClientId={defaultClientId}
         defaultStartsAt={defaultStartsAt}
@@ -71,7 +74,7 @@ export function CreateAppointmentDialog({
         onMasterSearchChange={onMasterSearchChange}
         onClose={() => onOpenChange(false)}
       />
-    </Modal>
+    </Sheet>
   )
 }
 
@@ -91,22 +94,22 @@ function CreateAppointmentForm({
 }: Omit<CreateAppointmentDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
   const [selectedCustomerOptions, setSelectedCustomerOptions] = useState<Record<string, SelectOption>>({})
 
-  const form = useForm<FormValues>({
-    initialValues: {
+  const form = useFields<FormValues>(
+    {
       name: "",
       startsAt: defaultStartsAt ?? defaultStartsAtString(),
       clientId: defaultClientId ?? "",
       masterId: "",
       salonId: "",
     },
-    validate: {
-      name: (v) => (v.trim() ? null : "Name is required"),
-      startsAt: (v) => (v ? null : "Start time is required"),
-      clientId: (v) => (v ? null : "Client is required"),
-      masterId: (v) => (v ? null : "Master is required"),
-      salonId: (v) => (v ? null : "Salon is required"),
-    },
-  })
+    z.object({
+      name: z.string().trim().min(1, "Name is required"),
+      startsAt: z.string().min(1, "Start time is required"),
+      clientId: z.string().min(1, "Client is required"),
+      masterId: z.string().min(1, "Master is required"),
+      salonId: z.string().min(1, "Salon is required"),
+    }),
+  )
 
   const clientOptions = withPinnedOption(rawClientOptions, selectedCustomerOptions[form.values.clientId])
   const masterOptions = withPinnedOption(rawMasterOptions, selectedCustomerOptions[form.values.masterId])
@@ -128,55 +131,59 @@ function CreateAppointmentForm({
     })
 
   return (
-    <form onSubmit={form.onSubmit(handleSubmit)}>
-      <Stack>
-        <TextInput label="Name" placeholder="Appointment name" required {...form.getInputProps("name")} />
-        <DateTimePicker
-          label="Starts at"
+    <form onSubmit={form.submit(handleSubmit)}>
+      <div className="opStack">
+        <Entry label="Name" placeholder="Appointment name" required={true} {...form.field("name")} />
+        <Entry
+          label="Date"
+          type="date"
           required
-          valueFormat="DD MMM YYYY HH:mm"
-          {...form.getInputProps("startsAt")}
+          value={form.values.startsAt?.slice(0, 10)}
+          onChange={(date) => form.set("startsAt", date + " " + (form.values.startsAt?.split(" ")[1] ?? "09:00"))}
+        />
+        <StartTimePicker
+          value={form.values.startsAt?.split(" ")[1]?.slice(0, 5) ?? ""}
+          busy={new Set()}
+          onChange={(time) => form.set("startsAt", (form.values.startsAt?.split(" ")[0] ?? "") + " " + time)}
         />
         {!defaultClientId && (
-          <Select
+          <Pick
             label="Client"
-            required
-            searchable
-            searchValue={clientSearch}
-            onSearchChange={onClientSearchChange}
-            data={clientOptions}
             value={form.values.clientId}
+            data={clientOptions}
+            searchable={true}
+            required={true}
             onChange={(value) => {
-              form.setFieldValue("clientId", value ?? "")
+              form.set("clientId", value ?? "")
               rememberCustomerOption(value, clientOptions)
             }}
+            searchValue={clientSearch}
+            onSearchChange={onClientSearchChange}
             error={form.errors.clientId}
           />
         )}
-        <Select
+        <Pick
           label="Master"
-          required
-          searchable
-          searchValue={masterSearch}
-          onSearchChange={onMasterSearchChange}
-          data={masterOptions}
           value={form.values.masterId}
+          data={masterOptions}
+          searchable={true}
+          required={true}
           onChange={(value) => {
-            form.setFieldValue("masterId", value ?? "")
+            form.set("masterId", value ?? "")
             rememberCustomerOption(value, masterOptions)
           }}
+          searchValue={masterSearch}
+          onSearchChange={onMasterSearchChange}
           error={form.errors.masterId}
         />
-        <Select label="Salon" required data={salonOptions} {...form.getInputProps("salonId")} />
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" loading={loading}>
+        <Pick label="Salon" data={salonOptions} required={true} {...form.field("salonId")} />
+        <div className="opEnd">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={loading} aria-busy={loading} className="primary">
             Create
           </Button>
-        </Group>
-      </Stack>
+        </div>
+      </div>
     </form>
   )
 }

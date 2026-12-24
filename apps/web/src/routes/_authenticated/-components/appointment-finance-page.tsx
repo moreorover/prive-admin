@@ -1,10 +1,10 @@
-import { Badge, Card, Container, Group, Pagination, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core"
-import { DatePickerInput } from "@mantine/dates"
-import { useMediaQuery } from "@mantine/hooks"
+import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 import { useState } from "react"
 
 import { formatMinor, type Currency } from "@/lib/currency"
+import { Entry } from "@/routes/-components/console-fields"
+import { PageNumbers } from "@/routes/-components/console-tools"
 
 import {
   financeRangeFromDatePickerValue,
@@ -34,43 +34,65 @@ function FinancePeriodPicker({
   onChange: (range: DateRangeValue) => void
 }) {
   const [draftRange, setDraftRange] = useState<DateRangeValue>(() => [from, to])
-  const isDesktop = useMediaQuery("(min-width: 48em)", false)
-
+  const presets = [
+    {
+      label: "Last week",
+      value: [
+        dayjs().subtract(1, "week").startOf("week").format("YYYY-MM-DD"),
+        dayjs().subtract(1, "week").endOf("week").format("YYYY-MM-DD"),
+      ],
+    },
+    {
+      label: "Last two weeks",
+      value: [
+        dayjs().subtract(2, "week").startOf("week").format("YYYY-MM-DD"),
+        dayjs().subtract(1, "week").endOf("week").format("YYYY-MM-DD"),
+      ],
+    },
+    {
+      label: "Last month",
+      value: [
+        dayjs().subtract(1, "month").startOf("month").format("YYYY-MM-DD"),
+        dayjs().subtract(1, "month").endOf("month").format("YYYY-MM-DD"),
+      ],
+    },
+  ]
   return (
-    <DatePickerInput
-      type="range"
-      label="Period"
-      value={draftRange}
-      valueFormat="DD MMM YYYY"
-      numberOfColumns={isDesktop ? 2 : 1}
-      presets={[
-        {
-          label: "Last week",
-          value: [
-            dayjs().subtract(1, "week").startOf("week").format("YYYY-MM-DD"),
-            dayjs().subtract(1, "week").endOf("week").format("YYYY-MM-DD"),
-          ],
-        },
-        {
-          label: "Last two weeks",
-          value: [
-            dayjs().subtract(2, "week").startOf("week").format("YYYY-MM-DD"),
-            dayjs().subtract(1, "week").endOf("week").format("YYYY-MM-DD"),
-          ],
-        },
-        {
-          label: "Last month",
-          value: [
-            dayjs().subtract(1, "month").startOf("month").format("YYYY-MM-DD"),
-            dayjs().subtract(1, "month").endOf("month").format("YYYY-MM-DD"),
-          ],
-        },
-      ]}
-      onChange={(value) => {
-        setDraftRange(value)
-        onChange(value)
+    <form
+      className="opPeriod"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onChange(draftRange)
       }}
-    />
+    >
+      <div className="opRow">
+        {presets.map((p) => (
+          <Button type="button" key={p.label} onClick={() => onChange([p.value[0]!, p.value[1]!])}>
+            {p.label}
+          </Button>
+        ))}
+      </div>
+      <div className="opRow">
+        <Entry
+          label="From"
+          type="date"
+          required
+          value={draftRange[0]}
+          onChange={(v) => setDraftRange([v, draftRange[1]])}
+        />
+        <Entry
+          label="To"
+          type="date"
+          required
+          min={draftRange[0] ?? undefined}
+          value={draftRange[1]}
+          onChange={(v) => setDraftRange([draftRange[0], v])}
+        />
+        <Button type="submit" className="primary">
+          Apply
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -80,18 +102,16 @@ export function AppointmentFinancePage({ search, personnel, onSearch }: Props) {
   const currencies = Array.from(new Set(personnel.items.map((row) => row.currency)))
 
   return (
-    <Container size="xl">
-      <Stack gap="xl">
+    <div className="opScreen">
+      <div className="opStack">
         <div>
-          <Text size="xs" fw={700} tt="uppercase" c="dimmed" lts="0.08em">
-            Owner finance
-          </Text>
-          <Title order={2}>Personnel payouts</Title>
-          <Text c="dimmed">What was paid to each master and assistant during a selected period.</Text>
+          <span className="opMuted">Owner finance</span>
+          <h1>Personnel payouts</h1>
+          <span className="opMuted">What was paid to each master and assistant during a selected period.</span>
         </div>
 
-        <Card withBorder radius="md" padding="md">
-          <Group grow align="end">
+        <div className="opCard">
+          <div className="opRow">
             <FinancePeriodPicker
               key={`${search.from}:${search.to}`}
               from={search.from}
@@ -101,14 +121,12 @@ export function AppointmentFinancePage({ search, personnel, onSearch }: Props) {
                 if (nextPeriod) changePeriod(nextPeriod)
               }}
             />
-            <Text size="sm" c="dimmed" pb={8}>
-              {personnel.totalCount} personnel with transactions
-            </Text>
-          </Group>
-        </Card>
+            <span className="opMuted">{personnel.totalCount} personnel with transactions</span>
+          </div>
+        </div>
 
         {personnel.totalCount > 0 && (
-          <SimpleGrid cols={{ base: 1, sm: Math.min(currencies.length, 3) || 1 }}>
+          <div className="opGrid">
             {currencies.map((currency) => {
               const total = personnel.items.reduce(
                 (result, row) =>
@@ -118,84 +136,79 @@ export function AppointmentFinancePage({ search, personnel, onSearch }: Props) {
                 { paid: 0, credits: 0 },
               )
               return (
-                <Card key={currency} withBorder radius="md">
-                  <Text size="sm" c="dimmed">
+                <div key={currency} className="opCard">
+                  <span className="opMuted">
                     {periodLabel} · {currency}
-                  </Text>
-                  <Title order={3}>{formatMinor(total.paid, currency as Currency)}</Title>
-                  <Text size="sm">Paid to personnel</Text>
+                  </span>
+                  <h3>{formatMinor(total.paid, currency as Currency)}</h3>
+                  <span>Paid to personnel{personnel.totalCount > personnel.pageSize ? " on this page" : ""}</span>
                   {total.credits > 0 && (
-                    <Text size="sm" c="orange">
+                    <span className="opWarn">
                       +{formatMinor(total.credits, currency as Currency)} credits / adjustments
-                    </Text>
+                    </span>
                   )}
-                </Card>
+                </div>
               )
             })}
-          </SimpleGrid>
+          </div>
         )}
 
-        <Card withBorder radius="md" padding={0}>
-          <Stack gap={0}>
-            <Group justify="space-between" p="md">
+        <div className="opCard">
+          <div className="opStack opTight">
+            <div className="opBetween">
               <div>
-                <Title order={3}>{periodLabel} payouts</Title>
-                <Text size="sm" c="dimmed">
+                <h3>{periodLabel} payouts</h3>
+                <span className="opMuted">
                   Paid amounts are calculated from negative personnel transactions. Credits remain separate.
-                </Text>
+                </span>
               </div>
-            </Group>
+            </div>
             {personnel.items.length ? (
-              <Table.ScrollContainer minWidth={760}>
-                <Table highlightOnHover>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Personnel</Table.Th>
-                      <Table.Th>Role</Table.Th>
-                      <Table.Th>Appointments</Table.Th>
-                      <Table.Th>Paid</Table.Th>
-                      <Table.Th>Credits / adjustments</Table.Th>
-                      <Table.Th>Currency</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
+              <div className="opTable">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Personnel</th>
+                      <th>Role</th>
+                      <th>Appointments</th>
+                      <th>Paid</th>
+                      <th>Credits / adjustments</th>
+                      <th>Currency</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {personnel.items.map((row) => (
-                      <Table.Tr key={JSON.stringify([row.personnelId, row.currency])}>
-                        <Table.Td>{row.personnelName ?? "Unknown personnel"}</Table.Td>
-                        <Table.Td>
-                          <Badge variant="light" color={row.personnelType === "master" ? "indigo" : "teal"}>
-                            {roleLabel(row.personnelType)}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td>{row.appointmentCount}</Table.Td>
-                        <Table.Td fw={700}>{formatMinor(row.paid, row.currency)}</Table.Td>
-                        <Table.Td c={row.credits ? "orange" : "dimmed"}>
+                      <tr key={JSON.stringify([row.personnelId, row.currency])}>
+                        <td data-label="Personnel">{row.personnelName ?? "Unknown personnel"}</td>
+                        <td data-label="Role">
+                          <span className="opBadge">{roleLabel(row.personnelType)}</span>
+                        </td>
+                        <td data-label="Appointments">{row.appointmentCount}</td>
+                        <td data-label="Paid">{formatMinor(row.paid, row.currency)}</td>
+                        <td data-label="Credits / adjustments">
                           {row.credits ? "+" + formatMinor(row.credits, row.currency) : "—"}
-                        </Table.Td>
-                        <Table.Td>{row.currency}</Table.Td>
-                      </Table.Tr>
+                        </td>
+                        <td data-label="Currency">{row.currency}</td>
+                      </tr>
                     ))}
-                  </Table.Tbody>
-                </Table>
-              </Table.ScrollContainer>
+                  </tbody>
+                </table>
+              </div>
             ) : (
-              <Text c="dimmed" p="xl">
-                No personnel payouts or credits recorded for {periodLabel}.
-              </Text>
+              <span className="opMuted">No personnel payouts or credits recorded for {periodLabel}.</span>
             )}
             {personnel.totalCount > personnel.pageSize && (
-              <Group justify="center" p="md">
-                <Pagination
-                  aria-label="Personnel payout pages"
+              <div className="opCenter">
+                <PageNumbers
                   value={personnel.page}
                   total={Math.ceil(personnel.totalCount / personnel.pageSize)}
                   onChange={(personnelPage) => onSearch({ personnelPage })}
                 />
-              </Group>
+              </div>
             )}
-          </Stack>
-        </Card>
-      </Stack>
-    </Container>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

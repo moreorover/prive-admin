@@ -1,19 +1,8 @@
-import { Alert, Box, Button, Container, Group, LoadingOverlay, Stack, Text } from "@mantine/core"
+import { IconUpload } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
 
-import { BankTransactionFilters } from "@/components/bank-transactions/bank-transaction-filters"
-import {
-  BankTransactionImport,
-  type BankTransactionImportProps,
-} from "@/components/bank-transactions/bank-transaction-import"
-import {
-  BankTransactionsTable,
-  type BankTransactionsTableProps,
-} from "@/components/bank-transactions/bank-transactions-table"
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { ResourcePagination } from "@/components/resource-pagination"
-import { ResourceToolbar } from "@/components/resource-toolbar"
-import { Section } from "@/components/section"
+import type { BankTransactionImportProps } from "@/components/bank-transactions/types"
+import type { TransactionReview } from "@/components/bank-transactions/types"
 
 import type {
   BankTransactionsFilters,
@@ -22,7 +11,15 @@ import type {
   BankTransactionsSearch,
 } from "../-data/bank-transactions-data"
 
+import { Pages } from "../customers/-components/customer-controls"
+import { DirectoryLayout } from "./directory-layout"
+import { StatementImport } from "./transaction-files"
+import { TransactionFilters } from "./transaction-filters"
+import "./bank-transactions.css"
+import { TransactionRows } from "./transaction-rows"
+
 export function BankTransactionsPage({
+  isAdmin,
   search,
   importAction,
   options,
@@ -33,90 +30,69 @@ export function BankTransactionsPage({
   onFiltersChange,
   onPageChange,
 }: {
+  isAdmin: boolean
   importAction?: BankTransactionImportProps & { opened: boolean; onOpen: () => void }
   search: BankTransactionsSearch
   options: BankTransactionsOptions
   result: BankTransactionsResult | undefined
   isFetching: boolean
   error: string | null
-  review: Omit<
-    BankTransactionsTableProps,
-    "entries" | "entriesTotalCount" | "entriesTotalPages" | "showPagination" | "page" | "onPageChange"
-  >
+  review: TransactionReview & {
+    attachmentError?: string
+    deleting?: string | null
+    onDeleting: (id: string | null) => void
+  }
   onFiltersChange: (filters: BankTransactionsFilters) => void
   onPageChange: (page: number) => void
 }) {
   const totalCount = result?.totalCount ?? 0
 
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Bank transactions" order={10} />
-      <PageHeader
-        actions={<Group>{importAction ? <Button onClick={importAction.onOpen}>Import CSV</Button> : null}</Group>}
-        title="Bank transactions"
-        description="Review bank transactions across legal entities and bank accounts."
-      />
-      {importAction?.opened ? <BankTransactionImport {...importAction} /> : null}
-      <Section padding={0}>
-        <Box component="section" aria-label="Transaction filters">
-          <ResourceToolbar>
-            <BankTransactionFilters
-              entities={options.entities}
-              accounts={options.accounts}
-              values={search}
-              onChange={onFiltersChange}
-            />
-          </ResourceToolbar>
-        </Box>
-        <Group justify="space-between" px="md" py="sm">
-          <Text fw={500}>Transactions</Text>
-          <Text size="sm" c="dimmed">
+    <DirectoryLayout title="Bank transactions" isAdmin={isAdmin}>
+      <div className="bankDesk">
+        <div className="title">
+          <h1>Bank transactions</h1>
+          {importAction && (
+            <Button className="primary" onClick={importAction.onOpen}>
+              <IconUpload size={15} />
+              Import CSV
+            </Button>
+          )}
+        </div>
+        {importAction?.opened && <StatementImport {...importAction} />}
+        <TransactionFilters options={options} values={search} onChange={onFiltersChange} />
+        <div className="bankCount">
+          <h2>Transactions</h2>
+          <span>
             {totalCount} {totalCount === 1 ? "transaction" : "transactions"}
-          </Text>
-        </Group>
-        <Box pos="relative" mih={120} aria-busy={isFetching}>
-          <LoadingOverlay visible={isFetching} />
+          </span>
+          {result && totalCount > result.pageSize && (
+            <span>
+              Page {search.page} of {Math.ceil(totalCount / result.pageSize)}
+            </span>
+          )}
+        </div>
+        <div className="records" aria-busy={isFetching}>
           {error ? (
-            <Alert color="red" title="Unable to load bank transactions" m="md">
-              {error}
-            </Alert>
-          ) : null}
-          {!error && result && result.items.length > 0 ? (
-            <BankTransactionsTable
-              {...review}
-              entries={result.items}
-              entriesTotalCount={result.totalCount}
-              entriesTotalPages={Math.max(1, Math.ceil(result.totalCount / result.pageSize))}
-              showPagination={false}
-              radius={0}
-              page={search.page}
-              onPageChange={onPageChange}
-            />
-          ) : null}
-          {!error && result?.items.length === 0 ? <BankTransactionsEmptyState /> : null}
-        </Box>
-        {result && result.totalCount > result.pageSize ? (
-          <ResourcePagination
-            page={search.page}
-            pageSize={result.pageSize}
-            totalCount={result.totalCount}
-            onChange={onPageChange}
-            p="md"
-            label="Transactions"
-          />
-        ) : null}
-      </Section>
-    </Container>
-  )
-}
-
-function BankTransactionsEmptyState() {
-  return (
-    <Stack align="center" gap="sm" p="xl">
-      <Text fw={500}>No transactions found</Text>
-      <Text c="dimmed" size="sm">
-        Try changing the filters to see more transactions.
-      </Text>
-    </Stack>
+            <div className="empty" role="alert">
+              Unable to load bank transactions. {error}
+            </div>
+          ) : result?.items.length ? (
+            <TransactionRows {...review} entries={result.items} />
+          ) : isFetching ? (
+            <div className="empty" role="status">
+              Loading transactions…
+            </div>
+          ) : (
+            <div className="empty">
+              <strong>No transactions found</strong>Try changing the filters to see more transactions.
+            </div>
+          )}
+        </div>
+        {result && result.totalCount > result.pageSize && (
+          <Pages count={totalCount} page={search.page} size={result.pageSize} change={onPageChange} />
+        )}
+      </div>
+    </DirectoryLayout>
   )
 }

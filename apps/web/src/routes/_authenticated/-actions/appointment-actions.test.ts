@@ -4,6 +4,7 @@ const invalidateQueries = vi.fn<(input: { queryKey: unknown[] }) => void>()
 const mutationOptions: unknown[] = []
 
 vi.mock("@tanstack/react-query", () => ({
+  queryOptions: (options: unknown) => options,
   useMutation: vi.fn<(options: unknown) => { isPending: boolean; mutate: () => void }>((options) => {
     mutationOptions.push(options)
     return { isPending: false, mutate: vi.fn<() => void>() }
@@ -11,15 +12,24 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: vi.fn<() => { invalidateQueries: typeof invalidateQueries }>(() => ({ invalidateQueries })),
 }))
 
-vi.mock("@mantine/notifications", () => ({
+vi.mock("@prive-admin-tanstack/ui/notifications", () => ({
   notifications: { show: vi.fn<() => void>() },
 }))
 
 vi.mock("@/utils/trpc", () => ({
   trpc: {
+    salons: { list: { queryKey: () => ["salons", "list"] } },
+    personnel: { list: { queryKey: () => ["personnel", "list"] } },
+    customers: {
+      appointments: { list: { queryKey: () => ["customers", "appointments", "list"] } },
+      summary: { queryKey: () => ["customers", "summary"] },
+    },
     appointments: {
       create: { mutationOptions: () => ({ mutationKey: ["appointments", "create"] }) },
-      get: { queryOptions: ({ id }: { id: string }) => ({ queryKey: ["appointments", "get", id] }) },
+      get: {
+        queryKey: () => ["appointments", "get"],
+        queryOptions: ({ id }: { id: string }) => ({ queryKey: ["appointments", "get", id] }),
+      },
       linkPersonnel: { mutationOptions: () => ({ mutationKey: ["appointments", "linkPersonnel"] }) },
       list: {
         queryKey: () => ["appointments", "list"],
@@ -48,6 +58,26 @@ describe("appointment actions", () => {
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["appointments", "get", "appointment-1"] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["appointments", "list"] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "appointments", "list"] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "summary"] })
+  })
+
+  it("refreshes the calendar, appointment and customer records after a daily booking", async () => {
+    const { useSaveBookingAction } = await import("./appointment-actions")
+    const { weekOptions } = await import("../../-data/desk")
+    const saved = vi.fn<() => void>()
+    useSaveBookingAction(weekOptions("2026-11-24", "user"), saved)
+    const update = mutationOptions[0] as { onSuccess: () => Promise<void> }
+    await update.onSuccess()
+    expect(saved).toHaveBeenCalledOnce()
+    for (const queryKey of [
+      ["appointments", "list"],
+      ["appointments", "get"],
+      ["customers", "appointments", "list"],
+      ["customers", "summary"],
+    ]) {
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey })
+    }
   })
 
   it("keeps the existing master update action available", async () => {

@@ -1,89 +1,52 @@
-import { ActionIcon, Button, Card, Group, Menu, Stack, Text, Title } from "@mantine/core"
-import { IconCash, IconDots, IconUser, IconUsers } from "@tabler/icons-react"
-import { Link } from "@tanstack/react-router"
+import { IconCash, IconUsers } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
 
-type Person = { personnelId: string; personnel: { name: string } }
-type Customer = { id: string; name: string }
-
-export function AppointmentPeopleSection({
-  master,
-  personnel,
-  onChangeMaster,
-  onPickPersonnel,
-  onCreateTransaction,
-}: {
-  master: Customer
-  personnel: Person[]
-  onChangeMaster: () => void
-  onPickPersonnel: () => void
-  onCreateTransaction: (customerId: string) => void
-}) {
-  return (
-    <Group grow align="flex-start">
-      <Card withBorder>
-        <Group justify="space-between" mb="sm">
-          <Title order={5}>Master</Title>
-          <Button variant="subtle" size="xs" leftSection={<IconUser size={12} />} onClick={onChangeMaster}>
-            Change
-          </Button>
-        </Group>
-        <PersonCard person={master} onCreateTransaction={onCreateTransaction} />
-      </Card>
-
-      <Card withBorder>
-        <Group justify="space-between" mb="sm">
-          <Title order={5}>Personnel</Title>
-          <Button variant="subtle" size="xs" leftSection={<IconUsers size={12} />} onClick={onPickPersonnel}>
-            Pick
-          </Button>
-        </Group>
-        {personnel.length > 0 ? (
-          <Stack gap="xs">
-            {personnel.map((person) => (
-              <PersonCard
-                key={person.personnelId}
-                person={{ id: person.personnelId, name: person.personnel.name }}
-                onCreateTransaction={onCreateTransaction}
-              />
-            ))}
-          </Stack>
-        ) : (
-          <Text size="sm" c="dimmed">
-            No personnel assigned.
-          </Text>
-        )}
-      </Card>
-    </Group>
-  )
+import type { Customer, DetailProps } from "./appointment-detail-page"
+export function CustomerLink({ customer }: { customer: Customer }) {
+  return <a href={"/customers/" + customer.id}>{customer.name}</a>
 }
-
-function PersonCard({ person, onCreateTransaction }: { person: Customer; onCreateTransaction: (id: string) => void }) {
+export function AppointmentPeopleSection({
+  appointment: a,
+  onPanel,
+}: {
+  appointment: NonNullable<DetailProps["detailData"]["appointment"]>
+  onPanel: DetailProps["onPanel"]
+}) {
+  function person(customer: Customer) {
+    return (
+      <div key={customer.id} className="detailLine">
+        <CustomerLink customer={customer} />
+        <Button
+          aria-label={"New transaction for " + customer.name}
+          title="New transaction"
+          onClick={() => onPanel({ kind: "newTx", customer })}
+        >
+          <IconCash size={17} />
+        </Button>
+      </div>
+    )
+  }
   return (
-    <Card withBorder padding="xs">
-      <Group justify="space-between" gap="xs">
-        <Group gap="xs">
-          <IconUser size={12} />
-          <Text
-            renderRoot={(props) => <Link to="/customers/$customerId" params={{ customerId: person.id }} {...props} />}
-            c="blue"
-            size="sm"
-          >
-            {person.name}
-          </Text>
-        </Group>
-        <Menu shadow="md" width={180} position="bottom-end">
-          <Menu.Target>
-            <ActionIcon variant="subtle" size="sm" aria-label="Person actions">
-              <IconDots size={14} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item leftSection={<IconCash size={14} />} onClick={() => onCreateTransaction(person.id)}>
-              New transaction
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </Group>
-    </Card>
+    <article>
+      <div className="detailLine">
+        <h2>Master</h2>
+        <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
+          Change
+        </Button>
+      </div>
+      {person(a.master)}
+      <div className="detailLine">
+        <h2>Personnel</h2>
+        <Button aria-label="Pick personnel" onClick={() => onPanel({ kind: "people" })}>
+          <IconUsers size={15} />
+          Pick
+        </Button>
+      </div>
+      {a.personnel.length ? (
+        a.personnel.map((p) => person({ id: p.personnelId, name: p.personnel.name }))
+      ) : (
+        <div className="detailLine">No personnel assigned.</div>
+      )}
+    </article>
   )
 }

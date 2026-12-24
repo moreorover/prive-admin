@@ -1,0 +1,259 @@
+import type { ReactNode, ComponentProps } from "react"
+
+// @vitest-environment happy-dom
+import { createAgent } from "@ui-sdk/react/agent"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
+import { it, expect, vi, afterEach } from "vite-plus/test"
+
+import { CreateAppointmentDialog } from "@/components/appointments/create-appointment-dialog"
+import {
+  CashTransactionForm,
+  type CashTransactionFormSubmit,
+} from "@/components/cash-transactions/cash-transaction-form"
+import SignInForm from "@/components/sign-in-form"
+
+import { ProfilePage } from "../_authenticated/-components/profile-page"
+import { CreateUserDialog } from "../_authenticated/admin/-components/user-dialogs"
+import { DocumentMatchPage } from "../_authenticated/documents/$documentId/-components/match-page"
+import { TwoFactorPage } from "./two-factor-page"
+
+vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000", apiUrl: (s: string) => s }))
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+vi.mock("./access-layout", () => ({ AccessLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
+let cleanup: () => void
+function render(element: ReactNode) {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  cleanup = () => {
+    root.unmount()
+    host.remove()
+  }
+  flushSync(() => root.render(element))
+  const agent = createAgent()
+  return async (ref: string, value: string) => {
+    expect((await agent.act({ steps: [{ ref, action: "setValue", args: [value] }] })).ok).toBe(true)
+  }
+}
+afterEach(() => cleanup?.())
+function click(label: string) {
+  const button = Array.from(document.querySelectorAll<HTMLElement>("button,[role=option],[role=checkbox]")).find(
+    (el) => el.getAttribute("aria-label") === label || el.textContent.trim() === label,
+  )
+  expect(button).toBeDefined()
+  flushSync(() => button!.click())
+}
+it("sends a signed cash amount in minor units and keeps the selected customer", async () => {
+  const submit = vi.fn<(v: CashTransactionFormSubmit) => void>()
+  const fill = render(
+    <CashTransactionForm
+      customers={[{ id: "c", name: "Customer A" }]}
+      customerSearch=""
+      onCustomerSearchChange={() => {}}
+      initialValues={{
+        customerId: "c",
+        createdAt: "2026-12-22",
+        currency: "EUR",
+        description: "",
+        notes: "",
+        amountMajor: 0,
+      }}
+      submitLabel="Save"
+      onSubmit={submit}
+    />,
+  )
+  click("Save")
+  expect(submit).not.toHaveBeenCalled()
+  expect(document.body.textContent).toContain("Amount cannot be zero")
+  await fill("Signed amount", "-12.34")
+  expect(document.body.textContent).not.toContain("Amount cannot be zero")
+  await fill("Description", "  Supplies  ")
+  click("Save")
+  expect(submit).toHaveBeenCalledWith({
+    customerId: "c",
+    createdAt: "2026-12-22",
+    currency: "EUR",
+    description: "Supplies",
+    notes: null,
+    amount: -1234,
+  })
+})
+it("supports passkey sign-in and validates email before submitting", async () => {
+  const passkey = vi.fn<() => void>()
+  const signIn = vi.fn<ComponentProps<typeof SignInForm>["handleSubmit"]>()
+  const fill = render(
+    <SignInForm submitting={false} passkeySubmitting={false} handleSubmit={signIn} handlePasskeySignIn={passkey} />,
+  )
+  click("Sign in with a passkey")
+  expect(passkey).toHaveBeenCalledOnce()
+  click("Sign In")
+  expect(signIn).not.toHaveBeenCalled()
+  await fill("Email", "test@example.com")
+  click("Show Password")
+  await fill("Password", "example-password")
+  click("Sign In")
+  expect(signIn).toHaveBeenCalledWith({ email: "test@example.com", password: "example-password", rememberMe: true })
+})
+it("rejects incomplete verification codes", async () => {
+  const submit = vi.fn<(values: { code: string }) => void>()
+  const fill = render(<TwoFactorPage submitting={false} submit={submit} />)
+  await fill("Authentication code", "1234")
+  click("Verify and sign in")
+  expect(submit).not.toHaveBeenCalled()
+  await fill("Authentication code", "123456")
+  click("Verify and sign in")
+  expect(submit.mock.calls[0]?.[0]).toEqual({ code: "123456" })
+})
+it("books the chosen calendar time with all three selected resources", async () => {
+  const submit = vi.fn<ComponentProps<typeof CreateAppointmentDialog>["onCreate"]>()
+  const fill = render(
+    <CreateAppointmentDialog
+      open
+      defaultStartsAt="2026-12-22 09:00:00"
+      onOpenChange={() => {}}
+      onCreate={submit}
+      clientSearch=""
+      masterSearch=""
+      onClientSearchChange={() => {}}
+      onMasterSearchChange={() => {}}
+      clientOptions={[{ value: "c", label: "Client A" }]}
+      masterOptions={[{ value: "m", label: "Master A" }]}
+      salonOptions={[{ value: "s", label: "Salon A" }]}
+    />,
+  )
+  await fill("Name", "Consultation")
+  click("Pick time")
+  click("10:15")
+  for (const field of ["Client", "Master", "Salon"]) {
+    click(field)
+    click(field + " A")
+  }
+  click("Create")
+  expect(submit).toHaveBeenCalledWith({
+    name: "Consultation",
+    clientId: "c",
+    masterId: "m",
+    salonId: "s",
+    startsAt: new Date(2026, 11, 22, 10, 15).toISOString(),
+  })
+})
+it("keeps user creation open on a rejected save", async () => {
+  const close = vi.fn<() => void>()
+  const create = vi
+    .fn<ComponentProps<typeof CreateUserDialog>["onSubmit"]>()
+    .mockRejectedValue(new Error("Already exists"))
+  const fill = render(<CreateUserDialog opened pending={false} onClose={close} onSubmit={create} />)
+  await fill("Name", "Example")
+  await fill("Email", "test@example.com")
+  click("Show Temporary password")
+  await fill("Temporary password", "example-password")
+  click("Create user")
+  await vi.waitFor(() => expect(create).toHaveBeenCalledOnce())
+  expect(close).not.toHaveBeenCalled()
+})
+it("matches a document against a filtered entry beyond the first page", async () => {
+  const assign = vi.fn<(id: string) => void>()
+  const items = Array.from({ length: 11 }, (_, i) => ({
+    id: String(i),
+    date: "2026-12-22",
+    counterpartyName: "Contact " + i,
+    amount: 1234,
+    currency: "EUR",
+    direction: "C",
+    status: "PENDING",
+    bankAccount: { id: "a", displayName: "Example", bankName: null, legalEntity: { id: "e", name: "Test" } },
+  }))
+  const fill = render(
+    <DocumentMatchPage
+      documentQuery={{
+        isPending: false,
+        isError: false,
+        data: {
+          id: "d",
+          originalName: "record.pdf",
+          contentType: "application/pdf",
+          uploadedAt: "2026-12-22",
+          bankStatementEntryId: null,
+        },
+      }}
+      page={1}
+      matchCandidatesData={items}
+      matchCandidatesIsError={false}
+      assignPending={false}
+      onAssign={assign}
+      onPageChange={() => {}}
+    />,
+  )
+  await fill("Counterparty", "Contact 10")
+  click("Match document")
+  expect(assign).toHaveBeenCalledWith("10")
+})
+
+function profileProps(): ComponentProps<typeof ProfilePage> {
+  const noop = () => {}
+  const done = async () => {}
+  return {
+    pwOpen: false,
+    setPwOpen: noop,
+    verifyPending: false,
+    passwordPending: false,
+    onVerifyEmail: noop,
+    onPassword: done,
+    current: { user: { name: "Test user", email: "test@example.com", emailVerified: true }, session: { id: "local" } },
+    isPending: false,
+    sessions: [],
+    passkeys: [],
+    preferredCurrency: "EUR",
+    terminatingId: undefined,
+    revokePending: false,
+    updateProfilePending: false,
+    onTerminatingIdChange: noop,
+    onRevokeSession: done,
+    onUpdateProfile: done,
+    passkeyPending: false,
+    onAddPasskey: done,
+    revokingPasskeyId: undefined,
+    onRevokePasskey: done,
+    twoFactorEnabled: false,
+    twoFactorPending: false,
+    twoFactorSetup: null,
+    onEnableTwoFactor: done,
+    onVerifyTwoFactor: async () => true,
+    onCloseTwoFactorSetup: noop,
+  }
+}
+it("renders an enrollment QR locally and requires six digits before verification", async () => {
+  const verify = vi.fn<ComponentProps<typeof ProfilePage>["onVerifyTwoFactor"]>().mockResolvedValue(true)
+  const fill = render(
+    <ProfilePage
+      {...profileProps()}
+      twoFactorSetup={{ totpURI: "otpauth://totp/Fixture?secret=TESTONLY", backupCodes: ["test-backup"] }}
+      onVerifyTwoFactor={verify}
+    />,
+  )
+  click("Enable 2FA")
+  expect(document.querySelector("[role=dialog] svg title")?.textContent).toBe("Scan with your authenticator app")
+  expect(document.body.textContent).toContain("test-backup")
+  await fill("Authenticator code", "1234")
+  click("Verify and enable")
+  expect(verify).not.toHaveBeenCalled()
+  await fill("Authenticator code", "123456")
+  click("Verify and enable")
+  expect(verify).toHaveBeenCalledWith("123456")
+})
+it("blocks mismatched passwords and honors the session checkbox", async () => {
+  const change = vi.fn<ComponentProps<typeof ProfilePage>["onPassword"]>().mockResolvedValue(undefined)
+  const fill = render(<ProfilePage {...profileProps()} pwOpen onPassword={change} />)
+  await fill("Current Password", "test-current")
+  await fill("New Password", "test-new-password")
+  await fill("Confirm Password", "does-not-match")
+  click("Update")
+  expect(change).not.toHaveBeenCalled()
+  expect(document.body.textContent).toContain("Passwords do not match")
+  await fill("Confirm Password", "test-new-password")
+  flushSync(() => document.querySelector<HTMLElement>("[role=dialog] [role=checkbox]")!.click())
+  click("Update")
+  expect(change).toHaveBeenCalledWith(expect.objectContaining({ password: "test-new-password", signOut: false }))
+})

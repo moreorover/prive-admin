@@ -32,6 +32,7 @@ function RouteComponent() {
 
   return (
     <OverviewTab
+      legalEntityId={legalEntityId}
       year={year}
       currentYear={currentYear}
       bankAccounts={bankAccounts}

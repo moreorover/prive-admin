@@ -1,27 +1,44 @@
-import type { ComponentProps } from "react"
-
-import { Button } from "@mantine/core"
+import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { SalonsTable } from "@/components/salons-table"
-import { Section } from "@/components/section"
-
-export function SalonsTab({ salons }: { salons: ComponentProps<typeof SalonsTable>["salons"] }) {
+export function SalonsTab({
+  salons,
+  entityId,
+}: {
+  entityId: string
+  salons: { id: string; name: string; address: string | null }[]
+}) {
   return (
     <>
-      <BreadcrumbItem label="Salons" order={30} />
-      <Section
-        title="Salons"
-        description="Locations associated with this legal entity."
-        actions={
-          <Button size="sm" variant="default" renderRoot={(props) => <Link to="/salons/new" {...props} />}>
-            New salon
-          </Button>
-        }
-      >
-        <SalonsTable salons={salons} />
-      </Section>
+      <div className="entityBar">
+        <h2>All salons</h2>
+        <Link className="entityAction" to="/salons/new" search={{ entityId }}>
+          <IconPlus size={15} />
+          New salon
+        </Link>
+      </div>
+      <div className="records">
+        {salons.length ? (
+          salons.map((s) => (
+            <div key={s.id} className="salonRow">
+              <div>
+                <strong>{s.name}</strong>
+                <small>{s.address || "—"}</small>
+              </div>
+              <Link
+                to="/salons/$salonId"
+                params={{ salonId: s.id }}
+                search={{ entityId }}
+                aria-label={"Edit " + s.name}
+              >
+                Edit
+              </Link>
+            </div>
+          ))
+        ) : (
+          <p>No salons.</p>
+        )}
+      </div>
     </>
   )
 }

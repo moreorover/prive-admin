@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useLocation } from "@tanstack/react-router"
+import { useState } from "react"
 
+import { getLegalEntitySectionFromPath } from "@/lib/legal-entity-navigation"
 import { trpc } from "@/utils/trpc"
 
+import { entityDirectory } from "../-data/directory"
 import { useUpdateLegalEntityAction } from "./-actions/legal-entity-actions"
 import { LegalEntityLayout } from "./-components/route-page"
 
@@ -11,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntit
   loader: async ({ context, params }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(trpc.legalEntities.get.queryOptions({ id: params.legalEntityId })),
-      context.queryClient.ensureQueryData(trpc.legalEntities.list.queryOptions({ pageSize: 100 })),
+      context.queryClient.ensureQueryData(entityDirectory(context.queryClient)),
     ])
   },
 })
@@ -19,15 +22,30 @@ export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntit
 function RouteComponent() {
   const { legalEntityId } = Route.useParams()
   const legalEntityQuery = useQuery(trpc.legalEntities.get.queryOptions({ id: legalEntityId }))
-  const legalEntitiesData = useQuery(trpc.legalEntities.list.queryOptions({ pageSize: 100 })).data
-  const save = useUpdateLegalEntityAction({ legalEntityId })
+  const legalEntitiesData = useQuery(entityDirectory(Route.useRouteContext().queryClient)).data
+  const [editing, setEditing] = useState<string | null>(null)
+  const navigate = Route.useNavigate()
+  const section = useLocation({ select: (l) => getLegalEntitySectionFromPath(l.pathname) })
+  const save = useUpdateLegalEntityAction({ legalEntityId, onUpdated: () => setEditing(null) })
 
   return (
     <LegalEntityLayout
-      legalEntityQuery={legalEntityQuery}
-      legalEntities={legalEntitiesData?.items ?? []}
+      isAdmin={Route.useRouteContext().isAdmin}
+      entity={legalEntityQuery.data}
+      error={legalEntityQuery.error?.message}
+      section={section}
+      onSwitch={(id) =>
+        navigate({ to: `/legal-entities/$legalEntityId/${section}`, params: { legalEntityId: id }, search: true })
+      }
+      editing={editing === legalEntityId}
+      onEdit={(open) => {
+        save.reset()
+        setEditing(open ? legalEntityId : null)
+      }}
+      saveError={save.error?.message}
+      legalEntities={legalEntitiesData ?? []}
       savePending={save.isPending}
-      onSaveLegalEntity={(values) => save.mutateAsync(values)}
+      onSaveLegalEntity={(values) => save.mutate(values)}
     />
   )
 }

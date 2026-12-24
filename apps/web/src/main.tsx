@@ -5,6 +5,7 @@ import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 
 import { router } from "./router"
+import "./ui-sdk-agent"
 import { queryClient, trpc } from "./utils/trpc"
 
 const rootElement = document.getElementById("app")

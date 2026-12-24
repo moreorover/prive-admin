@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { MantineProvider } from "@mantine/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRoot } from "react-dom/client"
 import { expect, it, vi } from "vite-plus/test"
@@ -14,7 +13,6 @@ import {
   appointmentTransactionsQueryOptions,
 } from "./appointment-detail-data"
 
-vi.mock("@/components/breadcrumbs", () => ({ BreadcrumbItem: () => null, BreadcrumbPortal: () => null }))
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
@@ -88,11 +86,9 @@ it("keeps the selection pending and reopens empty after a successful assignment"
   try {
     root.render(
       <QueryClientProvider client={client}>
-        <MantineProvider env="test">
-          <LocaleProvider value={{ locale: "en", timeZone: "UTC" }}>
-            <Component />
-          </LocaleProvider>
-        </MantineProvider>
+        <LocaleProvider value={{ locale: "en", timeZone: "UTC" }}>
+          <Component />
+        </LocaleProvider>
       </QueryClientProvider>,
     )
     await vi.waitFor(() => expect(button("Pick")).toBeDefined())
@@ -102,9 +98,12 @@ it("keeps the selection pending and reopens empty after a successful assignment"
     await vi.waitFor(() => expect(button("Confirm")?.disabled).toBe(false))
     button("Confirm")!.click()
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(document.querySelector<HTMLInputElement>('[aria-label="Select Alice"]')?.checked).toBe(true)
+    expect(document.querySelector<HTMLInputElement>('[aria-label="Select Alice"]')?.getAttribute("aria-checked")).toBe(
+      "true",
+    )
     completeLink(Response.json([{ result: { data: null } }]))
-    await vi.waitFor(() => expect(button("Confirm")).toBeUndefined())
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Select Alice"]')).toBeNull())
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull())
     button("Pick")!.click()
     await vi.waitFor(() => expect(button("Confirm")?.disabled).toBe(true))
     expect(document.querySelector('[aria-label="Select Alice"]')).toBeNull()

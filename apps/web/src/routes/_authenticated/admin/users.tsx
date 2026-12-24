@@ -1,7 +1,9 @@
-import { useDebouncedCallback } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
+import { useDebouncedCallback } from "use-debounce"
+
+import { useSearchDraft } from "@/lib/use-search-draft"
 
 import type { UserRecord } from "./-components/user-dialogs"
 
@@ -33,24 +35,36 @@ function RouteComponent() {
     navigate({ search: { page: 1, search: nextSearch }, replace: true })
   }, searchNavigationDebounceMs)
 
+  const [draft, setDraft] = useSearchDraft(searchValue, navigateToSearch)
   return (
     <AdminUsersPage
-      key={searchValue}
       page={page}
-      searchValue={searchValue}
+      searchValue={draft}
       data={data}
-      actions={actions}
+      actions={{
+        createUser: { pending: actions.createUser.isPending, run: actions.createUser.mutateAsync },
+        updateUser: { pending: actions.updateUser.isPending, run: actions.updateUser.mutateAsync },
+        setRole: { pending: actions.setRole.isPending, run: actions.setRole.mutateAsync },
+        setPassword: { pending: actions.setPassword.isPending, run: actions.setPassword.mutateAsync },
+        banUser: { pending: actions.banUser.isPending, run: actions.banUser.mutateAsync },
+        unbanUser: { pending: actions.unbanUser.isPending, run: actions.unbanUser.mutateAsync },
+        revokeSessions: { pending: actions.revokeSessions.isPending, run: actions.revokeSessions.mutateAsync },
+        revokeSession: { pending: actions.revokeSession.isPending, run: actions.revokeSession.mutateAsync },
+        impersonateUser: { pending: actions.impersonateUser.isPending, run: actions.impersonateUser.mutateAsync },
+        removeUser: { pending: actions.removeUser.isPending, run: actions.removeUser.mutateAsync },
+      }}
       sessionsUser={sessionsUser}
       sessions={sessions.data?.sessions ?? []}
       sessionsPending={sessions.isPending}
       onOpenSessions={setSessionsUser}
       onCloseSessions={() => setSessionsUser(null)}
       onSearchChange={(nextSearch) => {
+        setDraft(nextSearch)
         navigateToSearch(nextSearch)
       }}
       onPageChange={(nextPage) => {
         navigateToSearch.cancel()
-        navigate({ search: { page: nextPage, search: searchValue } })
+        navigate({ search: { page: draft === searchValue ? nextPage : 1, search: draft } })
       }}
     />
   )

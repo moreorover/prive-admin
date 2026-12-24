@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { type Currency } from "@/lib/currency"
@@ -153,6 +153,12 @@ export function useBankAccountActions({
 }) {
   const queryClient = useQueryClient()
 
+  const refreshAccountViews = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.bankStatementEntries.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey }),
+    ])
   const update = useMutation({
     ...trpc.bankAccounts.update.mutationOptions(),
     onSuccess: async (_, values) => {
@@ -163,11 +169,9 @@ export function useBankAccountActions({
               queryKey: trpc.bankAccounts.get.queryOptions({ id: bankAccountId }).queryKey,
             })
           : Promise.resolve(),
-        queryClient.invalidateQueries({
-          queryKey: trpc.legalEntities.get.queryOptions({ id: values.legalEntityId }).queryKey,
-        }),
+        queryClient.invalidateQueries({ queryKey: trpc.legalEntities.get.queryKey() }),
       ])
-      await queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey })
+      await refreshAccountViews()
       onUpdated?.(values)
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
@@ -177,10 +181,8 @@ export function useBankAccountActions({
     ...trpc.bankAccounts.create.mutationOptions(),
     onSuccess: async (_, values) => {
       notifications.show({ color: "green", message: "Saved" })
-      await queryClient.invalidateQueries({
-        queryKey: trpc.legalEntities.get.queryOptions({ id: values.legalEntityId }).queryKey,
-      })
-      await queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey })
+      await queryClient.invalidateQueries({ queryKey: trpc.legalEntities.get.queryKey() })
+      await refreshAccountViews()
       onCreated?.(values)
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),

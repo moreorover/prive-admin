@@ -1,14 +1,40 @@
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { createFileRoute, redirect } from "@tanstack/react-router"
+import { useState } from "react"
 
 import { authClient } from "@/lib/auth-client"
 
 import { TwoFactorPage } from "./-components/two-factor-page"
 
 export const Route = createFileRoute("/two-factor")({
-  component: TwoFactorPage,
+  component: RouteComponent,
   beforeLoad: async () => {
     const session = await authClient.getSession()
     if (session.error) throw new Error(session.error.message || "Failed to load session")
     if (session.data) throw redirect({ to: "/customers" })
   },
 })
+
+function RouteComponent() {
+  const navigate = Route.useNavigate()
+  const [submitting, setSubmitting] = useState(false)
+  const submit = ({ code }: { code: string }) => {
+    setSubmitting(true)
+    void authClient.twoFactor
+      .verifyTotp({ code, trustDevice: false })
+      .then((result) => {
+        if (result.error) {
+          notifications.show({ color: "red", message: result.error.message })
+          return
+        }
+        notifications.show({ color: "green", message: "Two-factor verification successful" })
+        navigate({ to: "/customers" })
+      })
+      .catch((error) => {
+        notifications.show({ color: "red", message: error instanceof Error ? error.message : "Verification failed" })
+      })
+      .finally(() => setSubmitting(false))
+  }
+
+  return <TwoFactorPage submitting={submitting} submit={submit} />
+}

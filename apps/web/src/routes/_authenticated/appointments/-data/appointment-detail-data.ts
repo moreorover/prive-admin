@@ -1,8 +1,10 @@
-import { useQuery } from "@tanstack/react-query"
+import { queryOptions, useQuery } from "@tanstack/react-query"
 
-import { type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
+import { type HairAssignedRow } from "@/components/hair-assigned/row"
 import { isCurrency, type Currency } from "@/lib/currency"
-import { trpc } from "@/utils/trpc"
+import { trpc, trpcClient } from "@/utils/trpc"
+
+import { allPages } from "../../../-data/desk"
 
 export const APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE = 25
 export const AVAILABLE_HAIR_ORDERS_PAGE_SIZE = 100
@@ -35,9 +37,15 @@ export function appointmentTransactionsQueryOptions(appointmentId: string, page:
 }
 
 export function availableHairOrdersListQueryOptions() {
-  return trpc.hairOrders.list.queryOptions({
-    availability: "availableForAssignment",
-    pageSize: AVAILABLE_HAIR_ORDERS_PAGE_SIZE,
+  return queryOptions({
+    queryKey: [...trpc.hairOrders.list.queryKey(), "availableForAssignment", "all"],
+    queryFn: ({ signal }) =>
+      allPages((page) =>
+        trpcClient.hairOrders.list.query(
+          { availability: "availableForAssignment", page, pageSize: AVAILABLE_HAIR_ORDERS_PAGE_SIZE },
+          { signal },
+        ),
+      ),
   })
 }
 
@@ -80,12 +88,22 @@ export function useAppointmentDetailData({
   const transactionsQueryOptions = appointmentTransactionsQueryOptions(appointmentId, transactionsPage)
 
   const { data: appointment } = useQuery(appointmentQueryOptions)
-  const { data: availableHairOrdersData, isLoading: availableHairOrdersLoading } = useQuery({
+  const {
+    data: availableHairOrdersData,
+    isError: ordersError,
+    isLoading: availableHairOrdersLoading,
+  } = useQuery({
     ...availableHairOrdersQueryOptions,
     enabled: availableHairOrdersEnabled,
   })
-  const { data: hairAssignedData } = useQuery(hairAssignedQueryOptions)
-  const { data: transactionsData } = useQuery(transactionsQueryOptions)
+  const { data: hairAssignedData, isLoading: hairLoading } = useQuery({
+    ...hairAssignedQueryOptions,
+    throwOnError: true,
+  })
+  const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
+    ...transactionsQueryOptions,
+    throwOnError: true,
+  })
   const { data: userSettings } = useQuery(trpc.userSettings.get.queryOptions())
 
   const hairAssigned = (hairAssignedData?.items ?? []) as HairAssignedRow[]
@@ -103,8 +121,11 @@ export function useAppointmentDetailData({
 
   return {
     appointment,
+    ordersError,
+    hairLoading,
+    transactionsLoading,
     appointmentQueryOptions,
-    availableHairOrders: availableHairOrdersData?.items ?? [],
+    availableHairOrders: availableHairOrdersData ?? [],
     availableHairOrdersLoading,
     availableHairOrdersQueryOptions,
     hairAssigned,

@@ -4,8 +4,8 @@
 
 - **TypeScript** - For type safety and improved developer experience
 - **TanStack Router** - File-based routing for the React SPA
-- **Mantine** - React component library (`@mantine/core`, `@mantine/form`, charts, dates, schedule, notifications, modals)
-- **Shared UI package** - Mantine `MantineProvider`, theme, and color-scheme helpers live in `packages/ui`
+- **UI SDK** - React controls, dialogs and notifications
+- **Shared UI package** - Color scheme, notification region and global styles in `packages/ui`
 - **Drizzle** - TypeScript-first ORM
 - **Cloudflare D1** - SQLite-compatible database engine
 - **Authentication** - Better-Auth
@@ -61,25 +61,12 @@ vp run db:generate
 
 ## UI Customization
 
-React web apps in this stack share Mantine setup through `packages/ui`.
+The shared provider in `packages/ui/src/provider.tsx` manages the color scheme and UI SDK toast region. Base styles live in `packages/ui/src/styles/globals.css`. The console styles and shared form fields live in `apps/web/src/routes/-components`.
 
-- Tweak the theme in `packages/ui/src/theme.ts`
-- Adjust the provider (color scheme, modals, notifications) in `packages/ui/src/provider.tsx`
-- Edit global styles in `packages/ui/src/styles/globals.css`
-- Mantine PostCSS preset config lives in `packages/ui/postcss.config.cjs`
-
-Import shared exports like this:
+Import controls from their individual UI SDK entries.
 
 ```tsx
-import { Provider as UIProvider } from "@prive-admin-tanstack/ui/provider"
-import { theme } from "@prive-admin-tanstack/ui/theme"
-import "@prive-admin-tanstack/ui/globals.css"
-```
-
-Mantine components are imported directly from `@mantine/*` packages in app code:
-
-```tsx
-import { Button } from "@mantine/core"
+import { Button } from "@ui-sdk/react/button"
 ```
 
 ## Git Hooks and Formatting
@@ -99,7 +86,7 @@ prive-admin-tanstack/
 │   ├── config/      # Shared TS / tooling config
 │   ├── db/          # Database schema & queries (Drizzle)
 │   ├── env/         # Shared env loading & validation
-│   └── ui/          # Mantine provider, theme, and global styles
+│   └── ui/          # UI SDK notifications, appearance, and global styles
 ```
 
 ## Available Scripts

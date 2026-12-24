@@ -1,21 +1,20 @@
-import type { ComponentProps } from "react"
+import { IconPlus } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
 
-import { Button, Stack, Text, TextInput } from "@mantine/core"
-import { IconPlus, IconSearch } from "@tabler/icons-react"
+import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { CreateHairAssignedDialog } from "@/components/hair-assigned/create-hair-assigned-dialog"
-import { DeleteHairAssignedDialog } from "@/components/hair-assigned/delete-hair-assigned-dialog"
-import { EditHairAssignedDialog } from "@/components/hair-assigned/edit-hair-assigned-dialog"
-import { HairAssignedTable, type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
-import { Section } from "@/components/section"
+import { formatMinor } from "@/lib/currency"
 
 import { HAIR_SALES_PAGE_SIZE, useHairSalesData } from "../-data/hair-sales-data"
+import { Editor, ConfirmDelete, SearchBox, Pages } from "../../-components/customer-controls"
+import { HairForm } from "../../../-components/hair-sale-form"
+import { HairSaleRow } from "../../../-components/hair-sale-row"
 
 type HairSalesData = ReturnType<typeof useHairSalesData>
 
 export function HairSalesPage({
   customerId,
+  error,
   searchValue,
   data,
   hairCreateOpen,
@@ -33,6 +32,7 @@ export function HairSalesPage({
   onUpdate,
   onDelete,
 }: {
+  error?: string
   customerId: string
   searchValue: string
   data: HairSalesData
@@ -47,119 +47,69 @@ export function HairSalesPage({
   onHairDeleteItemChange: (item: HairAssignedRow | null) => void
   onSearchChange: (search: string) => void
   onPageChange: (page: number) => void
-  onCreate: ComponentProps<typeof CreateHairAssignedDialog>["onCreate"]
-  onUpdate: ComponentProps<typeof EditHairAssignedDialog>["onUpdate"]
+  onCreate: (values: { hairOrderId: string; clientId: string; appointmentId: null }) => void
+  onUpdate: (values: { id: string; soldAt?: Date; weightInGrams: number; soldFor: number }) => void
   onDelete: (id: string) => void
 }) {
-  const normalizedSearch = searchValue.trim()
-  const {
-    availableHairOrders,
-    availableHairOrdersLoading,
-    hairAssigned,
-    totalCount,
-    totalPages,
-    clampedPage,
-    hasItemsOnCurrentPage,
-  } = data
-
+  const close = () => (hairCreateOpen ? onHairCreateOpenChange(false) : onHairEditItemChange(null))
+  const pending = createPending || updatePending
   return (
     <>
-      <BreadcrumbItem label="Hair sales" order={30} />
-      <Section
-        title="Hair Sales"
-        description="Hair sales tied to this customer."
-        actions={
-          <>
-            <TextInput
-              label="Search"
-              placeholder="Search hair sales"
-              leftSection={<IconSearch size={16} />}
-              value={searchValue}
-              onChange={(event) => {
-                onSearchChange(event.currentTarget.value)
-              }}
-              w={260}
-            />
-            <Button
-              variant="default"
-              size="sm"
-              leftSection={<IconPlus size={12} />}
-              onClick={() => onHairCreateOpenChange(true)}
-            >
-              New
-            </Button>
-          </>
-        }
-        padding={hasItemsOnCurrentPage ? 0 : "lg"}
-      >
-        <Stack gap="md">
-          {hasItemsOnCurrentPage ? (
-            <HairAssignedTable items={hairAssigned}>
-              <HairAssignedTable.Client />
-              <HairAssignedTable.Source />
-              <HairAssignedTable.HairOrder />
-              <HairAssignedTable.SoldAt />
-              <HairAssignedTable.Weight />
-              <HairAssignedTable.SoldFor />
-              <HairAssignedTable.Profit />
-              <HairAssignedTable.PricePerGram />
-              <HairAssignedTable.Actions onEdit={onHairEditItemChange} onDelete={onHairDeleteItemChange} />
-              <HairAssignedTable.Pagination
-                page={clampedPage}
-                pageSize={HAIR_SALES_PAGE_SIZE}
-                itemCount={hairAssigned.length}
-                totalCount={totalCount}
-                onChange={onPageChange}
-                label={`${totalCount} hair sale${totalCount === 1 ? "" : "s"} · Page ${clampedPage} of ${totalPages}`}
-                px="md"
-                pb="md"
-              />
-            </HairAssignedTable>
-          ) : (
-            <Text size="sm" c="dimmed" p="lg">
-              {normalizedSearch ? "No hair sales match your search." : "No hair sales on this page."}
-            </Text>
-          )}
-        </Stack>
-
-        <CreateHairAssignedDialog
-          open={hairCreateOpen}
-          onOpenChange={onHairCreateOpenChange}
-          clientId={customerId}
-          appointmentId={null}
-          loading={createPending}
-          onCreate={(values) => {
-            onCreate(values)
-            onHairCreateOpenChange(false)
-          }}
-          availableOrders={availableHairOrders}
-          availableOrdersLoading={availableHairOrdersLoading}
+      <div className="customerTools">
+        <SearchBox resource="hair sales" value={searchValue} change={onSearchChange} />
+        <Button className="primary" onClick={() => onHairCreateOpenChange(true)}>
+          <IconPlus size={15} />
+          New hair sale
+        </Button>
+      </div>
+      <div className="records">
+        {data.hairAssigned.map((row) => (
+          <HairSaleRow
+            key={row.id}
+            row={row}
+            onHairEditItemChange={onHairEditItemChange}
+            onHairDeleteItemChange={onHairDeleteItemChange}
+          />
+        ))}
+        {!data.hairAssigned.length && (
+          <div className="empty">{searchValue.trim() ? "No hair sales match your search." : "No hair sales yet."}</div>
+        )}
+      </div>
+      <Pages count={data.totalCount} page={data.clampedPage} size={HAIR_SALES_PAGE_SIZE} change={onPageChange} />
+      {(hairCreateOpen || hairEditItem) && (
+        <Editor
+          title={hairCreateOpen ? "New hair sale" : "Edit hair sale"}
+          description={hairEditItem?.appointmentId ? "Appointment sale" : "Individual sale"}
+          pending={pending}
+          error={error}
+          close={close}
+        >
+          <HairForm
+            row={hairEditItem}
+            individual={!!hairEditItem && !hairEditItem.appointmentId}
+            detailData={data}
+            pending={pending}
+            onCreate={(hairOrderId) => onCreate({ hairOrderId, appointmentId: null, clientId: customerId })}
+            onUpdateHairAssigned={onUpdate}
+            close={close}
+          />
+        </Editor>
+      )}
+      {hairDeleteItem && (
+        <ConfirmDelete
+          title="Delete hair sale"
+          description={
+            hairDeleteItem.weightInGrams +
+            " g · " +
+            formatMinor(hairDeleteItem.soldFor, "EUR") +
+            ". This cannot be undone."
+          }
+          pending={deletePending}
+          error={error}
+          close={() => onHairDeleteItemChange(null)}
+          remove={() => onDelete(hairDeleteItem.id)}
         />
-        {hairEditItem && (
-          <EditHairAssignedDialog
-            open={!!hairEditItem}
-            onOpenChange={(open) => !open && onHairEditItemChange(null)}
-            hairAssigned={hairEditItem}
-            loading={updatePending}
-            onUpdate={(values) => {
-              onUpdate(values)
-              onHairEditItemChange(null)
-            }}
-          />
-        )}
-        {hairDeleteItem && (
-          <DeleteHairAssignedDialog
-            open={!!hairDeleteItem}
-            onOpenChange={(open) => !open && onHairDeleteItemChange(null)}
-            hairAssigned={hairDeleteItem}
-            loading={deletePending}
-            onDelete={(id) => {
-              onDelete(id)
-              onHairDeleteItemChange(null)
-            }}
-          />
-        )}
-      </Section>
+      )}
     </>
   )
 }

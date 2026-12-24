@@ -1,7 +1,5 @@
 import type { ComponentProps, ReactNode } from "react"
 
-import { MantineProvider } from "@mantine/core"
-import { theme } from "@prive-admin-tanstack/ui/theme"
 import { createElement, Fragment } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vite-plus/test"
@@ -26,13 +24,9 @@ const cashTransactionRows = [
 function renderCashTransactionsTable(children: ReactNode) {
   return renderToStaticMarkup(
     createElement(
-      MantineProvider,
-      { theme },
-      createElement(
-        CashTransactionsTable,
-        { items: cashTransactionRows } as ComponentProps<typeof CashTransactionsTable>,
-        children,
-      ),
+      CashTransactionsTable,
+      { items: cashTransactionRows } as ComponentProps<typeof CashTransactionsTable>,
+      children,
     ),
   )
 }

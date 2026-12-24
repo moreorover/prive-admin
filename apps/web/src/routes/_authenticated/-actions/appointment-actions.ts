@@ -1,7 +1,28 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { trpc } from "@/utils/trpc"
+
+import { type Draft, type weekOptions, saveBooking } from "../../-data/desk"
+
+export function useSaveBookingAction(options: ReturnType<typeof weekOptions>, onSaved: () => void) {
+  const cache = useQueryClient()
+  return useMutation({
+    mutationFn: async (values: Draft) => {
+      const latest = await cache.fetchQuery({ ...options, staleTime: 0 })
+      return saveBooking(values, latest)
+    },
+    onSuccess: async () => {
+      onSaved()
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: trpc.appointments.list.queryKey() }),
+        cache.invalidateQueries({ queryKey: trpc.appointments.get.queryKey() }),
+        cache.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() }),
+        cache.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() }),
+      ])
+    },
+  })
+}
 
 type QueryInvalidation = { queryKey: QueryKey }
 
@@ -43,6 +64,8 @@ export function useAppointmentPersonnelActions({
     ...trpc.appointments.update.mutationOptions(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: appointmentQueryKey })
+      queryClient.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() })
+      queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() })
       queryClient.invalidateQueries({ queryKey: trpc.appointments.list.queryKey() })
       notifications.show({ color: "green", message: "Appointment updated." })
       onAppointmentUpdated?.()
@@ -54,6 +77,8 @@ export function useAppointmentPersonnelActions({
     ...trpc.appointments.linkPersonnel.mutationOptions(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: appointmentQueryKey })
+      queryClient.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() })
+      queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() })
       notifications.show({ color: "green", message: "Personnel picked." })
       onPersonnelLinked?.()
     },

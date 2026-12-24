@@ -1,31 +1,39 @@
-import { Button, Container, Group, Stack, TextInput } from "@mantine/core"
-import { useForm } from "@mantine/form"
 import { Link } from "@tanstack/react-router"
-import { zodResolver } from "mantine-form-zod-resolver"
+import { Button } from "@ui-sdk/react/button"
 
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
 import { salonSchema } from "@/lib/schemas"
+import { useFields } from "@/lib/use-fields"
+import { Entry } from "@/routes/-components/console-fields"
+import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 
+import type { salonReturn } from "../-data/salon-data"
+
+type Back = ReturnType<typeof salonReturn>
 type SalonValues = { id?: string; name: string; address: string }
 type SalonRecord = { id: string; name: string; address: string | null }
 
 export function SalonCreate({
+  back,
   createPending,
   onCreate,
 }: {
+  back: Back
   createPending: boolean
   onCreate: (values: SalonValues) => void
 }) {
-  return <SalonForm key="new" title="New salon" salon={undefined} pending={createPending} onSubmit={onCreate} />
+  return (
+    <SalonForm back={back} key="new" title="New salon" salon={undefined} pending={createPending} onSubmit={onCreate} />
+  )
 }
 
 export function SalonEdit({
+  back,
   salonId,
   salon,
   updatePending,
   onUpdate,
 }: {
+  back: Back
   salonId: string
   salon: SalonRecord | undefined
   updatePending: boolean
@@ -33,6 +41,7 @@ export function SalonEdit({
 }) {
   return (
     <SalonForm
+      back={back}
       key={salon?.id ?? salonId}
       title="Edit salon"
       salon={salon}
@@ -43,44 +52,46 @@ export function SalonEdit({
 }
 
 function SalonForm({
+  back,
   title,
   salon,
   pending,
   onSubmit,
 }: {
+  back: Back
   title: string
   salon: SalonRecord | undefined
   pending: boolean
   onSubmit: (values: SalonValues) => void
 }) {
-  const form = useForm({
-    initialValues: {
+  const form = useFields(
+    {
       id: salon?.id,
       name: salon?.name ?? "",
       address: salon?.address ?? "",
     },
-    validate: zodResolver(salonSchema),
-  })
+    salonSchema,
+  )
 
   return (
-    <Container size="md">
-      <PageHeader title={title} description="A location associated with a legal entity." />
-      <Section>
-        <form onSubmit={form.onSubmit(onSubmit)}>
-          <Stack>
-            <TextInput label="Name" required {...form.getInputProps("name")} />
-            <TextInput label="Address" {...form.getInputProps("address")} />
-            <Group justify="flex-end">
-              <Button renderRoot={(props) => <Link to="/salons" {...props} />} variant="subtle">
+    <div className="opScreen">
+      <HeadingBar title={title} description="Workspace location and address." />
+      <Panel>
+        <form onSubmit={form.submit(onSubmit)}>
+          <div className="opStack">
+            <Entry label="Name" required={true} {...form.field("name")} />
+            <Entry label="Address" {...form.field("address")} />
+            <div className="opEnd">
+              <Link {...back} className="opLink">
                 Cancel
-              </Button>
-              <Button type="submit" loading={pending}>
+              </Link>
+              <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
                 Save
               </Button>
-            </Group>
-          </Stack>
+            </div>
+          </div>
         </form>
-      </Section>
-    </Container>
+      </Panel>
+    </div>
   )
 }

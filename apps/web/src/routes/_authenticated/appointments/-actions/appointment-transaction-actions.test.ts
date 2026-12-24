@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
   useQueryClient: () => cache,
 }))
 
-vi.mock("@mantine/notifications", () => ({
+vi.mock("@prive-admin-tanstack/ui/notifications", () => ({
   notifications: { show: vi.fn<() => void>() },
 }))
 

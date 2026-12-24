@@ -1,214 +1,96 @@
-import { Button, Group, Modal, Select, Stack, TextInput } from "@mantine/core"
-import { DateTimePicker } from "@mantine/dates"
-import { useForm } from "@mantine/form"
+import { Button } from "@ui-sdk/react/button"
+import { Field, FieldLabel } from "@ui-sdk/react/field"
+import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
+import { StartTimePicker } from "../../../-components/preview-controls"
 
-import { getMasterCustomerQuerySearch } from "./appointment-master-search"
-
-type EditAppointmentModalProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  currentName: string
-  currentStartsAt: string | Date
-  loading: boolean
-  onSubmit: (values: { name: string; startsAt: string }) => void
-}
-
-export function EditAppointmentModal({
-  open,
-  onOpenChange,
-  currentName,
-  currentStartsAt,
-  loading,
-  onSubmit,
-}: EditAppointmentModalProps) {
+export function FormActions({
+  pending,
+  disabled,
+  onClose,
+  label = "Save changes",
+}: {
+  pending: boolean
+  disabled?: boolean
+  onClose: () => void
+  label?: string
+}) {
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Edit appointment">
-      <EditAppointmentForm
-        currentName={currentName}
-        currentStartsAt={currentStartsAt}
-        loading={loading}
-        onClose={() => onOpenChange(false)}
-        onSubmit={onSubmit}
-      />
-    </Modal>
+    <footer>
+      <Button type="button" disabled={pending} onClick={onClose}>
+        Cancel
+      </Button>
+      <Button className="primary" type="submit" disabled={disabled || pending}>
+        {pending ? "Saving…" : label}
+      </Button>
+    </footer>
   )
 }
-
-type EditAppointmentFormValues = {
-  name: string
-  startsAt: string | null
-}
-
 export function EditAppointmentForm({
   currentName,
   currentStartsAt,
   loading,
   onClose,
   onSubmit,
+  availabilityMessage,
+  busy = new Set(),
+  onDateChange,
 }: {
   currentName: string
-  currentStartsAt: string | Date
+  currentStartsAt: string
   loading: boolean
   onClose: () => void
-  onSubmit: (values: { name: string; startsAt: string }) => void
+  onSubmit: (v: { name: string; startsAt: string }) => void
+  availabilityMessage?: string
+  busy?: Set<string>
+  onDateChange?: (date: string) => void
 }) {
-  const initialStartsAt = dayjs(currentStartsAt).format("YYYY-MM-DD HH:mm:ss")
-  const form = useForm<EditAppointmentFormValues>({
-    initialValues: {
-      name: currentName,
-      startsAt: initialStartsAt,
-    },
-    validate: {
-      name: (v) => (v.trim() ? null : "Title is required"),
-      startsAt: (v) => (v ? null : "Start time is required"),
-    },
-  })
-  const startsAtChanged = form.values.startsAt
-    ? dayjs(form.values.startsAt).toISOString() !== dayjs(currentStartsAt).toISOString()
-    : false
-  const nameChanged = form.values.name.trim() !== currentName
-
+  const original = dayjs(currentStartsAt)
+  const [name, setName] = useState(currentName)
+  const [date, setDate] = useState(() => original.format("YYYY-MM-DD"))
+  const [time, setTime] = useState(() => original.format("HH:mm"))
+  const stamp = date + "T" + time
+  const start = dayjs(stamp)
+  const valid =
+    (!availabilityMessage || stamp === original.format("YYYY-MM-DDTHH:mm")) &&
+    start.isValid() &&
+    start.format("YYYY-MM-DDTHH:mm") === stamp &&
+    !busy.has(time) &&
+    !!name.trim()
   return (
     <form
-      onSubmit={form.onSubmit((values) =>
-        onSubmit({ name: values.name.trim(), startsAt: dayjs(values.startsAt!).toISOString() }),
-      )}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (valid && !loading)
+          onSubmit({
+            name: name.trim(),
+            startsAt: stamp === original.format("YYYY-MM-DDTHH:mm") ? currentStartsAt : start.toISOString(),
+          })
+      }}
     >
-      <Stack>
-        <TextInput label="Title" placeholder="Appointment title" required {...form.getInputProps("name")} />
-        <DateTimePicker
-          label="Starts at"
+      <Field>
+        <FieldLabel>Title</FieldLabel>
+        <Input name="title" required value={name} onValueChange={setName} />
+      </Field>
+      <Field>
+        <FieldLabel>Starts at</FieldLabel>
+        <Input
+          name="date"
+          type="date"
           required
-          valueFormat="DD MMM YYYY HH:mm"
-          {...form.getInputProps("startsAt")}
-        />
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!form.values.name.trim() || (!nameChanged && !startsAtChanged)}
-            loading={loading}
-            type="submit"
-          >
-            Save
-          </Button>
-        </Group>
-      </Stack>
-    </form>
-  )
-}
-
-type ChangeMasterModalProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  currentMasterId: string
-  masterOptions: SelectOption[]
-  currentMasterOption: SelectOption
-  loading: boolean
-  onMasterSearchChange: (search: string) => void
-  onSubmit: (values: { masterId: string }) => void
-}
-
-export function ChangeMasterModal({
-  open,
-  onOpenChange,
-  currentMasterId,
-  masterOptions,
-  currentMasterOption,
-  loading,
-  onMasterSearchChange,
-  onSubmit,
-}: ChangeMasterModalProps) {
-  return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Change master">
-      <ChangeMasterForm
-        currentMasterId={currentMasterId}
-        masterOptions={masterOptions}
-        currentMasterOption={currentMasterOption}
-        loading={loading}
-        onMasterSearchChange={onMasterSearchChange}
-        onClose={() => onOpenChange(false)}
-        onSubmit={onSubmit}
-      />
-    </Modal>
-  )
-}
-
-function ChangeMasterForm({
-  currentMasterId,
-  masterOptions: rawMasterOptions,
-  currentMasterOption,
-  loading,
-  onMasterSearchChange,
-  onClose,
-  onSubmit,
-}: {
-  currentMasterId: string
-  masterOptions: SelectOption[]
-  currentMasterOption: SelectOption
-  loading: boolean
-  onMasterSearchChange: (search: string) => void
-  onClose: () => void
-  onSubmit: (values: { masterId: string }) => void
-}) {
-  const [selectedMasterOption, setSelectedMasterOption] = useState<SelectOption | null>(null)
-  const [selectSearch, setSelectSearch] = useState(currentMasterOption.label)
-  const form = useForm<{ masterId: string }>({
-    initialValues: { masterId: currentMasterId },
-    validate: {
-      masterId: (v) => (v ? null : "Master is required"),
-    },
-  })
-  const masterOptions = withPinnedOption(rawMasterOptions, selectedMasterOption ?? currentMasterOption)
-  const selectedOption = masterOptions.find((option) => option.value === form.values.masterId) ?? null
-
-  useEffect(() => {
-    onMasterSearchChange("")
-  }, [onMasterSearchChange])
-
-  return (
-    <form onSubmit={form.onSubmit((values) => onSubmit({ masterId: values.masterId }))}>
-      <Stack>
-        <Select
-          label="Master"
-          required
-          searchable
-          searchValue={selectSearch}
-          onSearchChange={(search) => {
-            setSelectSearch(search)
-            onMasterSearchChange(getMasterCustomerQuerySearch(search, selectedOption))
+          value={date}
+          onValueChange={(v) => {
+            setDate(v)
+            onDateChange?.(v)
           }}
-          value={form.values.masterId}
-          onChange={(value) => {
-            form.setFieldValue("masterId", value ?? "")
-            const option = masterOptions.find((candidate) => candidate.value === value)
-            if (option) {
-              setSelectedMasterOption(option)
-              setSelectSearch(option.label)
-            }
-            onMasterSearchChange("")
-          }}
-          data={masterOptions}
-          error={form.errors.masterId}
         />
-        <Group justify="flex-end" gap="xs">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!form.values.masterId || form.values.masterId === currentMasterId}
-            loading={loading}
-            type="submit"
-          >
-            Save
-          </Button>
-        </Group>
-      </Stack>
+      </Field>
+      <StartTimePicker value={time} onChange={setTime} busy={busy} />
+      {availabilityMessage && <span role="status">{availabilityMessage}</span>}
+      {busy.has(time) && <span role="alert">This master already has a booking at this time.</span>}
+      <FormActions pending={loading} disabled={!valid} onClose={onClose} />
     </form>
   )
 }

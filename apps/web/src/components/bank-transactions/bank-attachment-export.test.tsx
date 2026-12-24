@@ -1,6 +1,7 @@
-import { Button, Select } from "@mantine/core"
-import { MonthPickerInput } from "@mantine/dates"
+import { Button } from "@ui-sdk/react/button"
 import { describe, expect, it, vi } from "vite-plus/test"
+
+import { Pick as Select, Entry as MonthPickerInput } from "@/routes/-components/console-fields"
 
 import { BankAttachmentExportForm } from "./bank-attachment-export"
 import { elements } from "./test-elements"
@@ -32,11 +33,7 @@ describe("account-scoped attachment export picker", () => {
       { value: "a", label: "LT123 · Main · First" },
       { value: "b", label: "LT456 · Reserve · Second" },
     ])
-    const option = select.props.renderOption({
-      option: { value: "a", label: "LT123 · Main · First" },
-    })
-    expect(option.props.children[0].props.children).toBe("First")
-    expect(option.props.children[1].props.children).toBe("LT123")
+    expect(select.props.searchable).toBe(true)
     const button = controls.find((el) => el.type === Button)!
     expect(button.props.disabled).toBe(true)
     button.props.onClick()
@@ -62,7 +59,7 @@ describe("account-scoped attachment export picker", () => {
     const controls = elements(BankAttachmentExportForm(input))
     expect(controls.some((el) => el.type === Select)).toBe(false)
     const picker = controls.find((el) => el.type === MonthPickerInput)!
-    picker.props.onChange("2026-10-01")
+    picker.props.onChange("2026-10")
     expect(input.onMonthChange).toHaveBeenCalledWith(new Date(2026, 9, 1))
     controls.find((el) => el.type === Button)!.props.onClick()
     expect(input.onExport).toHaveBeenCalledWith("a", month)

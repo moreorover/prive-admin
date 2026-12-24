@@ -1,0 +1,201 @@
+import type { ReactNode } from "react"
+
+// @vitest-environment happy-dom
+import { createAgent } from "@ui-sdk/react/agent"
+import { readFileSync } from "node:fs"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
+import { expect, it, vi, afterEach } from "vite-plus/test"
+
+import { CustomerAppointmentsPage } from "../$customerId/-components/appointments-page"
+import { NotesPage } from "../$customerId/-components/notes-page"
+import { CustomerDetailPage } from "../$customerId/-components/route-page"
+import { HairForm } from "../../-components/hair-sale-form"
+import { Pages } from "./customer-controls"
+import { CustomerFormDialog } from "./customer-form-dialog"
+
+vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000" }))
+vi.mock("@tanstack/react-router", () => ({
+  Outlet: () => null,
+  useLocation: () => ({ pathname: "/customers/id/appointments" }),
+  Link: ({ children }: { children: ReactNode }) => <a href="/customers">{children}</a>,
+}))
+let cleanup: () => void
+function render(element: ReactNode) {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  cleanup = () => {
+    root.unmount()
+    host.remove()
+  }
+  flushSync(() => root.render(element))
+  const agent = createAgent()
+  return async (ref: string, value: string) => {
+    const result = await agent.act({ steps: [{ ref, action: "setValue", args: [value] }] })
+    expect(result.ok).toBe(true)
+  }
+}
+afterEach(() => cleanup?.())
+const noop = () => {}
+function click(label: string) {
+  const button = Array.from(document.querySelectorAll("button")).find(
+    (b) => b.textContent.trim() === label || b.getAttribute("aria-label") === label,
+  )
+  expect(button?.disabled).toBe(false)
+  flushSync(() => button!.click())
+}
+it.each([true, false])("submits trimmed contact details through labeled controls (editing %s)", async (edit) => {
+  const save = vi.fn<(v: unknown) => void>()
+  const fill = render(
+    <CustomerFormDialog
+      customer={edit ? { name: "Before", phoneNumber: "123" } : undefined}
+      close={noop}
+      pending={false}
+      save={save}
+    />,
+  )
+  await fill("Name", "  Example  ")
+  await fill("Phone number", edit ? "" : " +123 ")
+  click(edit ? "Save changes" : "Create customer")
+  expect(save).toHaveBeenCalledWith({ name: "Example", phoneNumber: edit ? null : "+123" })
+})
+it("changes result pages", () => {
+  const change = vi.fn<(n: number) => void>()
+  render(<Pages page={2} count={81} size={10} change={change} />)
+  click("Next page")
+  expect(change).toHaveBeenCalledWith(3)
+})
+it.each([true, false])("keeps staff registration admin-only (admin %s)", async (admin) => {
+  const register = vi.fn<(type: string) => void>()
+  render(
+    <CustomerDetailPage
+      customerId="c"
+      customer={{ id: "c", name: "Customer", phoneNumber: null, personnel: null }}
+      summary={{
+        appointmentCount: 2,
+        transactionSumsMinor: { GBP: -10, EUR: 123 },
+        hairAssignedProfitSum: 12,
+        hairAssignedSoldForSum: 20,
+        hairAssignedWeightInGramsSum: 2,
+        noteCount: 1,
+        customerCreatedAt: "2026-09-10",
+      }}
+      onCreatePersonnel={admin ? register : undefined}
+      createPersonnelPending={false}
+      editOpen={false}
+      updatePending={false}
+      onEditOpenChange={noop}
+      onUpdateCustomer={noop}
+      onTabChange={noop}
+    />,
+  )
+  expect(document.body.textContent?.includes("Register staff")).toBe(admin)
+  expect(document.body.textContent).toContain("€1.23")
+  expect(document.body.textContent).toContain("£-0.10")
+  if (admin) {
+    click("Register staff")
+    await vi.waitUntil(() => document.querySelector("[role=menuitem]"))
+    const option = Array.from(document.querySelectorAll<HTMLElement>("[role=menuitem]")).find(
+      (el) => el.textContent === "Register as assistant",
+    )
+    flushSync(() => option!.click())
+  }
+  expect(register.mock.calls).toEqual(admin ? [["assistant"]] : [])
+})
+it.each([true, false])("adds and confirms removal of customer notes (deleting %s)", async (remove) => {
+  const save = vi.fn<(value: unknown) => void>()
+  const fill = render(
+    <NotesPage
+      customerId="c"
+      page={1}
+      open={!remove}
+      onOpen={noop}
+      deleting={remove ? "n" : null}
+      onDeleting={noop}
+      deletePending={false}
+      searchValue=""
+      data={{ items: [{ id: "n", note: "Example", createdAt: "2026-09-10" }], totalCount: 1 }}
+      createPending={false}
+      onCreateNote={save}
+      onDeleteNote={save}
+      onSearchChange={noop}
+      onPageChange={noop}
+    />,
+  )
+  expect(save).not.toHaveBeenCalled()
+  if (remove) click("Delete")
+  else {
+    await fill("Note", "Example")
+    flushSync(() => document.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click())
+  }
+  expect(save).toHaveBeenCalledWith(remove ? "n" : { customerId: "c", note: "Example" })
+})
+it("sends the local sale date and exact cents for an individual sale", () => {
+  const save = vi.fn<(payload: unknown) => void>()
+  render(
+    <HairForm
+      individual
+      row={{ id: "sale", weightInGrams: 12, soldFor: 1234, profit: 1, pricePerGram: 100, soldAt: "2026-09-10" }}
+      detailData={{ availableHairOrders: [], availableHairOrdersLoading: false, ordersError: false }}
+      pending={false}
+      onCreate={noop}
+      close={noop}
+      onUpdateHairAssigned={save}
+    />,
+  )
+  click("Save changes")
+  expect(save).toHaveBeenCalledWith({ id: "sale", weightInGrams: 12, soldFor: 1234, soldAt: new Date(2026, 8, 10) })
+})
+it("books the current client using the selected master and salon", async () => {
+  const save = vi.fn<(payload: unknown) => void>()
+  const fill = render(
+    <CustomerAppointmentsPage
+      customerId="c"
+      date="2027-01-03"
+      onDate={noop}
+      visits={[]}
+      page={1}
+      searchValue=""
+      data={undefined}
+      createDialogOpen
+      masterSearch=""
+      masterCustomersData={{ items: [{ name: "Master A", id: "m" }] }}
+      salonsData={{ items: [{ name: "Salon B", id: "s" }] }}
+      createPending={false}
+      onCreateAppointment={save}
+      onCreateDialogOpenChange={noop}
+      onMasterSearchChange={noop}
+      onSearchChange={noop}
+      onPageChange={noop}
+    />,
+  )
+  await fill("Title", "Cut")
+  await fill("Start time", "1015")
+  for (const field of ["Select master", "Select salon"]) {
+    click(field)
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')).toBeTruthy())
+    flushSync(() => document.querySelector<HTMLElement>('[role="option"]')!.click())
+  }
+  click("Create appointment")
+  expect(save).toHaveBeenCalledWith({
+    name: "Cut",
+    clientId: "c",
+    masterId: "m",
+    salonId: "s",
+    startsAt: new Date(2027, 0, 3, 10, 15).toISOString(),
+  })
+})
+it.each([
+  "index-page",
+  "route-page",
+  "customer-form-dialog",
+  "customer-controls",
+  "../$customerId/-components/appointments-page",
+  "../$customerId/-components/notes-page",
+  "../$customerId/-components/hair-sales-page",
+  "../$customerId/-components/route-page",
+])("keeps server state out of %s", (file) => {
+  expect(readFileSync(new URL(file + ".tsx", import.meta.url), "utf8")).not.toMatch(
+    /use(Query|Mutation|\w+Actions)\(|@\/utils\/trpc|@tanstack\/react-query/,
+  )
+})

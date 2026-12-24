@@ -1,7 +1,7 @@
-import { useDebouncedCallback } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { useDebouncedCallback } from "use-debounce"
 
 import { HairSalesPage } from "./-components/index-page"
 import { type HairSalesSource, hairSalesQueryOptions, PAGE_SIZE, searchSchema } from "./-data/index-data"
@@ -66,6 +66,11 @@ function RouteComponent() {
       month={month}
       data={query.data}
       isLoading={query.isLoading}
+      onReset={() => {
+        navigateToSearch.cancel()
+        setDraftSearch("")
+        navigate({ search: {}, replace: true })
+      }}
       onSearchChange={(next) => {
         if (typeof next.search === "string") {
           setDraftSearch(next.search)
@@ -74,7 +79,7 @@ function RouteComponent() {
         }
 
         navigateToSearch.cancel()
-        setSearch(next)
+        setSearch({ search: draftSearch, ...next, ...(draftSearch !== searchValue ? { page: 1 } : {}) })
       }}
     />
   )

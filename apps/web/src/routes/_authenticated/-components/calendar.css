@@ -1,0 +1,98 @@
+.desk .opScreen.calendar {
+  & > .opBetween {
+    margin-bottom: 14px;
+  }
+  & .calendarGrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  & .calendarGrid[data-view="day"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .calendarGrid > strong,
+  & .calendarGrid > i {
+    padding: 9px;
+    text-align: center;
+    background: var(--subtle);
+    color: var(--muted);
+  }
+  & .calendarDay {
+    padding: 5px;
+    background: var(--surface);
+    min-height: 110px;
+  }
+  & .calendarDay[data-selected="true"] {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  & .calendarDay button {
+    width: 100%;
+    border: 0;
+    padding: 5px 6px;
+    font-size: 12px;
+  }
+  & .dayHeading {
+    justify-content: space-between;
+  }
+  & .calendarDay[data-today="true"] .dayHeading {
+    background: var(--solid);
+    color: white;
+  }
+  & .calendarEvent {
+    background: var(--hover);
+    color: var(--accent);
+    margin-top: 4px;
+    text-align: left;
+    justify-content: start;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  & .calendarEvent:hover {
+    background: light-dark(#c9e8e1, #2c514a);
+  }
+  & .calendarEvent small {
+    display: block;
+    font-weight: 400;
+    font-size: 12px;
+  }
+  & .calendarSlot {
+    color: var(--muted);
+    border-top: 1px solid var(--line) !important;
+    border-radius: 0;
+  }
+  & [data-view="day"] .calendarDay {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(87px, 1fr));
+    gap: 6px;
+  }
+  & [data-view="day"] :is(.dayHeading, .calendarEvent) {
+    grid-column: 1/-1;
+  }
+}
+@container schedule (max-width:780px) {
+  .desk .opScreen.calendar {
+    & .calendarGrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .calendarGrid > :is(strong, i) {
+      display: none;
+    }
+    & .calendarDay {
+      min-height: 0;
+    }
+    & [data-view="week"] .calendarDay {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+    }
+    & [data-view="week"] :is(.dayHeading, .calendarEvent) {
+      grid-column: 1/-1;
+    }
+    & .opRow h2 {
+      font-size: 14px;
+    }
+  }
+}

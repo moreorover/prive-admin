@@ -1,7 +1,5 @@
 import type { ReactElement, ReactNode } from "react"
 
-import { Table } from "@mantine/core"
-
 import {
   getCompoundTableColumns,
   getCompoundTablePagination,
@@ -30,16 +28,16 @@ export function CompoundTable<Row>({ items, children, emptyMessage, renderRow }:
 
   return (
     <>
-      <Table>
-        <Table.Thead>
-          <Table.Tr>
+      <table>
+        <thead>
+          <tr>
             {columns.map((column) => (
               <column.type.Header key={column.type.columnKey} />
             ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>{items.map((row) => renderRow(row, columns))}</Table.Tbody>
-      </Table>
+          </tr>
+        </thead>
+        <tbody>{items.map((row) => renderRow(row, columns))}</tbody>
+      </table>
       {pagination}
     </>
   )

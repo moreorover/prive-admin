@@ -1,336 +1,192 @@
-import type { ComponentProps } from "react"
-
-import {
-  Badge,
-  Button,
-  Card,
-  Container,
-  Group,
-  Modal,
-  NativeSelect,
-  NumberInput,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core"
-import { DateInput } from "@mantine/dates"
-import { useForm } from "@mantine/form"
-import { IconCalculator, IconPencil, IconPlus, IconUser } from "@tabler/icons-react"
+import { IconArrowLeft, IconCalculator, IconPencil, IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { useState } from "react"
+import { Button } from "@ui-sdk/react/button"
+import dayjs from "dayjs"
+import { useState, type ComponentProps } from "react"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { ClientDate } from "@/components/client-date"
-import { CreateHairAssignedDialog } from "@/components/hair-assigned/create-hair-assigned-dialog"
-import { DeleteHairAssignedDialog } from "@/components/hair-assigned/delete-hair-assigned-dialog"
-import { EditHairAssignedDialog } from "@/components/hair-assigned/edit-hair-assigned-dialog"
-import { HairAssignedTable, type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
+import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
-import { useHairOrderDetailData } from "../-data/hair-order-detail-data"
+import { formatMinor } from "@/lib/currency"
 
-const formatCents = (cents: number) => `€${(cents / 100).toFixed(2)}`
-type HairOrderDetailData = ReturnType<typeof useHairOrderDetailData>
+import type { useHairOrderDetailData } from "../-data/hair-order-detail-data"
+import type { Person } from "../../../-data/desk"
 
-export function HairOrderDetailPage({
-  detailData,
-  createOpen,
-  editItem,
-  deleteItem,
-  recalculatePending,
-  updateOrderPending,
-  createPending,
-  updatePending,
-  deletePending,
-  onCreateOpenChange,
-  onEditItemChange,
-  onDeleteItemChange,
-  onRecalculate,
-  onUpdateOrder,
-  onCreate,
-  onUpdate,
-  onDelete,
-}: {
-  detailData: HairOrderDetailData
-  createOpen: boolean
-  editItem: HairAssignedRow | null
-  deleteItem: HairAssignedRow | null
+import { HairForm } from "../../-components/hair-sale-form"
+import { HairSaleRow } from "../../-components/hair-sale-row"
+import { AppointmentNotesCard } from "../../appointments/-components/appointment-notes-card"
+import { Editor, ConfirmDelete } from "../../customers/-components/customer-controls"
+import { CustomerChoice, OrderForm, type Customers, type OrderValues } from "./order-form"
+
+export type OrderPanel = { kind: "edit" | "assign" } | { kind: "editSale" | "deleteSale"; row: HairAssignedRow }
+type Props = {
+  detailData: ReturnType<typeof useHairOrderDetailData>
+  customers: Customers
+  panel: OrderPanel | null
+  onPanel: (next: OrderPanel | null) => void
+  pending: boolean
+  error?: string
   recalculatePending: boolean
-  updateOrderPending: boolean
-  createPending: boolean
-  updatePending: boolean
-  deletePending: boolean
-  onCreateOpenChange: (open: boolean) => void
-  onEditItemChange: (item: HairAssignedRow | null) => void
-  onDeleteItemChange: (item: HairAssignedRow | null) => void
   onRecalculate: () => void
-  onUpdateOrder: ComponentProps<typeof EditHairOrderModal>["onSave"]
-  onCreate: ComponentProps<typeof CreateHairAssignedDialog>["onCreate"]
-  onUpdate: ComponentProps<typeof EditHairAssignedDialog>["onUpdate"]
+  onUpdateOrder: (v: OrderValues) => void
+  onCreate: (v: { clientId: string; appointmentId: null; hairOrderId: string }) => void
+  onUpdate: ComponentProps<typeof HairForm>["onUpdateHairAssigned"]
   onDelete: (id: string) => void
-}) {
-  const [editOrderOpen, setEditOrderOpen] = useState(false)
-  const { hairOrder, availableHairOrders, availableHairOrdersLoading } = detailData
-
-  if (!hairOrder) {
-    return (
-      <Container size="xl">
-        <Text c="dimmed">Hair order not found.</Text>
-      </Container>
-    )
-  }
-
+}
+export function HairOrderDetailPage(props: Props) {
+  const {
+    detailData: { hairOrder: o },
+    panel,
+    onPanel,
+    onUpdateOrder,
+    pending,
+    error,
+    onRecalculate,
+    recalculatePending,
+    onDelete,
+  } = props
+  const close = () => onPanel(null)
+  if (!o) return <h1>Hair order unavailable</h1>
+  const metrics = [
+    ["Received", o.weightReceived + " g"],
+    ["Used", o.weightUsed + " g"],
+    ["Remaining", o.weightReceived - o.weightUsed + " g"],
+    ["Cost per gram", formatMinor(o.pricePerGram, "EUR")],
+    ["Total", formatMinor(o.total, "EUR")],
+  ]
+  const cost = o.weightReceived ? Math.round(o.total / o.weightReceived) : 0
+  const stale =
+    o.pricePerGram !== cost || o.hairAssigned.some((item) => item.profit !== item.soldFor - item.weightInGrams * cost)
   return (
-    <Container size="xl">
-      <BreadcrumbItem label={`#${hairOrder.uid}`} order={20} />
-      <PageHeader
-        title={
-          <Group gap="sm">
-            <span>Hair order #{hairOrder.uid}</span>
-            <Badge variant={hairOrder.status === "COMPLETED" ? "light" : "outline"}>{hairOrder.status}</Badge>
-          </Group>
-        }
-        description={
-          <Stack gap={2}>
-            <Group gap="sm">
-              <Group gap={4}>
-                <IconUser size={12} />
-                <Text
-                  renderRoot={(props) => (
-                    <Link to="/customers/$customerId" params={{ customerId: hairOrder.customer.id }} {...props} />
-                  )}
-                  c="blue"
-                  size="sm"
-                >
-                  {hairOrder.customer.name}
-                </Text>
-              </Group>
-              <Text size="sm" c="dimmed">
-                Created by {hairOrder.createdBy?.name ?? "Unknown"}
-              </Text>
-            </Group>
-            <Group gap="sm" c="dimmed">
-              <Text size="sm">Placed: {hairOrder.placedAt ? <ClientDate date={hairOrder.placedAt} /> : "—"}</Text>
-              <Text size="sm">Arrived: {hairOrder.arrivedAt ? <ClientDate date={hairOrder.arrivedAt} /> : "—"}</Text>
-            </Group>
-          </Stack>
-        }
-        actions={
-          <Group gap="xs">
-            <Button
-              variant="default"
-              leftSection={<IconCalculator size={14} />}
-              loading={recalculatePending}
-              onClick={onRecalculate}
-            >
-              Recalculate
+    <div className="orders">
+      <Link className="backCustomers" to="/hair-orders">
+        <IconArrowLeft size={15} />
+        Hair orders
+      </Link>
+      <div className="title">
+        <div>
+          <div className="orderTitle">
+            <h1>Hair order #{o.uid}</h1>
+            <span className="orderState" data-complete={o.status === "COMPLETED"}>
+              {o.status === "COMPLETED" ? "Completed" : "Pending"}
+            </span>
+          </div>
+          <div className="contact">
+            <Link to="/customers/$customerId/appointments" params={{ customerId: o.customer.id }}>
+              {o.customer.name}
+            </Link>
+            <span>Placed {o.placedAt ? dayjs(o.placedAt).format("D MMM YYYY") : "—"}</span>
+            <span>Arrived {o.arrivedAt ? dayjs(o.arrivedAt).format("D MMM YYYY") : "—"}</span>
+            <span>Created by {o.createdBy?.name ?? "Unknown"}</span>
+          </div>
+        </div>
+        <div className="profileActions">
+          <Button disabled={recalculatePending} onClick={onRecalculate}>
+            <IconCalculator size={15} />
+            {recalculatePending ? "Recalculating…" : "Recalculate"}
+          </Button>
+          <Button disabled={recalculatePending} onClick={() => onPanel({ kind: "edit" })}>
+            <IconPencil size={15} />
+            Edit order
+          </Button>
+        </div>
+      </div>
+      <dl className="metrics">
+        {metrics.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {stale && <p role="status">Recalculate to update the cost per gram and profit on existing sales.</p>}
+      <div className="orderBody">
+        <article className="records">
+          <div className="detailLine">
+            <h2>Hair assigned</h2>
+            <Button className="primary" disabled={recalculatePending} onClick={() => onPanel({ kind: "assign" })}>
+              <IconPlus size={15} />
+              Assign hair
             </Button>
-            <Button variant="default" leftSection={<IconPencil size={14} />} onClick={() => setEditOrderOpen(true)}>
-              Edit
-            </Button>
-          </Group>
-        }
-      />
-      <Stack>
-        <SimpleGrid cols={{ base: 2, md: 4 }}>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Weight received
-            </Text>
-            <Title order={4}>{hairOrder.weightReceived}g</Title>
-          </Card>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Weight used
-            </Text>
-            <Title order={4}>{hairOrder.weightUsed}g</Title>
-          </Card>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Price/gram
-            </Text>
-            <Title order={4}>{formatCents(hairOrder.pricePerGram)}</Title>
-          </Card>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Total
-            </Text>
-            <Title order={4}>{formatCents(hairOrder.total)}</Title>
-          </Card>
-        </SimpleGrid>
-
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-          <Section
-            title="Hair assigned"
-            actions={
-              <Button
-                variant="default"
-                size="sm"
-                leftSection={<IconPlus size={12} />}
-                onClick={() => onCreateOpenChange(true)}
-              >
-                Add
-              </Button>
-            }
-            padding={0}
-          >
-            <HairAssignedTable items={hairOrder.hairAssigned ?? []}>
-              <HairAssignedTable.Client />
-              <HairAssignedTable.SoldAt />
-              <HairAssignedTable.Weight />
-              <HairAssignedTable.SoldFor />
-              <HairAssignedTable.Profit />
-              <HairAssignedTable.PricePerGram />
-              <HairAssignedTable.Actions onEdit={onEditItemChange} onDelete={onDeleteItemChange} />
-            </HairAssignedTable>
-          </Section>
-
-          <Section title="Notes">
-            {hairOrder.notes && hairOrder.notes.length > 0 ? (
-              <Stack gap="xs">
-                {hairOrder.notes.map((n) => (
-                  <Card key={n.id} padding="sm">
-                    <Text size="sm">{n.note}</Text>
-                    <Text size="xs" c="dimmed" mt={4}>
-                      {n.createdBy?.name ?? "Unknown"} · <ClientDate date={n.createdAt} />
-                    </Text>
-                  </Card>
-                ))}
-              </Stack>
-            ) : (
-              <Text size="sm" c="dimmed">
-                No notes.
-              </Text>
-            )}
-          </Section>
-        </SimpleGrid>
-
-        <CreateHairAssignedDialog
-          open={createOpen}
-          onOpenChange={onCreateOpenChange}
-          clientId={hairOrder.customer.id}
-          loading={createPending}
-          onCreate={(values) => {
-            onCreate(values)
-            onCreateOpenChange(false)
-          }}
-          availableOrders={availableHairOrders}
-          availableOrdersLoading={availableHairOrdersLoading}
+          </div>
+          {o.hairAssigned.map((row) => (
+            <HairSaleRow
+              key={row.id}
+              row={row}
+              disabled={recalculatePending}
+              onHairEditItemChange={(item) => onPanel({ kind: "editSale", row: item })}
+              onHairDeleteItemChange={(item) => onPanel({ kind: "deleteSale", row: item })}
+            />
+          ))}
+          {!o.hairAssigned.length && <div className="detailLine">No hair assigned yet.</div>}
+        </article>
+        <AppointmentNotesCard notes={o.notes} />
+      </div>
+      {panel?.kind === "edit" && (
+        <OrderForm order={o} save={onUpdateOrder} close={close} pending={pending} error={error} />
+      )}
+      {panel?.kind === "deleteSale" && (
+        <ConfirmDelete
+          title="Delete assignment"
+          description={
+            [panel.row.client?.name, panel.row.weightInGrams + " g", formatMinor(panel.row.soldFor, "EUR")].join(
+              " · ",
+            ) + ". This cannot be undone."
+          }
+          close={close}
+          pending={pending}
+          error={error}
+          remove={() => onDelete(panel.row.id)}
         />
-        {editItem && (
-          <EditHairAssignedDialog
-            open={!!editItem}
-            onOpenChange={(open) => !open && onEditItemChange(null)}
-            hairAssigned={editItem}
-            loading={updatePending}
-            onUpdate={(values) => {
-              onUpdate(values)
-              onEditItemChange(null)
-            }}
-          />
-        )}
-        {deleteItem && (
-          <DeleteHairAssignedDialog
-            open={!!deleteItem}
-            onOpenChange={(open) => !open && onDeleteItemChange(null)}
-            hairAssigned={deleteItem}
-            loading={deletePending}
-            onDelete={(id) => {
-              onDelete(id)
-              onDeleteItemChange(null)
-            }}
-          />
-        )}
-        <EditHairOrderModal
-          open={editOrderOpen}
-          onOpenChange={setEditOrderOpen}
-          hairOrder={hairOrder}
-          loading={updateOrderPending}
-          onSave={(values) => {
-            onUpdateOrder(values)
-            setEditOrderOpen(false)
-          }}
-        />
-      </Stack>
-    </Container>
+      )}
+      {(panel?.kind === "assign" || panel?.kind === "editSale") && (
+        <Assignment {...props} client={o.customer} orderId={o.id} />
+      )}
+    </div>
   )
 }
-
-type EditHairOrderModalProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  hairOrder: {
-    id: string
-    placedAt: string | null
-    arrivedAt: string | null
-    status: string
-    weightReceived: number
-    weightUsed: number
-    total: number
-    customerId: string
-  }
-  loading: boolean
-  onSave: (values: {
-    id: string
-    placedAt: string | null
-    arrivedAt: string | null
-    status: "PENDING" | "COMPLETED"
-    customerId: string
-    weightReceived: number
-    weightUsed: number
-    total: number
-  }) => void
-}
-
-function EditHairOrderModal({ open, onOpenChange, hairOrder, loading, onSave }: EditHairOrderModalProps) {
-  const form = useForm({
-    initialValues: {
-      placedAt: hairOrder.placedAt ?? "",
-      arrivedAt: hairOrder.arrivedAt ?? "",
-      status: (hairOrder.status === "COMPLETED" ? "COMPLETED" : "PENDING") as "PENDING" | "COMPLETED",
-      weightReceived: hairOrder.weightReceived,
-      total: hairOrder.total / 100,
-    },
-  })
-
+function Assignment({
+  client,
+  orderId,
+  customers,
+  panel,
+  onPanel,
+  pending,
+  error,
+  detailData,
+  onCreate,
+  onUpdate,
+}: Props & { client: Person; orderId: string }) {
+  const [selectedCustomer, setCustomer] = useState<Person>()
+  const customer = selectedCustomer ?? client
+  const row = panel?.kind === "editSale" ? panel.row : null
+  const close = () => onPanel(null)
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Edit Hair Order">
-      <form
-        onSubmit={form.onSubmit((values) =>
-          onSave({
-            id: hairOrder.id,
-            placedAt: values.placedAt || null,
-            arrivedAt: values.arrivedAt || null,
-            status: values.status,
-            customerId: hairOrder.customerId,
-            weightReceived: values.weightReceived,
-            weightUsed: hairOrder.weightUsed,
-            total: Math.round(values.total * 100),
-          }),
-        )}
-      >
-        <Stack>
-          <DateInput label="Placed At" valueFormat="DD MMM YYYY" {...form.getInputProps("placedAt")} />
-          <DateInput label="Arrived At" valueFormat="DD MMM YYYY" {...form.getInputProps("arrivedAt")} />
-          <NativeSelect
-            label="Status"
-            data={[
-              { value: "PENDING", label: "Pending" },
-              { value: "COMPLETED", label: "Completed" },
-            ]}
-            {...form.getInputProps("status")}
-          />
-          <Group grow>
-            <NumberInput label="Weight Received (g)" min={0} {...form.getInputProps("weightReceived")} />
-            <NumberInput label="Total" min={0} decimalScale={2} step={0.01} {...form.getInputProps("total")} />
-          </Group>
-          <Button type="submit" loading={loading}>
-            Save Changes
-          </Button>
-        </Stack>
-      </form>
-    </Modal>
+    <Editor
+      title={row ? "Edit assignment" : "Assign hair"}
+      description={
+        row
+          ? (row.client?.name ?? client.name)
+          : "Choose the client and source order. Enter weight and sale price after assigning."
+      }
+      close={close}
+      pending={pending}
+      error={error ?? customers.error}
+    >
+      {!row && (
+        <div className="assignmentClient">
+          <CustomerChoice customers={customers} customer={customer} change={setCustomer} />
+        </div>
+      )}
+      <HairForm
+        row={row}
+        detailData={detailData}
+        initialOrderId={orderId}
+        individual={!!row && !row.appointmentId}
+        pending={pending}
+        close={close}
+        onCreate={(hairOrderId) => onCreate({ clientId: customer.id, hairOrderId, appointmentId: null })}
+        onUpdateHairAssigned={onUpdate}
+      />
+    </Editor>
   )
 }

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, redirect, useNavigate, useMatch } from "@tanstack/react-router"
 
 import { authClient } from "@/lib/auth-client"
 import { trpc } from "@/utils/trpc"
@@ -34,6 +34,13 @@ export const Route = createFileRoute("/_authenticated")({
 })
 
 function RouteComponent() {
+  const entities = useMatch({ from: "/_authenticated/legal-entities/", shouldThrow: false })
+  const entity = useMatch({ from: "/_authenticated/legal-entities/$legalEntityId", shouldThrow: false })
+  const transactions = useMatch({ from: "/_authenticated/bank-transactions", shouldThrow: false })
+  const sales = useMatch({ from: "/_authenticated/hair-sales", shouldThrow: false })
+  const orders = useMatch({ from: "/_authenticated/hair-orders", shouldThrow: false })
+  const customers = useMatch({ from: "/_authenticated/customers", shouldThrow: false })
+  const { isAdmin } = Route.useRouteContext()
   const navigate = useNavigate()
   const currentSession = authClient.useSession()
   const stopImpersonating = useStopImpersonatingAction({
@@ -45,6 +52,25 @@ function RouteComponent() {
 
   return (
     <AuthenticatedLayout
+      isAdmin={isAdmin}
+      onSignOut={() =>
+        void authClient.signOut({
+          fetchOptions: {
+            onSuccess: () => {
+              void navigate({ to: "/" })
+            },
+          },
+        })
+      }
+      showDesk={
+        !!useMatch({ from: "/_authenticated/appointments/$appointmentId", shouldThrow: false }) ||
+        !!customers ||
+        !!orders ||
+        !!transactions ||
+        !!entities ||
+        !!entity ||
+        !!sales
+      }
       badges={{ unassigned: unassignedAttachments?.totalCount ?? 0 }}
       isImpersonating={Boolean(currentSession.data?.session?.impersonatedBy)}
       onStopImpersonating={() => stopImpersonating.mutate()}

@@ -1,9 +1,9 @@
-import { Center, Loader as MantineLoader } from "@mantine/core"
+import { Progress, ProgressLabel } from "@ui-sdk/react/progress"
 
 export default function Loader() {
   return (
-    <Center pt="md" h="100%">
-      <MantineLoader />
-    </Center>
+    <Progress value={null} className="routeLoading">
+      <ProgressLabel>Loading…</ProgressLabel>
+    </Progress>
   )
 }

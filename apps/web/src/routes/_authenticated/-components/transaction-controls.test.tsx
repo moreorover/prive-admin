@@ -1,0 +1,122 @@
+// @vitest-environment happy-dom
+import { createAgent } from "@ui-sdk/react/agent"
+import { useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
+import { afterEach, expect, it, vi } from "vite-plus/test"
+
+import { bankTransactionsQueryOptions, type BankTransactionsSearch } from "../-data/bank-transactions-data"
+import { StatementImport, TransactionFiles } from "./transaction-files"
+import { TransactionFilters } from "./transaction-filters"
+import { entry, reviewProps } from "./transaction-fixtures"
+import { TransactionRows } from "./transaction-rows"
+
+let cleanup: () => void
+function render(element: ReactNode) {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  cleanup = () => {
+    root.unmount()
+    host.remove()
+  }
+  flushSync(() => root.render(element))
+}
+afterEach(() => cleanup?.())
+function click(label: string) {
+  const button = Array.from(document.querySelectorAll<HTMLElement>("button,[role=menuitem]")).find(
+    (el) => el.getAttribute("aria-label") === label || el.textContent.trim() === label,
+  )
+  expect(button).toBeDefined()
+  flushSync(() => button!.click())
+}
+it("keeps the review queue when clearing search and transaction filters", async () => {
+  const agent = createAgent()
+  let current: BankTransactionsSearch = { page: 1, internal: "internal" }
+  function Filters() {
+    const [values, set] = useState(current)
+    return (
+      <TransactionFilters
+        values={values}
+        options={{ accounts: [], entities: [] }}
+        onChange={(patch) => {
+          current = { ...values, ...patch }
+          set(current)
+        }}
+      />
+    )
+  }
+  render(<Filters />)
+  expect(
+    (await agent.act({ steps: [{ ref: "Search transactions", action: "setValue", args: ["invoice 1"] }] })).ok,
+  ).toBe(true)
+  click("Ignored")
+  expect(bankTransactionsQueryOptions(current).queryKey[1]).toMatchObject({
+    input: { status: "IGNORED", query: "invoice 1", isInternal: true },
+  })
+  click("Clear filters")
+  expect(current.q).toBeUndefined()
+  expect(current.internal).toBeUndefined()
+  expect(current.ignored).toBe(true)
+})
+it.each(["Ignore", "Mark as internal", "Undo (IGNORED)"])("routes %s to the correct entry", (label) => {
+  const review = reviewProps()
+  render(
+    <TransactionRows
+      {...review}
+      entries={[{ ...entry, status: label.startsWith("Undo") ? "IGNORED" : "PENDING" }]}
+      undoPending={false}
+    />,
+  )
+  click("Files for transaction 1")
+  expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledWith(entry.id)
+  click("Actions for transaction 1")
+  click(label)
+  const handler =
+    label === "Ignore" ? review.onIgnore : label === "Mark as internal" ? review.onSetInternal : review.onUndo
+  expect(handler.mock.calls).toEqual(label === "Mark as internal" ? [[entry.id, true]] : [[entry.id]])
+})
+it("distinguishes unassign from confirmed attachment deletion", () => {
+  const review = reviewProps()
+  function Files() {
+    const [deleting, onDeleting] = useState<string | null>(null)
+    return (
+      <TransactionFiles
+        entry={entry}
+        review={{
+          ...review,
+          deleting,
+          onDeleting,
+          attachments: [{ id: "f", originalName: "receipt.pdf", contentType: "application/pdf" }],
+        }}
+      />
+    )
+  }
+  render(<Files />)
+  click("Unassign receipt.pdf")
+  expect(review.onUnassign).toHaveBeenCalledWith("f")
+  click("Delete receipt.pdf")
+  expect(review.onRemove).not.toHaveBeenCalled()
+  click("Cancel")
+  expect(review.onRemove).not.toHaveBeenCalled()
+  click("Delete receipt.pdf")
+  click("Delete")
+  expect(review.onRemove).toHaveBeenCalledWith("f")
+})
+it("shows the reviewed account and duplicate count before committing", () => {
+  const onImport = vi.fn<() => void>()
+  render(
+    <StatementImport
+      file={new File(["csv"], "statement.csv")}
+      preview={{ accountIban: "LT123", account: entry.bankAccount, total: 30, inserted: 23, skipped: 7 }}
+      importResult={null}
+      onImport={onImport}
+      importPending={false}
+      onFileChange={() => {}}
+    />,
+  )
+  expect(document.body.textContent).toContain("First company")
+  expect(document.body.textContent).toContain("Duplicates7")
+  expect(onImport).not.toHaveBeenCalled()
+  click("Confirm import")
+  expect(onImport).toHaveBeenCalledOnce()
+})

@@ -1,0 +1,206 @@
+.desk .orders {
+  & .orderTitle,
+  & .orderTools,
+  & .orderTools label,
+  & .orderState {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  & .orderTools {
+    margin: 0 0 14px;
+    gap: 14px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  & .orderTools > span {
+    margin-left: auto;
+  }
+  & .orderTools label {
+    cursor: pointer;
+    gap: 7px;
+    color: var(--ink);
+  }
+  & .orderTools [role="checkbox"] {
+    width: 19px;
+    min-height: 19px;
+    height: 19px;
+    padding: 0;
+    border-radius: 4px;
+  }
+  & .orderTools [aria-checked="true"] {
+    background: var(--solid);
+    border-color: var(--accent);
+    color: white;
+  }
+  & .orderTools [data-slot="select-trigger"] {
+    width: 152px;
+  }
+  & .stockRow {
+    display: grid;
+    grid-template-columns: 65px minmax(0, 2fr) 105px 108px repeat(3, minmax(0, 1fr)) 16px;
+    align-items: center;
+    padding: 10px 15px;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    min-height: 48px;
+  }
+  & .stockRow > :nth-child(n + 5) {
+    text-align: right;
+  }
+  & .stockRow small {
+    display: none;
+  }
+  & .stockRow strong {
+    font-size: 14px;
+    font-weight: 550;
+  }
+  & .stockRow b {
+    color: var(--accent);
+  }
+  & .stockRow + .stockRow {
+    border-top: 1px solid var(--line);
+  }
+  & .stockHead {
+    background: var(--subtle);
+    font-weight: 600;
+    min-height: 36px;
+    font-size: 12px;
+    border-radius: 9px 9px 0 0;
+  }
+  & .stockRow:last-child {
+    border-radius: 0 0 9px 9px;
+  }
+  & a.stockRow:hover {
+    text-decoration: none;
+    background: var(--hover);
+  }
+  & .orderState {
+    width: fit-content;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-weight: 550;
+    font-size: 12px;
+    color: #865113;
+    background: #fff2d6;
+  }
+  & .orderState[data-complete="true"] {
+    color: #05604e;
+    background: #e2f5ee;
+  }
+  & .metrics {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  & .metrics div:nth-child(3) {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  & .orderBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(225px, 28%);
+    gap: 16px;
+    align-items: start;
+  }
+  & .orderBody article {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    min-width: 0;
+  }
+  & .orderNumbers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  & .assignmentClient {
+    margin-bottom: 12px;
+  }
+  & .assignmentClient [data-slot="select-trigger"] {
+    width: 100%;
+  }
+}
+@container schedule (max-width:940px) {
+  .desk .orders .orderBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk .orders .stockRow {
+    grid-template-columns: 48px minmax(0, 1.5fr) 92px 92px repeat(3, minmax(0, 1fr)) 15px;
+    gap: 7px;
+    padding-inline: 10px;
+  }
+}
+@container schedule (max-width:760px) {
+  .desk .orders {
+    & .stockHead {
+      display: none;
+    }
+    & a.stockRow {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) 14px;
+      gap: 6px 10px;
+      padding: 13px;
+    }
+    & a.stockRow:nth-child(2) {
+      border-top: 0;
+      border-radius: 9px 9px 0 0;
+    }
+    & .stockRow b {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    & .stockRow strong {
+      grid-column: 1/4;
+      grid-row: 2;
+    }
+    & .stockRow .orderState {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    & .stockRow > :nth-child(4) {
+      grid-column: 3/5;
+      grid-row: 1;
+      text-align: right;
+      font-size: 12px;
+    }
+    & .stockRow > :nth-child(n + 5) {
+      text-align: left;
+      color: var(--ink);
+    }
+    & .stockRow svg {
+      grid-column: 4;
+      grid-row: 2;
+    }
+    & .stockRow small {
+      display: block;
+      font-size: 11px;
+    }
+  }
+}
+@container schedule (max-width:590px) {
+  .desk .orders {
+    & .metrics {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    & .metrics div {
+      grid-column: span 2;
+    }
+    & .metrics div:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+    & .orderTools {
+      gap: 10px;
+    }
+    & .orderTools > span {
+      display: none;
+    }
+    & .orderTools [data-slot="select-trigger"] {
+      width: 142px;
+    }
+    & .orderTitle h1 {
+      font-size: 22px;
+    }
+    & .orderNumbers {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

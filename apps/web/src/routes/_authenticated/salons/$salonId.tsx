@@ -3,9 +3,10 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { useSalonActions } from "./-actions/salon-actions"
 import { SalonEdit } from "./-components/salon-id-page"
-import { salonQueryOptions } from "./-data/salon-data"
+import { salonQueryOptions, salonSearch, salonReturn } from "./-data/salon-data"
 
 export const Route = createFileRoute("/_authenticated/salons/$salonId")({
+  validateSearch: salonSearch,
   component: RouteComponent,
   loader: async ({ context, params }) => context.queryClient.ensureQueryData(salonQueryOptions(params.salonId)),
 })
@@ -13,11 +14,13 @@ export const Route = createFileRoute("/_authenticated/salons/$salonId")({
 function RouteComponent() {
   const { salonId } = Route.useParams()
   const navigate = Route.useNavigate()
+  const back = salonReturn(Route.useSearch().entityId)
   const salon = useQuery(salonQueryOptions(salonId)).data
-  const { update } = useSalonActions({ onSaved: () => navigate({ to: "/salons" }) })
+  const { update } = useSalonActions({ onSaved: () => navigate(back) })
 
   return (
     <SalonEdit
+      back={back}
       salonId={salonId}
       salon={salon}
       updatePending={update.isPending}

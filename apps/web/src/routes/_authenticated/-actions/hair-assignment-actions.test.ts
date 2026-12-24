@@ -11,12 +11,13 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: vi.fn<() => { invalidateQueries: typeof invalidateQueries }>(() => ({ invalidateQueries })),
 }))
 
-vi.mock("@mantine/notifications", () => ({
+vi.mock("@prive-admin-tanstack/ui/notifications", () => ({
   notifications: { show: vi.fn<() => void>() },
 }))
 
 vi.mock("@/utils/trpc", () => ({
   trpc: {
+    customers: { hairAssigned: { list: { queryKey: () => ["customers", "hairAssigned", "list"] } } },
     dashboard: {
       hairAssignedStats: { queryKey: () => ["dashboard", "hairAssignedStats"] },
       hairAssignedThroughSaleStats: { queryKey: () => ["dashboard", "hairAssignedThroughSaleStats"] },
@@ -55,6 +56,8 @@ describe("hair assignment actions", () => {
     createOptions.onSuccess(null, { hairOrderId: "hair-order-1" })
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["hairAssigned", "list"] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "hairAssigned", "list"] })
+
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["dashboard", "hairAssignedStats"] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["dashboard", "hairAssignedThroughSaleStats"] })
   })
@@ -74,6 +77,8 @@ describe("hair assignment actions", () => {
     updateOptions.onSuccess()
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["hairAssigned", "list"] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "hairAssigned", "list"] })
+
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["dashboard", "hairAssignedStats"] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["dashboard", "hairAssignedThroughSaleStats"] })
   })

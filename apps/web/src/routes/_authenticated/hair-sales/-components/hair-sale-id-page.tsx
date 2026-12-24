@@ -1,14 +1,10 @@
-import { Anchor, Badge, Card, Container, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core"
-import { IconCalendar, IconScissors, IconUser } from "@tabler/icons-react"
+import { IconArrowLeft, IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import dayjs from "dayjs"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { ClientDate } from "@/components/client-date"
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
+import { formatMinor } from "@/lib/currency"
 
-const formatCents = (cents: number) => `€${(cents / 100).toFixed(2)}`
-
+import type { HairSalesSource } from "../-data/index-data"
 type HairSaleDetail = {
   id: string
   appointmentId: string | null
@@ -21,119 +17,84 @@ type HairSaleDetail = {
   client: { id: string; name: string }
   createdBy?: { name: string | null } | null
   hairOrder: { id: string; uid: number }
-  appointment?: { startsAt: string | Date } | null
+  appointment?: { name?: string; startsAt: string | Date } | null
 }
 
-export function HairSaleDetailPage({ sale }: { sale: HairSaleDetail | undefined }) {
-  if (!sale) {
-    return (
-      <Container size="xl">
-        <Text c="dimmed">Hair sale not found.</Text>
-      </Container>
-    )
-  }
-
+export function HairSaleDetailPage({
+  sale,
+  filters,
+}: {
+  sale?: HairSaleDetail
+  filters: { source?: HairSalesSource; page?: number; month?: string; search?: string }
+}) {
+  if (!sale) return <h1>Hair sale unavailable</h1>
+  const metrics = [
+    ["Weight", sale.weightInGrams + " g"],
+    ["Sold for", formatMinor(sale.soldFor, "EUR")],
+    ["Profit", formatMinor(sale.profit, "EUR")],
+    ["Price per gram", formatMinor(sale.pricePerGram, "EUR")],
+  ]
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Hair sale" order={20} />
-      <PageHeader
-        title={
-          <Group gap="sm">
-            <span>Hair sale</span>
-            <Badge variant="light" color={sale.appointmentId ? "blue" : "grape"}>
+    <div className="sales">
+      <Link className="backCustomers" to="/hair-sales" search={filters}>
+        <IconArrowLeft size={15} />
+        Hair sales
+      </Link>
+      <div className="title">
+        <div>
+          <div className="saleHeading">
+            <h1>Hair sale</h1>
+            <span className="saleSource" data-direct={!sale.appointmentId}>
               {sale.appointmentId ? "Appointment" : "Individual"}
-            </Badge>
-          </Group>
-        }
-        description={
-          <Group gap="sm">
-            <Group gap={4}>
-              <IconUser size={12} />
-              <Anchor
-                renderRoot={(props) => (
-                  <Link to="/customers/$customerId" params={{ customerId: sale.client.id }} {...props} />
-                )}
-                size="sm"
-              >
-                {sale.client.name}
-              </Anchor>
-            </Group>
-            <Text size="sm" c="dimmed">
-              Created by {sale.createdBy?.name ?? "Unknown"}
-            </Text>
-          </Group>
-        }
-      />
-
-      <Stack>
-        <SimpleGrid cols={{ base: 2, md: 4 }}>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Weight
-            </Text>
-            <Title order={4}>{sale.weightInGrams}g</Title>
-          </Card>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Sold for
-            </Text>
-            <Title order={4}>{formatCents(sale.soldFor)}</Title>
-          </Card>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Profit
-            </Text>
-            <Title order={4}>{formatCents(sale.profit)}</Title>
-          </Card>
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Price/gram
-            </Text>
-            <Title order={4}>{formatCents(sale.pricePerGram)}</Title>
-          </Card>
-        </SimpleGrid>
-
-        <Section title="Sale links">
-          <Stack gap="sm">
-            <Group gap="xs">
-              <IconScissors size={16} />
-              <Text size="sm" c="dimmed">
-                Hair order
-              </Text>
-              <Anchor
-                renderRoot={(props) => (
-                  <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: sale.hairOrder.id }} {...props} />
-                )}
-              >
-                #{sale.hairOrder.uid}
-              </Anchor>
-            </Group>
-            {sale.appointmentId ? (
-              <Group gap="xs">
-                <IconCalendar size={16} />
-                <Text size="sm" c="dimmed">
-                  Appointment
-                </Text>
-                <Anchor
-                  renderRoot={(props) => (
-                    <Link
-                      to="/appointments/$appointmentId"
-                      params={{ appointmentId: sale.appointmentId! }}
-                      {...props}
-                    />
-                  )}
-                >
-                  <ClientDate date={sale.soldAt} />
-                </Anchor>
-              </Group>
-            ) : (
-              <Text size="sm" c="dimmed">
-                Direct sale sold <ClientDate date={sale.soldAt} />.
-              </Text>
-            )}
-          </Stack>
-        </Section>
-      </Stack>
-    </Container>
+            </span>
+          </div>
+          <div className="contact">
+            <Link to="/customers/$customerId/appointments" params={{ customerId: sale.client.id }}>
+              {sale.client.name}
+            </Link>
+            <span>Sold {dayjs(sale.soldAt).format("D MMM YYYY")}</span>
+            <span>Created by {sale.createdBy?.name ?? "Unknown"}</span>
+          </div>
+        </div>
+      </div>
+      <dl className="metrics">
+        {metrics.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className={label === "Profit" && sale.profit < 0 ? "outflow" : undefined}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="records saleLinks">
+        <div className="detailLine">
+          <h2>Sale links</h2>
+        </div>
+        <div className="detailLine">
+          Hair order
+          <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: sale.hairOrder.id }}>
+            Order #{sale.hairOrder.uid}
+            <IconChevronRight size={14} />
+          </Link>
+        </div>
+        {sale.appointmentId ? (
+          <div className="detailLine">
+            Appointment
+            <Link to="/appointments/$appointmentId" params={{ appointmentId: sale.appointmentId }}>
+              {sale.appointment?.name || "View appointment"} ·{" "}
+              {dayjs(sale.appointment?.startsAt ?? sale.soldAt).format("D MMM YYYY, HH:mm")}
+              <IconChevronRight size={14} />
+            </Link>
+          </div>
+        ) : (
+          <div className="detailLine">
+            Direct sale
+            <Link to="/customers/$customerId/hair-sales" params={{ customerId: sale.client.id }}>
+              Customer’s hair sales
+              <IconChevronRight size={14} />
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

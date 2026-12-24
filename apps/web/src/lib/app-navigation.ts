@@ -1,6 +1,7 @@
 import {
   IconBuildingBank,
   IconCalendar,
+  IconCalendarEvent,
   IconCash,
   IconFileDescription,
   IconLayoutDashboard,
@@ -34,6 +35,7 @@ export const appNavGroups: AppNavGroup[] = [
       { to: "/dashboard", label: "Dashboard", icon: IconLayoutDashboard },
       { to: "/documents", label: "Documents", icon: IconFileDescription, badgeKey: "unassigned" },
       { to: "/customers", label: "Customers", icon: IconUsers },
+      { to: "/appointments", label: "Appointments", icon: IconCalendarEvent },
       { to: "/calendar", label: "Calendar", icon: IconCalendar },
       { to: "/hair-orders", label: "Hair orders", shortLabel: "Orders", icon: IconScissors },
       { to: "/hair-sales", label: "Hair sales", shortLabel: "Sales", icon: IconReceipt },

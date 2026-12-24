@@ -1,30 +1,11 @@
 import type { ReactNode } from "react"
 
-import {
-  Anchor,
-  Badge,
-  Button,
-  Card,
-  Container,
-  Grid,
-  Group,
-  LoadingOverlay,
-  Pagination,
-  Select,
-  SimpleGrid,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core"
-import { DateInput } from "@mantine/dates"
 import { IconArrowLeft } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
 import { attachmentPreviewUrl } from "@/components/attachment-preview"
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
 import {
   filterDocumentMatchCandidates,
   formatCandidateAmount,
@@ -32,6 +13,9 @@ import {
   type DocumentMatchCandidate,
   type DocumentMatchCandidateFilters,
 } from "@/lib/document-match-candidates"
+import { Pick, Entry } from "@/routes/-components/console-fields"
+import { HeadingBar, Panel } from "@/routes/-components/console-layout"
+import { PageNumbers } from "@/routes/-components/console-tools"
 
 import { MATCH_CANDIDATES_PAGE_SIZE } from "../-data/match-data"
 
@@ -60,7 +44,7 @@ export function DocumentMatchPage({
 }: {
   page: number
   documentQuery: DocumentQuery
-  matchCandidatesData: { items: DocumentMatchCandidate[]; totalCount: number } | undefined
+  matchCandidatesData: DocumentMatchCandidate[] | undefined
   matchCandidatesIsError: boolean
   assignPending: boolean
   onAssign: (entryId: string) => void
@@ -76,146 +60,124 @@ export function DocumentMatchPage({
 
   const document = documentQuery.data
 
-  const candidates = matchCandidatesData?.items ?? []
-  const candidatesTotalCount = matchCandidatesData?.totalCount ?? 0
-  const totalPages = Math.max(1, Math.ceil(candidatesTotalCount / MATCH_CANDIDATES_PAGE_SIZE))
+  const candidates = matchCandidatesData ?? []
   const { legalEntities, bankAccounts } = getDocumentMatchFilterOptions(candidates, filters.legalEntityId)
-  const filteredCandidates = filterDocumentMatchCandidates(candidates, filters)
-  const start = candidatesTotalCount === 0 ? 0 : (page - 1) * MATCH_CANDIDATES_PAGE_SIZE + 1
-  const end = Math.min((page - 1) * MATCH_CANDIDATES_PAGE_SIZE + candidates.length, candidatesTotalCount)
-
+  const matches = filterDocumentMatchCandidates(candidates, filters)
+  const candidatesTotalCount = matches.length
+  const totalPages = Math.max(1, Math.ceil(candidatesTotalCount / MATCH_CANDIDATES_PAGE_SIZE))
+  const offset = (Math.min(page, totalPages) - 1) * MATCH_CANDIDATES_PAGE_SIZE
+  const filteredCandidates = matches.slice(offset, offset + MATCH_CANDIDATES_PAGE_SIZE)
+  const start = candidatesTotalCount === 0 ? 0 : offset + 1
+  const end = offset + filteredCandidates.length
   const updateFilters = (nextFilters: Partial<DocumentMatchCandidateFilters>) => {
+    if (page !== 1) onPageChange(1)
     setFilters((currentFilters) => ({ ...currentFilters, ...nextFilters }))
   }
 
   const pageIsLoading = documentQuery.isPending
 
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Documents" to="/documents" order={10} />
-      <BreadcrumbItem label="Match document" order={20} />
-
-      <Anchor component={Link} to="/documents" size="xs" c="dimmed">
-        <Group gap={4}>
+    <div className="opScreen">
+      <Link to="/documents">
+        <div className="opRow">
           <IconArrowLeft size={12} />
           Back to documents
-        </Group>
-      </Anchor>
+        </div>
+      </Link>
 
-      <PageHeader
+      <HeadingBar
         title="Match document"
         description="Choose the bank entry this uploaded document belongs to."
         actions={
-          <Button variant="default" renderRoot={(props) => <Link to="/documents" {...props} />}>
+          <Link to="/documents" className="opLink">
             Cancel
-          </Button>
+          </Link>
         }
       />
 
       <BoxWithLoader visible={pageIsLoading}>
         {documentQuery.isError ? (
-          <Section padding="lg">
-            <Text size="sm" c="red">
-              Unable to load document.
-            </Text>
-          </Section>
+          <Panel>
+            <span className="opError">Unable to load document.</span>
+          </Panel>
         ) : document ? (
-          <Grid>
-            <Grid.Col span={{ base: 12, lg: 4 }}>
-              <Section padding="lg">
-                <Stack gap="md">
-                  <Stack gap={4}>
-                    <Text size="xs" fw={700} c="dimmed" tt="uppercase">
-                      Document
-                    </Text>
-                    <Text fw={600} style={{ wordBreak: "break-all" }}>
-                      {document.originalName}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      Uploaded {new Date(document.uploadedAt).toLocaleString()}
-                    </Text>
-                  </Stack>
-                  <Button
-                    component="a"
-                    href={attachmentPreviewUrl(document)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="default"
-                  >
+          <div className="opSplit">
+            <div>
+              <Panel>
+                <div className="opStack">
+                  <div className="opStack opTight">
+                    <span className="opMuted">Document</span>
+                    <span className="opBold">{document.originalName}</span>
+                    <span className="opMuted">Uploaded {new Date(document.uploadedAt).toLocaleString()}</span>
+                  </div>
+                  <a href={attachmentPreviewUrl(document)} target="_blank" rel="noopener noreferrer" className="opLink">
                     Preview document
-                  </Button>
+                  </a>
                   {document.bankStatementEntryId ? (
-                    <Text size="sm" c="dimmed">
-                      This document is already matched.
-                    </Text>
+                    <span className="opMuted">This document is already matched.</span>
                   ) : null}
-                </Stack>
-              </Section>
-            </Grid.Col>
+                </div>
+              </Panel>
+            </div>
 
-            <Grid.Col span={{ base: 12, lg: 8 }}>
-              <Section padding="lg">
-                <Stack gap="md">
-                  <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-                    <Select
+            <div>
+              <Panel>
+                <div className="opStack">
+                  <div className="opGrid">
+                    <Pick
                       label="Legal entity"
                       placeholder="All legal entities"
-                      clearable
-                      searchable
-                      data={legalEntities}
                       value={filters.legalEntityId}
+                      clearable={true}
+                      data={legalEntities}
+                      searchable={true}
                       onChange={(value) => {
                         updateFilters({ legalEntityId: value ?? "", bankAccountId: "" })
                       }}
                     />
-                    <Select
+                    <Pick
                       label="Bank account"
                       placeholder="All bank accounts"
-                      clearable
-                      searchable
-                      data={bankAccounts}
                       value={filters.bankAccountId}
+                      clearable={true}
+                      data={bankAccounts}
+                      searchable={true}
                       onChange={(value) => updateFilters({ bankAccountId: value ?? "" })}
                     />
-                    <TextInput
+                    <Entry
                       label="Counterparty"
                       placeholder="Name or description"
                       value={filters.counterparty}
-                      onChange={(event) => updateFilters({ counterparty: event.currentTarget.value })}
+                      onChange={(event) => updateFilters({ counterparty: event })}
                     />
-                    <DateInput
+                    <Entry
                       label="Date"
                       placeholder="YYYY-MM-DD"
-                      valueFormat="YYYY-MM-DD"
-                      clearable
                       value={filters.date}
                       onChange={(value) => updateFilters({ date: value ?? "" })}
+                      type="date"
                     />
-                    <TextInput
+                    <Entry
                       label="Amount"
                       placeholder="50.00"
                       value={filters.amount}
-                      onChange={(event) => updateFilters({ amount: event.currentTarget.value })}
+                      onChange={(event) => updateFilters({ amount: event })}
                     />
-                  </SimpleGrid>
+                  </div>
 
                   {matchCandidatesIsError ? (
-                    <Text size="sm" c="red">
-                      Unable to load match candidates.
-                    </Text>
+                    <span className="opError">Unable to load match candidates.</span>
                   ) : (
                     <>
-                      <Group justify="space-between" align="center">
-                        <Text size="sm" fw={600}>
-                          Pending entries
-                        </Text>
-                        <Text size="sm" c="dimmed">
+                      <div className="opBetween">
+                        <span className="opBold">Pending entries</span>
+                        <span className="opMuted">
                           {start}-{end} of {candidatesTotalCount} shown
-                        </Text>
-                      </Group>
+                        </span>
+                      </div>
 
                       {filteredCandidates.length > 0 ? (
-                        <Stack gap="xs">
+                        <div className="opStack">
                           {filteredCandidates.map((candidate) => (
                             <CandidateCard
                               key={candidate.id}
@@ -225,41 +187,40 @@ export function DocumentMatchPage({
                               onMatch={() => onAssign(candidate.id)}
                             />
                           ))}
-                        </Stack>
+                        </div>
                       ) : (
-                        <Text size="sm" c="dimmed">
+                        <span className="opMuted">
                           {candidates.length > 0
                             ? "No candidates match these filters."
                             : "No pending entries on this page."}
-                        </Text>
+                        </span>
                       )}
 
                       {totalPages > 1 ? (
-                        <Group justify="flex-end">
-                          <Pagination
-                            size="sm"
-                            total={totalPages}
-                            value={Math.min(page, totalPages)}
-                            onChange={onPageChange}
-                          />
-                        </Group>
+                        <div className="opEnd">
+                          <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
+                        </div>
                       ) : null}
                     </>
                   )}
-                </Stack>
-              </Section>
-            </Grid.Col>
-          </Grid>
+                </div>
+              </Panel>
+            </div>
+          </div>
         ) : null}
       </BoxWithLoader>
-    </Container>
+    </div>
   )
 }
 
 function BoxWithLoader({ visible, children }: { visible: boolean; children: ReactNode }) {
   return (
     <div style={{ position: "relative" }}>
-      <LoadingOverlay visible={visible} />
+      {visible && (
+        <span role="status" className="opMuted">
+          Updating…
+        </span>
+      )}
       {children}
     </div>
   )
@@ -277,40 +238,37 @@ function CandidateCard({
   onMatch: () => void
 }) {
   return (
-    <Card withBorder padding="sm" radius="sm">
-      <Stack gap="xs">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Stack gap={2}>
-            <Text size="sm" fw={600}>
-              {candidate.bankAccount.legalEntity.name}
-            </Text>
-            <Text size="xs" c="dimmed">
+    <div className="opCard">
+      <div className="opStack">
+        <div className="opBetween">
+          <div className="opStack opTight">
+            <span className="opBold">{candidate.bankAccount.legalEntity.name}</span>
+            <span className="opMuted">
               {candidate.bankAccount.displayName}
               {candidate.bankAccount.bankName ? ` · ${candidate.bankAccount.bankName}` : ""}
-            </Text>
-          </Stack>
-          <Badge size="xs" variant="light" color="gray">
-            {candidate.status}
-          </Badge>
-        </Group>
+            </span>
+          </div>
+          <span className="opBadge">{candidate.status}</span>
+        </div>
 
-        <Group justify="space-between" align="flex-end" gap="md" wrap="nowrap">
-          <Stack gap={2}>
-            <Text size="xs" c="dimmed">
-              {candidate.date}
-            </Text>
-            <Text size="sm">{candidate.counterpartyName ?? "No counterparty"}</Text>
-          </Stack>
-          <Stack gap="xs" align="flex-end">
-            <Text size="sm" fw={700}>
-              {formatCandidateAmount(candidate)}
-            </Text>
-            <Button size="xs" loading={assignPending} disabled={disabled} onClick={onMatch}>
+        <div className="opBetween">
+          <div className="opStack opTight">
+            <span className="opMuted">{candidate.date}</span>
+            <span>{candidate.counterpartyName ?? "No counterparty"}</span>
+          </div>
+          <div className="opStack">
+            <span className="opBold">{formatCandidateAmount(candidate)}</span>
+            <Button
+              onClick={onMatch}
+              disabled={assignPending || disabled}
+              aria-busy={assignPending}
+              className="primary"
+            >
               Match document
             </Button>
-          </Stack>
-        </Group>
-      </Stack>
-    </Card>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

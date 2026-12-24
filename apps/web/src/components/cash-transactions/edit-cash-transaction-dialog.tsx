@@ -1,4 +1,3 @@
-import { Modal } from "@mantine/core"
 import dayjs from "dayjs"
 
 import {
@@ -9,6 +8,7 @@ import {
 import { type CashTransactionRow } from "@/components/cash-transactions/cash-transactions-table"
 import { coerceCashTransactionCurrency } from "@/components/cash-transactions/currency"
 import { type SelectOption } from "@/lib/resource-pagination"
+import { Sheet } from "@/routes/-components/console-layout"
 
 type EditCashTransactionDialogProps = {
   open: boolean
@@ -42,7 +42,7 @@ export function EditCashTransactionDialog({
   const initialCurrency = coerceCashTransactionCurrency(transaction.currency)
 
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Edit Cash Transaction">
+    <Sheet title="Edit cash transaction" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
       <CashTransactionForm
         key={transaction.id}
         customers={customers}
@@ -63,6 +63,6 @@ export function EditCashTransactionDialog({
           onUpdate({ ...values, id: transaction.id })
         }}
       />
-    </Modal>
+    </Sheet>
   )
 }

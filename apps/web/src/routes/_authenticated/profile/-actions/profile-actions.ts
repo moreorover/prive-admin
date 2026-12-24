@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
@@ -41,11 +41,21 @@ export function useEnableTwoFactorAction() {
   }
 
   const verifyTwoFactor = async (code: string) => {
-    const result = await authClient.twoFactor.verifyTotp({ code, trustDevice: false })
-    if (result.error) throw new Error(result.error.message)
-    notifications.show({ color: "green", message: "Two-factor authentication enabled" })
-    setSetup(null)
-    setEnabled(true)
+    setSubmitting(true)
+    return authClient.twoFactor
+      .verifyTotp({ code, trustDevice: false })
+      .then((result) => {
+        if (result.error) throw new Error(result.error.message)
+        notifications.show({ color: "green", message: "Two-factor authentication enabled" })
+        setSetup(null)
+        setEnabled(true)
+        return true
+      })
+      .catch((error: unknown) => {
+        notifications.show({ color: "red", message: error instanceof Error ? error.message : "Invalid code" })
+        return false
+      })
+      .finally(() => setSubmitting(false))
   }
 
   return { submitting, setup, enabled, enableTwoFactor, verifyTwoFactor, clearSetup: () => setSetup(null) }

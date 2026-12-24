@@ -1,4 +1,3 @@
-import { Modal } from "@mantine/core"
 import dayjs from "dayjs"
 
 import {
@@ -6,6 +5,7 @@ import {
   type CashTransactionFormCustomer,
   type CashTransactionFormSubmit,
 } from "@/components/cash-transactions/cash-transaction-form"
+import { Sheet } from "@/routes/-components/console-layout"
 
 type CreateCashTransactionDialogProps = {
   open: boolean
@@ -27,7 +27,7 @@ export function CreateCashTransactionDialog({
   onCreate,
 }: CreateCashTransactionDialogProps) {
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="New Cash Transaction">
+    <Sheet title="New cash transaction" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
       <CashTransactionForm
         customers={customers}
         customerSearch={customerSearch}
@@ -44,6 +44,6 @@ export function CreateCashTransactionDialog({
         loading={loading}
         onSubmit={onCreate}
       />
-    </Modal>
+    </Sheet>
   )
 }

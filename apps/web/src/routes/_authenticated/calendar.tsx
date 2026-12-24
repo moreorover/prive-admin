@@ -1,10 +1,11 @@
-import type { ScheduleViewLevel } from "@mantine/schedule"
-
-import { useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import dayjs from "dayjs"
 import { useState } from "react"
+import { useDebounce } from "use-debounce"
+import { z } from "zod"
+
+import { trpc } from "@/utils/trpc"
 
 import { useCreateAppointmentAction } from "./-actions/appointment-actions"
 import { CalendarPage } from "./-components/calendar-page"
@@ -19,22 +20,28 @@ const searchDebounceMs = 300
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   component: RouteComponent,
-  loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(calendarAppointmentsQueryOptions(dayjs().format("YYYY-MM-DD"), "month"))
+  validateSearch: z.object({
+    date: z.iso.date().optional(),
+    view: z.enum(["month", "week", "day"]).optional(),
+  }),
+  loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD"), view: search.view ?? "month" }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.prefetchQuery(
+      calendarAppointmentsQueryOptions(deps.date, deps.view, context.session.user.id),
+    )
   },
 })
 
 function RouteComponent() {
   const navigate = Route.useNavigate()
-  const [view, setView] = useState<ScheduleViewLevel>("month")
-  const [date, setDate] = useState<string>(() => dayjs().format("YYYY-MM-DD"))
+  const { date, view } = Route.useLoaderDeps()
   const [createOpen, setCreateOpen] = useState(false)
   const [clientSearch, setClientSearch] = useState("")
   const [masterSearch, setMasterSearch] = useState("")
-  const [debouncedClientSearch] = useDebouncedValue(clientSearch, searchDebounceMs)
-  const [debouncedMasterSearch] = useDebouncedValue(masterSearch, searchDebounceMs)
-  const appointmentsQueryOptions = calendarAppointmentsQueryOptions(date, view)
-  const appointmentsData = useQuery(appointmentsQueryOptions).data
+  const [debouncedClientSearch] = useDebounce(clientSearch, searchDebounceMs)
+  const [debouncedMasterSearch] = useDebounce(masterSearch, searchDebounceMs)
+  const appointmentsQueryOptions = calendarAppointmentsQueryOptions(date, view, Route.useRouteContext().session.user.id)
+  const appointments = useQuery(appointmentsQueryOptions)
   const clientCustomersData = useQuery({
     ...appointmentCustomerOptionsQueryOptions(debouncedClientSearch),
     enabled: createOpen,
@@ -48,8 +55,9 @@ function RouteComponent() {
     enabled: createOpen,
   }).data
   const createAppointment = useCreateAppointmentAction({
-    invalidateKeys: [{ queryKey: appointmentsQueryOptions.queryKey }],
+    invalidateKeys: [{ queryKey: trpc.appointments.list.queryKey() }],
     onCreated: (created) => {
+      setCreateOpen(false)
       if (created?.id) {
         navigate({ to: "/appointments/$appointmentId", params: { appointmentId: created.id } })
       }
@@ -63,13 +71,15 @@ function RouteComponent() {
       createOpen={createOpen}
       clientSearch={clientSearch}
       masterSearch={masterSearch}
-      appointmentsData={appointmentsData}
+      appointmentsData={appointments.data}
+      loading={appointments.isPending}
+      error={appointments.error?.message}
       clientCustomersData={clientCustomersData}
       masterCustomersData={masterCustomersData}
       salonsData={salonsData}
       createPending={createAppointment.isPending}
-      onViewChange={setView}
-      onDateChange={setDate}
+      onViewChange={(view) => void navigate({ search: { date, view } })}
+      onDateChange={(date) => void navigate({ search: { date, view } })}
       onCreateOpenChange={setCreateOpen}
       onClientSearchChange={setClientSearch}
       onMasterSearchChange={setMasterSearch}

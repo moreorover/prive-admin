@@ -1,7 +1,10 @@
 import type { FormEvent } from "react"
 
-import { Button, Group, Modal, PasswordInput, Select, Stack, TextInput } from "@mantine/core"
+import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
+
+import { Entry, Pick } from "@/routes/-components/console-fields"
+import { Sheet } from "@/routes/-components/console-layout"
 
 type UserRecord = {
   id: string
@@ -33,50 +36,52 @@ export function CreateUserDialog({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     await onSubmit(values)
-    onClose()
+      .then(onClose)
+      .catch(() => undefined)
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Create user" centered>
+    <Sheet title="Create user" opened={opened} onClose={onClose} pending={pending}>
       <form onSubmit={handleSubmit}>
-        <Stack>
-          <TextInput
+        <div className="opStack">
+          <Entry
             label="Name"
-            required
+            required={true}
             value={values.name}
-            onChange={(event) => setValues({ ...values, name: event.currentTarget.value })}
+            onChange={(event) => setValues({ ...values, name: event })}
           />
-          <TextInput
+          <Entry
             label="Email"
-            type="email"
-            required
+            required={true}
             value={values.email}
-            onChange={(event) => setValues({ ...values, email: event.currentTarget.value })}
+            type="email"
+            onChange={(event) => setValues({ ...values, email: event })}
           />
-          <PasswordInput
+          <Entry
             label="Temporary password"
-            required
-            minLength={8}
+            required={true}
             value={values.password}
-            onChange={(event) => setValues({ ...values, password: event.currentTarget.value })}
+            minLength={8}
+            onChange={(event) => setValues({ ...values, password: event })}
+            type="password"
           />
-          <Select
+          <Pick
             label="Role"
-            data={["user", "admin"]}
             value={values.role}
+            data={["user", "admin"]}
             onChange={(role) => setValues({ ...values, role: role === "admin" ? "admin" : "user" })}
           />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+          <div className="opEnd">
+            <Button type="button" disabled={pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
               Create user
             </Button>
-          </Group>
-        </Stack>
+          </div>
+        </div>
       </form>
-    </Modal>
+    </Sheet>
   )
 }
 
@@ -100,32 +105,27 @@ export function EditUserDialog({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     await onSubmit({ userId: user.id, data: { name, email } })
-    onClose()
+      .then(onClose)
+      .catch(() => undefined)
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Edit ${user.name}`} centered>
+    <Sheet title={`Edit ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
       <form onSubmit={handleSubmit}>
-        <Stack>
-          <TextInput label="Name" required value={name} onChange={(event) => setName(event.currentTarget.value)} />
-          <TextInput
-            label="Email"
-            type="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.currentTarget.value)}
-          />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+        <div className="opStack">
+          <Entry label="Name" required={true} value={name} onChange={(event) => setName(event)} />
+          <Entry label="Email" required={true} value={email} type="email" onChange={(event) => setEmail(event)} />
+          <div className="opEnd">
+            <Button type="button" disabled={pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
               Save changes
             </Button>
-          </Group>
-        </Stack>
+          </div>
+        </div>
       </form>
-    </Modal>
+    </Sheet>
   )
 }
 
@@ -148,31 +148,33 @@ export function PasswordDialog({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     await onSubmit({ userId: user.id, newPassword })
-    onClose()
+      .then(onClose)
+      .catch(() => undefined)
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Set password for ${user.name}`} centered>
+    <Sheet title={`Set password for ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
       <form onSubmit={handleSubmit}>
-        <Stack>
-          <PasswordInput
+        <div className="opStack">
+          <Entry
             label="New password"
-            required
-            minLength={8}
+            required={true}
             value={newPassword}
-            onChange={(event) => setNewPassword(event.currentTarget.value)}
+            minLength={8}
+            onChange={(event) => setNewPassword(event)}
+            type="password"
           />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+          <div className="opEnd">
+            <Button type="button" disabled={pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
               Update password
             </Button>
-          </Group>
-        </Stack>
+          </div>
+        </div>
       </form>
-    </Modal>
+    </Sheet>
   )
 }
 
@@ -194,28 +196,29 @@ export function RoleDialog({
 
   const handleSubmit = async () => {
     await onSubmit({ userId: user.id, role })
-    onClose()
+      .then(onClose)
+      .catch(() => undefined)
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Change role for ${user.name}`} centered>
-      <Stack>
-        <Select
+    <Sheet title={`Change role for ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
+      <div className="opStack">
+        <Pick
           label="Role"
-          data={["user", "admin"]}
           value={role}
+          data={["user", "admin"]}
           onChange={(next) => setRole(next === "admin" ? "admin" : "user")}
         />
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
+        <div className="opEnd">
+          <Button type="button" disabled={pending} onClick={onClose}>
             Cancel
           </Button>
-          <Button loading={pending} onClick={handleSubmit}>
+          <Button onClick={handleSubmit} disabled={pending} aria-busy={pending} className="primary">
             Save role
           </Button>
-        </Group>
-      </Stack>
-    </Modal>
+        </div>
+      </div>
+    </Sheet>
   )
 }
 

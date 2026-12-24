@@ -1,7 +1,5 @@
 import type { ComponentProps } from "react"
 
-import { MantineProvider } from "@mantine/core"
-import { theme } from "@prive-admin-tanstack/ui/theme"
 import { readFileSync } from "node:fs"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -11,15 +9,9 @@ import { LocaleProvider } from "@/lib/locale-context"
 
 import { AppointmentDetailPage } from "./appointment-detail-page"
 import { EditAppointmentForm } from "./appointment-edit-modals"
-import { getMasterCustomerQuerySearch } from "./appointment-master-search"
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => createElement("a", null, children),
-}))
-
-vi.mock("@/components/breadcrumbs", () => ({
-  BreadcrumbItem: () => null,
-  BreadcrumbPortal: () => null,
 }))
 
 const appointment = {
@@ -51,31 +43,18 @@ function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof Appoin
     txDefaultCurrency: "EUR",
   } as never
   const defaultProps = {
-    appointmentId: "appointment-1",
+    isAdmin: true,
+    panel: null,
+    onPanel: () => {},
+    pending: false,
+    search: "",
+    onSearch: () => {},
+    optionsError: false,
     detailData,
     transactionsPage: 1,
     hairAssignedPage: 1,
-    createOpen: false,
-    pickPersonnelOpen: false,
-    changeMasterOpen: false,
-    pickPersonnelSearch: "",
-    pickPersonnelCustomersData: undefined,
-    masterCustomersData: { items: [] },
     onTransactionsPageChange: () => {},
     onHairAssignedPageChange: () => {},
-    onCreateOpenChange: () => {},
-    onPickPersonnelOpenChange: () => {},
-    onChangeMasterOpenChange: () => {},
-    onMasterSearchChange: () => {},
-    onPickPersonnelSearchChange: () => {},
-    createHairAssignedPending: false,
-    updateHairAssignedPending: false,
-    deleteHairAssignedPending: false,
-    createTransactionPending: false,
-    updateTransactionPending: false,
-    deleteTransactionPending: false,
-    updateAppointmentPending: false,
-    linkPersonnelPending: false,
     onCreateHairAssigned: () => {},
     onUpdateHairAssigned: () => {},
     onDeleteHairAssigned: () => {},
@@ -89,16 +68,12 @@ function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof Appoin
 
   return renderToStaticMarkup(
     createElement(
-      MantineProvider,
-      { theme },
-      createElement(
-        LocaleProvider,
-        { value: { locale: "en-US", timeZone: "UTC" } },
-        createElement(AppointmentDetailPage, {
-          ...defaultProps,
-          ...props,
-        } as ComponentProps<typeof AppointmentDetailPage>),
-      ),
+      LocaleProvider,
+      { value: { locale: "en-US", timeZone: "UTC" } },
+      createElement(AppointmentDetailPage, {
+        ...defaultProps,
+        ...props,
+      } as ComponentProps<typeof AppointmentDetailPage>),
     ),
   )
 }
@@ -118,20 +93,23 @@ describe("AppointmentDetailPage", () => {
     expect(renderAppointmentDetailPage()).not.toContain("Owner remainder")
   })
 
-  it.each(["appointment-detail-page.tsx", "pick-personnel-modal.tsx", "appointment-edit-modals.tsx"])(
-    "keeps server state in the route owner for %s",
-    (file) => {
-      const source = readFileSync(new URL(file, import.meta.url), "utf8")
-      expect(source).not.toMatch(/\b(useQuery|useQueries|useSuspenseQuery|useMutation|use\w+Actions)\s*\(/)
-      expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query)["']/)
-      expect(source).not.toMatch(/from ["'].*\/-actions\//)
-    },
-  )
+  it.each([
+    "appointment-detail-page.tsx",
+    "appointment-dialogs.tsx",
+    "detail-ledger.tsx",
+    "pick-personnel-modal.tsx",
+    "appointment-edit-modals.tsx",
+  ])("keeps server state in the route owner for %s", (file) => {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8")
+    expect(source).not.toMatch(/\b(useQuery|useQueries|useSuspenseQuery|useMutation|use\w+Actions)\s*\(/)
+    expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query)["']/)
+    expect(source).not.toMatch(/from ["'].*\/-actions\//)
+  })
 
   it("clears master search before opening the change master dialog", () => {
-    const source = readFileSync(new URL("./appointment-detail-page.tsx", import.meta.url), "utf8")
+    const source = readFileSync(new URL("../$appointmentId.tsx", import.meta.url), "utf8")
 
-    expect(source).toMatch(/onMasterSearchChange\(""\)[\s\S]*onChangeMasterOpenChange\(true\)/)
+    expect(source).toMatch(/setMasterSearch\(""\)[\s\S]*setPanel\(next\)/)
   })
 
   it("offers an appointment details edit action", () => {
@@ -142,27 +120,18 @@ describe("AppointmentDetailPage", () => {
 
   it("renders start time in the appointment edit modal", () => {
     const markup = renderToStaticMarkup(
-      createElement(
-        MantineProvider,
-        { theme },
-        createElement(EditAppointmentForm, {
-          currentName: "Color refresh",
-          currentStartsAt: "2026-08-14T09:30:00.000Z",
-          loading: false,
-          onClose: () => {},
-          onSubmit: () => {},
-        }),
-      ),
+      createElement(EditAppointmentForm, {
+        currentName: "Color refresh",
+        currentStartsAt: "2026-08-14T09:30:00.000Z",
+        loading: false,
+        onClose: () => {},
+        onSubmit: () => {},
+      }),
     )
 
     expect(markup).toContain("Title")
     expect(markup).toContain("Starts at")
     expect(markup).not.toContain("Master")
-  })
-
-  it("does not filter master options when the select search matches the selected master label", () => {
-    expect(getMasterCustomerQuerySearch("Master One", { value: "master-1", label: "Master One" })).toBe("")
-    expect(getMasterCustomerQuerySearch("Other", { value: "master-1", label: "Master One" })).toBe("Other")
   })
 })
 

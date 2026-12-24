@@ -1,7 +1,9 @@
-import { useDebouncedValue } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
+import { useDebounce } from "use-debounce"
+
+import type { CashTransactionRow } from "@/components/cash-transactions/cash-transactions-table"
 
 import { trpc } from "@/utils/trpc"
 
@@ -36,6 +38,9 @@ export const Route = createFileRoute("/_authenticated/cash")({
 })
 
 function RouteComponent() {
+  const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<CashTransactionRow | null>(null)
+  const [deleting, setDeleting] = useState<CashTransactionRow | null>(null)
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState<CashTransactionFilters>({
     search: "",
@@ -48,28 +53,30 @@ function RouteComponent() {
   const [customerSearch, setCustomerSearch] = useState("")
   const [createCustomerSearch, setCreateCustomerSearch] = useState("")
   const [editCustomerSearch, setEditCustomerSearch] = useState("")
-  const [debouncedFilterSearch] = useDebouncedValue(filters.search, searchDebounceMs)
-  const [debouncedCustomerSearch] = useDebouncedValue(customerSearch, searchDebounceMs)
-  const [debouncedCreateCustomerSearch] = useDebouncedValue(createCustomerSearch, searchDebounceMs)
-  const [debouncedEditCustomerSearch] = useDebouncedValue(editCustomerSearch, searchDebounceMs)
+  const [debouncedFilterSearch] = useDebounce(filters.search, searchDebounceMs)
+  const [debouncedCustomerSearch] = useDebounce(customerSearch, searchDebounceMs)
+  const [debouncedCreateCustomerSearch] = useDebounce(createCustomerSearch, searchDebounceMs)
+  const [debouncedEditCustomerSearch] = useDebounce(editCustomerSearch, searchDebounceMs)
   const customersData = useQuery(
     trpc.customers.list.queryOptions({
       ...defaultCashCustomersListInput,
       search: debouncedCustomerSearch.trim() || undefined,
     }),
   ).data
-  const createCustomersData = useQuery(
-    trpc.customers.list.queryOptions({
+  const createCustomersData = useQuery({
+    ...trpc.customers.list.queryOptions({
       ...defaultCashCustomersListInput,
       search: debouncedCreateCustomerSearch.trim() || undefined,
     }),
-  ).data
-  const editCustomersData = useQuery(
-    trpc.customers.list.queryOptions({
+    enabled: createOpen,
+  }).data
+  const editCustomersData = useQuery({
+    ...trpc.customers.list.queryOptions({
       ...defaultCashCustomersListInput,
       search: debouncedEditCustomerSearch.trim() || undefined,
     }),
-  ).data
+    enabled: !!editing,
+  }).data
   const queryFilter = {
     page,
     pageSize: CASH_TRANSACTIONS_PAGE_SIZE,
@@ -83,7 +90,14 @@ function RouteComponent() {
   const cashTransactionsQuery = useQuery(
     trpc.cashTransactions.list.queryOptions(queryFilter, { placeholderData: (previousData) => previousData }),
   )
-  const cashActions = useCashTransactionActions({})
+  const cashActions = useCashTransactionActions({
+    onCreated: () => setCreateOpen(false),
+    onUpdated: () => setEditing(null),
+    onDeleted: () => {
+      setDeleting(null)
+      if (page > 1 && cashTransactionsQuery.data?.items.length === 1) setPage(page - 1)
+    },
+  })
 
   const updateFilters = (nextFilters: Partial<CashTransactionFilters>) => {
     setFilters((current) => ({ ...current, ...nextFilters }))
@@ -92,6 +106,12 @@ function RouteComponent() {
 
   return (
     <CashPage
+      createOpen={createOpen}
+      setCreateOpen={setCreateOpen}
+      editing={editing}
+      setEditing={setEditing}
+      deleting={deleting}
+      setDeleting={setDeleting}
       page={page}
       filters={filters}
       customersData={customersData}

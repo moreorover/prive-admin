@@ -9,6 +9,7 @@ import { CustomerDetailPage } from "./-components/route-page"
 
 export const Route = createFileRoute("/_authenticated/customers/$customerId")({
   component: RouteComponent,
+  remountDeps: ({ params }) => params.customerId,
   loader: async ({ context, params }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(trpc.customers.get.queryOptions({ id: params.customerId })),
@@ -36,8 +37,12 @@ function RouteComponent() {
       createPersonnelPending={createPersonnel.isPending}
       editOpen={editOpen}
       updatePending={updateCustomer.isPending}
-      onEditOpenChange={setEditOpen}
-      onUpdateCustomer={(values) => updateCustomer.mutateAsync(values)}
+      error={updateCustomer.error?.message}
+      onEditOpenChange={(value) => {
+        updateCustomer.reset()
+        setEditOpen(value)
+      }}
+      onUpdateCustomer={(values) => updateCustomer.mutate(values)}
       onTabChange={(activeTab, value) => {
         if (!value || value === activeTab) return
         if (value === "appointments") {

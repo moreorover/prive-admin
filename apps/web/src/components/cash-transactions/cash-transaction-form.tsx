@@ -1,10 +1,12 @@
-import { Button, Group, NativeSelect, NumberInput, Select, Stack, Textarea, TextInput } from "@mantine/core"
-import { DateInput } from "@mantine/dates"
-import { useForm } from "@mantine/form"
+import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
+import { z } from "zod"
 
-import { CURRENCY_OPTIONS, type Currency, currencySymbol } from "@/lib/currency"
+import { isCurrency, CURRENCY_OPTIONS, type Currency, currencySymbol } from "@/lib/currency"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
+import { useFields } from "@/lib/use-fields"
+import { Pick, Entry } from "@/routes/-components/console-fields"
+import { AmountEntry } from "@/routes/-components/console-tools"
 
 const MIN_MINOR_AMOUNT = -2147483648
 const MAX_MINOR_AMOUNT = 2147483647
@@ -58,24 +60,22 @@ export function CashTransactionForm({
   const [selectedCustomerOption, setSelectedCustomerOption] = useState<SelectOption | null>(
     initialCustomerOption ?? null,
   )
-  const form = useForm<CashTransactionFormValues>({
+  const form = useFields(
     initialValues,
-    validate: {
-      customerId: (value) => (value ? null : "Customer is required"),
-      createdAt: (value) => (value ? null : "Date is required"),
-      description: (value) => (value.trim().length <= 120 ? null : "Description must be 120 characters or less"),
-      notes: (value) => (value.trim().length <= 1000 ? null : "Notes must be 1000 characters or less"),
-      amountMajor: (value) => {
-        if (!Number.isFinite(value)) return "Amount is required"
-        const minorAmount = Math.round(value * 100)
-        if (minorAmount === 0) return "Amount cannot be zero"
-        if (minorAmount < MIN_MINOR_AMOUNT || minorAmount > MAX_MINOR_AMOUNT) {
-          return "Amount is outside the supported range"
-        }
-        return null
-      },
-    },
-  })
+    z.object({
+      customerId: z.string().min(1, "Customer is required"),
+      createdAt: z.iso.date("Date is required"),
+      description: z.string().trim().max(120, "Description must be 120 characters or less"),
+      notes: z.string().trim().max(1000, "Notes must be 1000 characters or less"),
+      amountMajor: z
+        .number({ error: "Amount is required" })
+        .refine((v) => Math.round(v * 100) !== 0, "Amount cannot be zero")
+        .refine(
+          (v) => Math.round(v * 100) >= MIN_MINOR_AMOUNT && Math.round(v * 100) <= MAX_MINOR_AMOUNT,
+          "Amount is outside the supported range",
+        ),
+    }),
+  )
   const customerOptions = withPinnedOption(
     customers.map((customer) => ({ value: customer.id, label: customer.name })),
     selectedCustomerOption ?? initialCustomerOption,
@@ -83,7 +83,7 @@ export function CashTransactionForm({
 
   return (
     <form
-      onSubmit={form.onSubmit(async (values) => {
+      onSubmit={form.submit(async (values) => {
         await onSubmit({
           customerId: values.customerId,
           createdAt: values.createdAt,
@@ -94,55 +94,53 @@ export function CashTransactionForm({
         })
       })}
     >
-      <Stack>
-        <Select
+      <div className="opStack">
+        <Pick
           label="Customer"
           placeholder="Select a customer..."
-          searchable
-          searchValue={customerSearch}
-          onSearchChange={onCustomerSearchChange}
-          data={customerOptions}
           value={form.values.customerId}
+          data={customerOptions}
+          searchable={true}
           onChange={(value) => {
-            form.setFieldValue("customerId", value ?? "")
+            form.set("customerId", value ?? "")
             const option = customerOptions.find((candidate) => candidate.value === value)
             if (option) setSelectedCustomerOption(option)
           }}
+          searchValue={customerSearch}
+          onSearchChange={onCustomerSearchChange}
           error={form.errors.customerId}
         />
-        <DateInput label="Date" valueFormat="DD MMM YYYY" {...form.getInputProps("createdAt")} />
-        <TextInput
+        <Entry label="Date" {...form.field("createdAt")} type="date" />
+        <Entry
           label="Description"
           placeholder="Description (optional)"
           maxLength={120}
-          {...form.getInputProps("description")}
+          {...form.field("description")}
         />
-        <Textarea
-          label="Notes"
-          placeholder="Notes (optional)"
-          autosize
-          minRows={2}
-          maxLength={1000}
-          {...form.getInputProps("notes")}
+        <Entry label="Notes" placeholder="Notes (optional)" maxLength={1000} {...form.field("notes")} multiline />
+        <Pick
+          label="Currency"
+          data={CURRENCY_OPTIONS}
+          value={form.values.currency}
+          onChange={(value) => {
+            if (isCurrency(value)) form.set("currency", value)
+          }}
         />
-        <NativeSelect label="Currency" data={CURRENCY_OPTIONS} {...form.getInputProps("currency")} />
-        <NumberInput
+        <AmountEntry
           label="Signed amount"
           prefix={currencySymbol(form.values.currency)}
-          decimalScale={2}
-          fixedDecimalScale
-          step={0.01}
-          allowNegative
           min={MIN_MAJOR_AMOUNT}
           max={MAX_MAJOR_AMOUNT}
-          {...form.getInputProps("amountMajor")}
+          value={form.values.amountMajor}
+          error={form.errors.amountMajor}
+          onChange={(value) => form.set("amountMajor", typeof value === "number" ? value : Number.NaN)}
         />
-        <Group justify="flex-end">
-          <Button type="submit" loading={loading}>
+        <div className="opEnd">
+          <Button type="submit" disabled={loading} aria-busy={loading} className="primary">
             {submitLabel}
           </Button>
-        </Group>
-      </Stack>
+        </div>
+      </div>
     </form>
   )
 }

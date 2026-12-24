@@ -1,156 +1,138 @@
-import type { UseFormReturnType } from "@mantine/form"
-
-import { Button, Card, Group, Modal, Select, Stack, TextInput, Title } from "@mantine/core"
-import { useForm } from "@mantine/form"
 import { Link } from "@tanstack/react-router"
-import { zodResolver } from "mantine-form-zod-resolver"
+import { Button } from "@ui-sdk/react/button"
+import { Field, FieldLabel } from "@ui-sdk/react/field"
+import { Input } from "@ui-sdk/react/input"
+import { useState } from "react"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
 import { CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
 import { bankAccountSchema } from "@/lib/schemas"
 
 import type { BankAccountFormValues } from "../-actions/bank-account-actions"
+import type { BankAccount } from "./bank-account-id-page"
 
-type LegalEntityOption = {
-  id: string
-  name: string
-}
+import { Choice } from "../../../../../-components/desk-choice"
 
-export function EditBankAccountModal({
-  opened,
-  onClose,
-  bankAccountId,
-  initial,
+const currencies = CURRENCY_OPTIONS.map(({ value, label }) => ({ id: value, name: label }))
+export function BankAccountForm({
+  legalEntityId,
   legalEntities,
-  loading,
-  onSubmit,
+  bankAccount,
+  error,
+  pending,
+  onSave,
+  onCancel,
 }: {
-  opened: boolean
-  onClose: () => void
-  bankAccountId: string
-  initial: BankAccountFormValues
-  legalEntities: LegalEntityOption[]
-  loading: boolean
-  onSubmit: (values: BankAccountFormValues & { id: string }) => void
+  legalEntityId: string
+  legalEntities: { id: string; name: string }[]
+  bankAccount?: BankAccount
+  error?: string
+  pending: boolean
+  onSave: (values: BankAccountFormValues) => void
+  onCancel?: () => void
 }) {
-  const form = useForm<BankAccountFormValues & { id: string }>({
-    initialValues: {
-      id: bankAccountId,
-      ...initial,
-    },
-    validate: zodResolver(bankAccountSchema),
+  const [values, set] = useState<BankAccountFormValues>({
+    legalEntityId: bankAccount?.legalEntityId ?? legalEntityId,
+    iban: bankAccount?.iban ?? "",
+    bankName: bankAccount?.bankName ?? "",
+    displayName: bankAccount?.displayName ?? "",
+    currency: (bankAccount?.currency as Currency) ?? "EUR",
+    swift: bankAccount?.swift ?? "",
   })
-
+  const [validation, setValidation] = useState<string>()
   return (
-    <Modal opened={opened} onClose={onClose} title="Edit bank account">
-      <form onSubmit={form.onSubmit((values) => onSubmit({ ...values, id: bankAccountId }))}>
-        <BankAccountFields legalEntities={legalEntities} form={form} />
-        <Group justify="flex-end">
-          <Button variant="subtle" onClick={onClose}>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        const next = {
+          ...values,
+          displayName: values.displayName.trim(),
+          bankName: values.bankName.trim(),
+          swift: values.swift.trim(),
+        }
+        const result = bankAccountSchema.safeParse(next)
+        if (!result.success) {
+          setValidation(result.error.issues[0]?.message)
+          return
+        }
+        setValidation(undefined)
+        if (!pending) onSave(next)
+      }}
+    >
+      {(validation || error) && <p role="alert">{validation || error}</p>}
+      <div className="accountInputs">
+        <Field>
+          <FieldLabel>Display name</FieldLabel>
+          <Input
+            name="displayName"
+            required
+            maxLength={120}
+            value={values.displayName}
+            onValueChange={(displayName) => set({ ...values, displayName })}
+          />
+        </Field>
+        <div className="entityChoice">
+          <span>Legal entity</span>
+          <Choice
+            label="Legal entity"
+            value={legalEntities.find((e) => e.id === values.legalEntityId)}
+            options={legalEntities}
+            placeholder="Choose entity"
+            change={({ id }) => set({ ...values, legalEntityId: id })}
+          />
+        </div>
+        <Field>
+          <FieldLabel>IBAN</FieldLabel>
+          <Input
+            name="iban"
+            required
+            placeholder="LT00 0000 0000 0000 0000"
+            value={values.iban}
+            onValueChange={(iban) => set({ ...values, iban: iban.replace(/\s+/g, "").toUpperCase() })}
+          />
+        </Field>
+        <div className="entityChoice">
+          <span>Currency</span>
+          <Choice
+            label="Currency"
+            value={currencies.find((c) => c.id === values.currency)}
+            options={currencies}
+            placeholder="Currency"
+            change={({ id }) => set({ ...values, currency: id as Currency })}
+          />
+        </div>
+        <Field>
+          <FieldLabel>Bank name</FieldLabel>
+          <Input
+            name="bankName"
+            maxLength={120}
+            value={values.bankName}
+            onValueChange={(bankName) => set({ ...values, bankName })}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>SWIFT</FieldLabel>
+          <Input
+            name="swift"
+            maxLength={11}
+            value={values.swift}
+            onValueChange={(swift) => set({ ...values, swift })}
+          />
+        </Field>
+      </div>
+      <footer>
+        {onCancel ? (
+          <Button type="button" disabled={pending} onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" loading={loading}>
-            Save
-          </Button>
-        </Group>
-      </form>
-    </Modal>
-  )
-}
-
-export function BankAccountNewForm({
-  pathLegalEntityId,
-  legalEntities,
-  loading,
-  onSubmit,
-}: {
-  pathLegalEntityId: string
-  legalEntities: LegalEntityOption[]
-  loading: boolean
-  onSubmit: (values: BankAccountFormValues) => void
-}) {
-  const form = useForm<BankAccountFormValues>({
-    initialValues: {
-      legalEntityId: pathLegalEntityId,
-      iban: "",
-      currency: "EUR",
-      bankName: "",
-      swift: "",
-      displayName: "",
-    },
-    validate: zodResolver(bankAccountSchema),
-  })
-
-  const cancelTarget = form.values.legalEntityId || pathLegalEntityId
-
-  return (
-    <Stack>
-      <BreadcrumbItem label="Bank accounts" to={`/legal-entities/${pathLegalEntityId}/bank-accounts`} order={30} />
-      <BreadcrumbItem label="New bank account" order={40} />
-      <Title order={3}>New bank account</Title>
-      <Card withBorder>
-        <form onSubmit={form.onSubmit(onSubmit)}>
-          <BankAccountFields legalEntities={legalEntities} form={form} />
-          <Group>
-            <Button type="submit" loading={loading}>
-              Save
-            </Button>
-            <Button
-              renderRoot={(props) =>
-                cancelTarget ? (
-                  <Link
-                    to="/legal-entities/$legalEntityId/bank-accounts"
-                    params={{ legalEntityId: cancelTarget }}
-                    {...props}
-                  />
-                ) : (
-                  <Link to="/legal-entities" {...props} />
-                )
-              }
-              variant="subtle"
-            >
-              Cancel
-            </Button>
-          </Group>
-        </form>
-      </Card>
-    </Stack>
-  )
-}
-
-function BankAccountFields({
-  legalEntities,
-  form,
-}: {
-  legalEntities: LegalEntityOption[]
-  form: UseFormReturnType<BankAccountFormValues>
-}) {
-  return (
-    <Stack>
-      <TextInput label="Display name" required {...form.getInputProps("displayName")} />
-      <Select
-        label="Legal entity"
-        required
-        data={legalEntities.map((le) => ({ value: le.id, label: le.name }))}
-        value={form.values.legalEntityId}
-        onChange={(v) => form.setFieldValue("legalEntityId", v ?? "")}
-      />
-      <TextInput
-        label="IBAN"
-        required
-        placeholder="LT00 0000 0000 0000 0000"
-        {...form.getInputProps("iban")}
-        onChange={(e) => form.setFieldValue("iban", e.currentTarget.value.replace(/\s+/g, "").toUpperCase())}
-      />
-      <Select
-        label="Currency"
-        required
-        data={CURRENCY_OPTIONS}
-        value={form.values.currency}
-        onChange={(v) => form.setFieldValue("currency", (v as Currency) ?? "EUR")}
-      />
-      <TextInput label="Bank name" placeholder="AB SEB BANKAS" {...form.getInputProps("bankName")} />
-      <TextInput label="SWIFT" placeholder="CBVILT2X" {...form.getInputProps("swift")} />
-    </Stack>
+        ) : (
+          <Link to="/legal-entities/$legalEntityId/bank-accounts" params={{ legalEntityId: values.legalEntityId }}>
+            Cancel
+          </Link>
+        )}
+        <Button type="submit" className="primary" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </footer>
+    </form>
   )
 }

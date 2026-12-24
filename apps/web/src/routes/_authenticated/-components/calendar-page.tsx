@@ -1,15 +1,15 @@
-import type { ComponentProps } from "react"
-
-import { Alert, Container, Stack, Text } from "@mantine/core"
-import { Schedule, type ScheduleEventData, type ScheduleViewLevel } from "@mantine/schedule"
+import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
+import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
-import { useCallback, useMemo, useState } from "react"
+import { useState, useCallback, type ComponentProps } from "react"
 
 import { CreateAppointmentDialog } from "@/components/appointments/create-appointment-dialog"
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
 
+import type { ScheduleViewLevel } from "../-data/calendar-data"
+
+import { Switcher } from "../../-components/console-tools"
+import "./calendar.css"
 type OptionData = { items: { id: string; name: string }[] }
 type AppointmentData = {
   items: {
@@ -21,6 +21,21 @@ type AppointmentData = {
   totalCount: number
 }
 
+function calendarRange(day: dayjs.Dayjs, view: ScheduleViewLevel) {
+  const start =
+    view === "month" ? day.startOf("month") : view === "week" ? day.subtract((day.day() + 6) % 7, "day") : day
+  const days = Array.from({ length: view === "month" ? day.daysInMonth() : view === "week" ? 7 : 1 }, (_, i) =>
+    start.add(i, "day"),
+  )
+  const heading =
+    view === "month"
+      ? day.format("MMMM YYYY")
+      : view === "week"
+        ? start.format("D MMM") + " – " + start.add(6, "day").format("D MMM YYYY")
+        : day.format("ddd, D MMM YYYY")
+  return { start, days, heading }
+}
+
 export function CalendarPage({
   view,
   date,
@@ -28,6 +43,8 @@ export function CalendarPage({
   clientSearch,
   masterSearch,
   appointmentsData,
+  loading,
+  error,
   clientCustomersData,
   masterCustomersData,
   salonsData,
@@ -45,7 +62,9 @@ export function CalendarPage({
   createOpen: boolean
   clientSearch: string
   masterSearch: string
-  appointmentsData: AppointmentData | undefined
+  appointmentsData: AppointmentData["items"] | undefined
+  loading: boolean
+  error?: string
   clientCustomersData: OptionData | undefined
   masterCustomersData: OptionData | undefined
   salonsData: OptionData | undefined
@@ -68,10 +87,6 @@ export function CalendarPage({
     label: customer.name,
   }))
   const salonOptions = (salonsData?.items ?? []).map((salon) => ({ value: salon.id, label: salon.name }))
-  const visibleAppointmentCount = appointmentsData?.items.length ?? 0
-  const appointmentTotalCount = appointmentsData?.totalCount ?? 0
-  const hasHiddenAppointments = appointmentTotalCount > visibleAppointmentCount
-
   const openCreate = useCallback(
     (startsAt: string | null) => {
       setDefaultStartsAt(startsAt)
@@ -80,79 +95,124 @@ export function CalendarPage({
     [onCreateOpenChange],
   )
 
-  const events = useMemo<ScheduleEventData[]>(() => {
-    const appointments = appointmentsData?.items ?? []
-    return (appointments ?? []).map((a) => {
-      const start = dayjs(a.startsAt)
-      const end = start.add(1, "hour")
-      return {
-        id: a.id,
-        title: a.client?.name ? `${a.name} — ${a.client.name}` : a.name,
-        start: start.format("YYYY-MM-DD HH:mm:ss"),
-        end: end.format("YYYY-MM-DD HH:mm:ss"),
-        color: "blue",
-      }
-    })
-  }, [appointmentsData])
-
+  const day = dayjs(date)
+  const { start, days, heading } = calendarRange(day, view)
+  const today = dayjs().format("YYYY-MM-DD")
+  const go = (delta: number) => onDateChange(day.add(delta, view).format("YYYY-MM-DD"))
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Calendar" order={10} />
-      <PageHeader title="Calendar" description="Click a slot to book or open an existing appointment." />
-      <Stack>
-        {hasHiddenAppointments && (
-          <Alert color="yellow" variant="light">
-            <Text size="sm">
-              Showing first {visibleAppointmentCount} of {appointmentTotalCount} appointments in this range. Narrow the
-              view or date range.
-            </Text>
-          </Alert>
-        )}
-        <Section padding="md">
-          <Schedule
-            events={events}
-            view={view}
-            onViewChange={onViewChange}
-            date={date}
-            onDateChange={onDateChange}
-            layout="responsive"
-            onEventClick={(event) => onOpenAppointment(String(event.id))}
-            onTimeSlotClick={({ slotStart }) => openCreate(slotStart)}
-            onDayClick={(d) => openCreate(`${d} 09:00:00`)}
-            dayViewProps={{
-              startTime: "09:00:00",
-              endTime: "19:00:00",
-              intervalMinutes: 30,
-            }}
-            weekViewProps={{
-              startTime: "09:00:00",
-              endTime: "19:00:00",
-              intervalMinutes: 30,
-              withWeekendDays: true,
-            }}
-            monthViewProps={{
-              firstDayOfWeek: 1,
+    <div className="opScreen calendar">
+      <div className="title">
+        <h1>Calendar</h1>
+        <Button className="primary" onClick={() => openCreate(date + " 09:00:00")}>
+          <IconPlus size={16} />
+          New appointment
+        </Button>
+      </div>
+      <div className="opBetween">
+        <div className="opRow">
+          <Button aria-label={"Previous " + view} onClick={() => go(-1)}>
+            <IconChevronLeft size={16} />
+          </Button>
+          <h2>{heading}</h2>
+          <Button aria-label={"Next " + view} onClick={() => go(1)}>
+            <IconChevronRight size={16} />
+          </Button>
+        </div>
+        <div className="opRow">
+          <Button onClick={() => onDateChange(today)}>Today</Button>
+          <Input
+            aria-label="Calendar date"
+            type="date"
+            value={date}
+            onValueChange={(v) => {
+              if (v && dayjs(v).format("YYYY-MM-DD") === v) onDateChange(v)
             }}
           />
-        </Section>
-        <CreateAppointmentDialog
-          open={createOpen}
-          onOpenChange={onCreateOpenChange}
-          defaultStartsAt={defaultStartsAt}
-          loading={createPending}
-          onCreate={(values) => {
-            onCreateAppointment(values)
-            onCreateOpenChange(false)
-          }}
-          clientOptions={clientOptions}
-          masterOptions={masterOptions}
-          salonOptions={salonOptions}
-          clientSearch={clientSearch}
-          masterSearch={masterSearch}
-          onClientSearchChange={onClientSearchChange}
-          onMasterSearchChange={onMasterSearchChange}
+        </div>
+        <Switcher
+          label="Calendar view"
+          data={["Month", "Week", "Day"].map((label) => ({ label, value: label.toLowerCase() }))}
+          value={view}
+          onChange={(v) => onViewChange(v as ScheduleViewLevel)}
         />
-      </Stack>
-    </Container>
+      </div>
+      <div className="opBetween">
+        <span className="opMuted" role="status">
+          {loading
+            ? "Loading appointments…"
+            : appointmentsData?.length === 1
+              ? "1 appointment"
+              : (appointmentsData?.length ?? 0) + " appointments"}
+        </span>
+        <a href={"/appointments?date=" + date}>Open daily appointments</a>
+      </div>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : (
+        <div className="calendarGrid" data-view={view}>
+          {view === "month" &&
+            ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => <strong key={label}>{label}</strong>)}
+          {view === "month" && Array.from({ length: (start.day() + 6) % 7 }, (_, i) => <i key={i} />)}
+          {days.map((d) => {
+            const key = d.format("YYYY-MM-DD")
+            const visits = (appointmentsData ?? [])
+              .filter((a) => dayjs(a.startsAt).isSame(d, "day"))
+              .sort((a, b) => dayjs(a.startsAt).valueOf() - dayjs(b.startsAt).valueOf())
+            return (
+              <div key={key} className="calendarDay" data-today={key === today} data-selected={key === date}>
+                <Button
+                  className="dayHeading"
+                  aria-label={"Book on " + key}
+                  onClick={() => openCreate(key + " 09:00:00")}
+                >
+                  <time>{d.format("ddd D")}</time>
+                  <IconPlus size={14} />
+                </Button>
+                {visits.map((a) => (
+                  <Button className="calendarEvent" key={a.id} onClick={() => onOpenAppointment(a.id)}>
+                    <time>{dayjs(a.startsAt).format("HH:mm")}</time>
+                    <span>
+                      {a.client?.name ?? a.name}
+                      {a.client && <small>{a.name}</small>}
+                    </span>
+                  </Button>
+                ))}
+                {view !== "month" &&
+                  Array.from({ length: 20 }, (_, i) => {
+                    const time = d
+                      .hour(9 + Math.floor(i / 2))
+                      .minute((i % 2) * 30)
+                      .format("HH:mm")
+                    return (
+                      <Button
+                        className="calendarSlot"
+                        key={time}
+                        aria-label={"Book " + key + " at " + time}
+                        onClick={() => openCreate(key + " " + time)}
+                      >
+                        {time}
+                      </Button>
+                    )
+                  })}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <CreateAppointmentDialog
+        open={createOpen}
+        onOpenChange={onCreateOpenChange}
+        defaultStartsAt={defaultStartsAt}
+        loading={createPending}
+        onCreate={onCreateAppointment}
+        clientOptions={clientOptions}
+        masterOptions={masterOptions}
+        salonOptions={salonOptions}
+        clientSearch={clientSearch}
+        masterSearch={masterSearch}
+        onClientSearchChange={onClientSearchChange}
+        onMasterSearchChange={onMasterSearchChange}
+      />
+    </div>
   )
 }

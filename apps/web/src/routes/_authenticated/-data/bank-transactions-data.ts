@@ -15,6 +15,7 @@ export const bankTransactionsSearchSchema = z.object({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   q: z.string().max(120).optional(),
+  ignored: z.boolean().optional(),
   internal: z.enum(["internal", "external"]).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 })
@@ -34,7 +35,7 @@ export function bankTransactionsQueryOptions(search: BankTransactionsSearch) {
     legalEntityId: search.entityId,
     bankAccountId: search.bankAccountId,
     bankAccountIds: search.bankAccountIds,
-    status: "PENDING",
+    status: search.ignored ? "IGNORED" : "PENDING",
     isInternal: search.internal === "internal" ? true : search.internal === "external" ? false : undefined,
     from: search.from,
     to: search.to,

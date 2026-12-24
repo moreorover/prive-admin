@@ -1,0 +1,86 @@
+.desk.access {
+  background: #f5f8f9;
+}
+.desk.access header a {
+  color: white;
+  text-decoration: none;
+}
+.desk.access header button {
+  margin-left: auto;
+  background: transparent;
+}
+.desk.access .accessCard {
+  max-width: 418px;
+  margin: clamp(20px, 10vh, 110px) auto;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: clamp(16px, 4vw, 28px);
+}
+.desk.access .accessCard h1 {
+  margin-bottom: 14px;
+}
+.desk.access .accessCard .opStack {
+  gap: 16px;
+}
+.desk.access .accessCard .opControl button {
+  flex: none;
+}
+.desk.access .accessCard a,
+.desk.access .welcome a {
+  color: var(--accent);
+  font-weight: 550;
+}
+.desk.access .welcome {
+  max-width: 940px;
+  padding-block: 34px;
+}
+.desk.access .welcome h1 {
+  font-size: clamp(34px, 6vw, 58px);
+  letter-spacing: -0.05em;
+  max-width: 670px;
+  line-height: 1.04;
+}
+.desk.access .welcome .intro {
+  margin: clamp(42px, 8vh, 92px) 0;
+}
+.desk.access .welcome p {
+  font-size: 15px;
+  max-width: 580px;
+  margin: 12px 0;
+}
+.desk.access .welcome a.member {
+  display: inline-flex;
+  padding: 10px 15px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+}
+.desk.access .welcome .opCard {
+  background: white;
+}
+.desk.access #contact {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 30px;
+}
+[data-color-scheme="dark"] .desk.access {
+  --ink: #edf6f6;
+  --muted: #c0d0d5;
+  --line: #455962;
+  --accent: #92ecda;
+  background: #102127;
+  color-scheme: dark;
+}
+[data-color-scheme="dark"] .desk.access :is(.accessCard, .opCard, input, button) {
+  background: #192f37;
+  color: var(--ink);
+}
+[data-color-scheme="dark"] .desk.access :is(.primary, .welcome a.member) {
+  background: #92ecda;
+  color: #102127;
+}
+[data-color-scheme="dark"] .desk.access [role="alert"] {
+  color: #ffb6ad;
+}
