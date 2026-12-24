@@ -7,6 +7,7 @@ import {
   IconX,
   IconUserCircle,
 } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerTrigger, DrawerTitle, DrawerClose } from "@ui-sdk/react/drawer"
 import { useContext, useState, useSyncExternalStore } from "react"
@@ -29,6 +30,7 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
     () => window.matchMedia(mobile).matches,
     () => false,
   )
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem("desk-compact") === "yes")
   const account = useContext(NavigationContext)
   const groups = getVisibleAppNavGroups(isAdmin)
@@ -45,8 +47,9 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
             return (
               <Button
                 render={
-                  <a
-                    href={to}
+                  <Link
+                    to={to}
+                    onClick={() => setDrawerOpen(false)}
                     aria-label={name}
                     aria-current={account.path === to || account.path.startsWith(to + "/") ? "page" : undefined}
                   />
@@ -73,7 +76,7 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
   )
   if (small)
     return (
-      <Drawer side="left" preventEdgeSwipe>
+      <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} side="left" preventEdgeSwipe>
         <DrawerTrigger className="mobileMenu" aria-label="Open navigation">
           <IconMenu2 size={20} />
         </DrawerTrigger>

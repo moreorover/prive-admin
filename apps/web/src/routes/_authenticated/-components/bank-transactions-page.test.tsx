@@ -1,5 +1,5 @@
+import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vite-plus/test"
 
@@ -25,7 +25,15 @@ function pageProps() {
   }
 }
 function renderPage(overrides: Partial<Parameters<typeof BankTransactionsPage>[0]> = {}) {
-  return renderToStaticMarkup(createElement(BankTransactionsPage, { ...pageProps(), ...overrides }))
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ["/bank-transactions"] }),
+    routeTree: createRootRoute(),
+  })
+  return renderToStaticMarkup(
+    <RouterContextProvider router={router}>
+      <BankTransactionsPage {...pageProps()} {...overrides} />
+    </RouterContextProvider>,
+  )
 }
 
 describe("BankTransactionsPage shell", () => {

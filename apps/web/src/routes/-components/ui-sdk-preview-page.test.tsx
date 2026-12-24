@@ -1,9 +1,16 @@
 // @vitest-environment happy-dom
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router"
 import { createAgent } from "@ui-sdk/react/agent"
 import { useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
-import { expect, it } from "vite-plus/test"
+import { expect, it, vi } from "vite-plus/test"
 
 import { getVisibleAppNavGroups } from "@/lib/app-navigation"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
@@ -12,11 +19,25 @@ import { NavigationContext } from "./navigation-context"
 import { DeskNavigation } from "./preview-controls"
 import { UiSdkPreviewPage } from "./ui-sdk-preview-page"
 
+function navigationRouter() {
+  const root = createRootRoute()
+  return createRouter({
+    history: createMemoryHistory({ initialEntries: ["/appointments/123"] }),
+    routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: "/calendar" })]),
+  })
+}
+
 it.each([true, false])("retains all permitted destinations when collapsed (admin %s)", (isAdmin) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
   try {
-    flushSync(() => root.render(<DeskNavigation isAdmin={isAdmin} />))
+    flushSync(() =>
+      root.render(
+        <RouterContextProvider router={navigationRouter()}>
+          <DeskNavigation isAdmin={isAdmin} />
+        </RouterContextProvider>,
+      ),
+    )
     const expected = [
       ...getVisibleAppNavGroups(isAdmin).flatMap((group) => group.items.map((item) => item.to)),
       "/profile",
@@ -40,9 +61,11 @@ it("keeps appointment navigation and account actions available on detail pages",
   try {
     flushSync(() =>
       root.render(
-        <NavigationContext.Provider value={{ path: "/appointments/123", unassigned: 3, onSignOut: () => {} }}>
-          <DeskNavigation isAdmin={false} />
-        </NavigationContext.Provider>,
+        <RouterContextProvider router={navigationRouter()}>
+          <NavigationContext.Provider value={{ path: "/appointments/123", unassigned: 3, onSignOut: () => {} }}>
+            <DeskNavigation isAdmin={false} />
+          </NavigationContext.Provider>
+        </RouterContextProvider>,
       ),
     )
     expect(host.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/appointments")
@@ -53,6 +76,37 @@ it("keeps appointment navigation and account actions available on detail pages",
   } finally {
     root.unmount()
     host.remove()
+  }
+})
+
+it("navigates through the mobile drawer without reloading the document", async () => {
+  const router = navigationRouter()
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  const match = window.matchMedia("(max-width: 900px)")
+  const original = window.matchMedia.bind(window)
+  const media = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => (query === match.media ? match : original(query)))
+
+  try {
+    Object.defineProperty(match, "matches", { value: true })
+    flushSync(() =>
+      root.render(
+        <RouterContextProvider router={router}>
+          <DeskNavigation isAdmin={false} />
+        </RouterContextProvider>,
+      ),
+    )
+    flushSync(() => host.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!.click())
+    await vi.waitFor(() => expect(document.querySelector('[href="/calendar"]')).toBeTruthy())
+    flushSync(() => document.querySelector<HTMLAnchorElement>('[href="/calendar"]')!.click())
+    await vi.waitFor(() => expect(router.history.location.pathname).toBe("/calendar"))
+    await vi.waitFor(() => expect(document.querySelector('[href="/calendar"]')).toBeNull())
+  } finally {
+    root.unmount()
+    host.remove()
+    media.mockRestore()
   }
 })
 
