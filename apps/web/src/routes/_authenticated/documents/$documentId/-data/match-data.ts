@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { optionalPage } from "@/routes/-data/search"
 import { trpc, trpcClient } from "@/utils/trpc"
 
 import { allPages } from "../../../../-data/desk"
@@ -8,7 +9,7 @@ import { allPages } from "../../../../-data/desk"
 export const MATCH_CANDIDATES_PAGE_SIZE = 10
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
+  page: optionalPage,
 })
 
 export function documentQueryOptions(documentId: string) {

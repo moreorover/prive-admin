@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { useDebounce } from "use-debounce"
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { optionalPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
 export const orderSearch = z.object({
-  page: z.coerce.number().int().positive().optional(),
-  status: z.enum(["PENDING", "COMPLETED"]).optional(),
-  available: z.boolean().optional(),
+  page: optionalPage,
+  status: z.optional(z.enum(["PENDING", "COMPLETED"])),
+  available: z.optional(z.boolean()),
 })
 export type OrderSearch = z.infer<typeof orderSearch>
 export const pageSize = 25

@@ -1,7 +1,7 @@
 import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
-import { z } from "zod"
+import { z } from "zod/mini"
 
 import type { SignInValues } from "@/components/sign-in-form"
 
@@ -13,7 +13,7 @@ import { LoginPage } from "./-components/login-page"
 export const Route = createFileRoute("/login")({
   component: RouteComponent,
   validateSearch: z.object({
-    redirect: z.string().optional(),
+    redirect: z.optional(z.string()),
   }),
   beforeLoad: async () => {
     const session = await readRouteSession()

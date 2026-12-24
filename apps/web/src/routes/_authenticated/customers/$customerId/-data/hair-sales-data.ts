@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
-import { z } from "zod"
+import { z } from "zod/mini"
 
 import { type HairAssignedRow } from "@/components/hair-assigned/row"
+import { optionalPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
 import { availableHairOrdersListQueryOptions } from "../../../appointments/-data/appointment-detail-data"
@@ -9,8 +10,8 @@ import { availableHairOrdersListQueryOptions } from "../../../appointments/-data
 export const HAIR_SALES_PAGE_SIZE = 25
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
-  search: z.string().optional(),
+  page: optionalPage,
+  search: z.optional(z.string()),
 })
 
 export function hairSalesQueryOptions(customerId: string, page: number, search: string) {

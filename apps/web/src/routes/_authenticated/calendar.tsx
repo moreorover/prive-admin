@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import dayjs from "dayjs"
 import { useState } from "react"
 import { useDebounce } from "use-debounce"
-import { z } from "zod"
+import { z } from "zod/mini"
 
 import { trpc } from "@/utils/trpc"
 
@@ -21,8 +21,8 @@ const searchDebounceMs = 300
 export const Route = createFileRoute("/_authenticated/calendar")({
   component: RouteComponent,
   validateSearch: z.object({
-    date: z.iso.date().optional(),
-    view: z.enum(["month", "week", "day"]).optional(),
+    date: z.optional(z.iso.date()),
+    view: z.optional(z.enum(["month", "week", "day"])),
   }),
   loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD"), view: search.view ?? "month" }),
   loader: async ({ context, deps }) => {

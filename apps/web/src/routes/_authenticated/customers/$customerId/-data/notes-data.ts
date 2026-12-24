@@ -1,12 +1,13 @@
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { optionalPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
 export const PAGE_SIZE = 25
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
-  search: z.string().optional(),
+  page: optionalPage,
+  search: z.optional(z.string()),
 })
 
 export function notesQueryOptions(customerId: string, page: number, search: string) {

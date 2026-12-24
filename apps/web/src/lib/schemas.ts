@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { currencySchema } from "./currency"
+import { CURRENCIES } from "./currency"
 
 export const legalEntityUpdateSchema = z.object({
   id: z.string().min(1),
@@ -23,7 +23,7 @@ export const bankAccountSchema = z.object({
     .min(15, "IBAN looks too short")
     .max(34, "IBAN looks too long")
     .regex(/^[A-Z]{2}\d{2}[A-Z0-9]+$/, "Invalid IBAN format"),
-  currency: currencySchema,
+  currency: z.enum(CURRENCIES),
   bankName: z.string().max(120).nullish(),
   swift: z.string().max(11).nullish(),
   displayName: z.string().min(1, "Display name is required").max(120),

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import dayjs from "dayjs"
 import { useState } from "react"
-import { z } from "zod"
+import { z } from "zod/mini"
 
 import { useSaveBookingAction } from "../-actions/appointment-actions"
 import { appointmentCustomerOptionsQueryOptions } from "../-data/calendar-data"
@@ -11,7 +11,7 @@ import { type Draft, weekOptions, mastersOptions, salonsOptions } from "../../-d
 
 export const Route = createFileRoute("/_authenticated/appointments/")({
   component: RouteComponent,
-  validateSearch: z.object({ date: z.iso.date().optional() }),
+  validateSearch: z.object({ date: z.optional(z.iso.date()) }),
   loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD") }),
   loader: async ({ context, deps }) => {
     await context.queryClient.prefetchQuery(weekOptions(deps.date, context.session.user.id))

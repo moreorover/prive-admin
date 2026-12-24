@@ -2,22 +2,23 @@ import type { AppRouter } from "@prive-admin-tanstack/api/routers"
 import type { inferRouterOutputs } from "@trpc/server"
 
 import { queryOptions, type QueryClient } from "@tanstack/react-query"
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { boundedPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
-const optionalFilter = z.string().trim().min(1).optional()
+const optionalFilter = z.optional(z.string().check(z.trim(), z.minLength(1)))
 
 export const bankTransactionsSearchSchema = z.object({
   entityId: optionalFilter,
   bankAccountId: optionalFilter,
-  bankAccountIds: z.array(z.string().trim().min(1)).optional(),
-  from: z.iso.date().optional(),
-  to: z.iso.date().optional(),
-  q: z.string().max(120).optional(),
-  ignored: z.boolean().optional(),
-  internal: z.enum(["internal", "external"]).optional(),
-  page: z.coerce.number().int().min(1).max(1000).default(1),
+  bankAccountIds: z.optional(z.array(z.string().check(z.trim(), z.minLength(1)))),
+  from: z.optional(z.iso.date()),
+  to: z.optional(z.iso.date()),
+  q: z.optional(z.string().check(z.maxLength(120))),
+  ignored: z.optional(z.boolean()),
+  internal: z.optional(z.enum(["internal", "external"])),
+  page: boundedPage,
 })
 
 export type BankTransactionsSearch = z.infer<typeof bankTransactionsSearchSchema>

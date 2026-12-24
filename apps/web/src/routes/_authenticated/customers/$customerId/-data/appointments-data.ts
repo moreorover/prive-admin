@@ -1,5 +1,6 @@
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { optionalPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
 import { salonsOptions } from "../../../../-data/desk"
@@ -25,8 +26,8 @@ export function getCustomerAppointmentRole(
 }
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
-  search: z.string().optional(),
+  page: optionalPage,
+  search: z.optional(z.string()),
 })
 
 export function appointmentsQueryOptions(customerId: string, page: number, search: string) {

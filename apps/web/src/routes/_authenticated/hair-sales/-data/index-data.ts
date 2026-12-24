@@ -1,17 +1,17 @@
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { optionalPage, optionalMonth } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
 export const PAGE_SIZE = 25
 
 const sourceSchema = z.enum(["all", "appointment", "individual"])
-const monthSearchSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
-  search: z.string().optional(),
-  source: sourceSchema.optional(),
-  month: monthSearchSchema.optional(),
+  page: optionalPage,
+  search: z.optional(z.string()),
+  source: z.optional(sourceSchema),
+  month: optionalMonth,
 })
 
 export type HairSalesSource = z.infer<typeof sourceSchema>

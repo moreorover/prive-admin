@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import { z } from "zod/mini"
 
 import { trpc } from "@/utils/trpc"
 
 import { OverviewTab } from "./-components/overview-page"
 
 const searchSchema = z.object({
-  year: z.number().int().min(2000).max(3000).optional(),
+  year: z.optional(z.int().check(z.gte(2000), z.lte(3000))),
 })
 
 export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntityId/overview")({
