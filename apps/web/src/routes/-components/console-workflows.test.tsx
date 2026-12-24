@@ -2,17 +2,18 @@ import type { ReactNode, ComponentProps } from "react"
 
 // @vitest-environment happy-dom
 import { createAgent } from "@ui-sdk/react/agent"
+import { useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { it, expect, vi, afterEach } from "vite-plus/test"
 
-import { CreateAppointmentDialog } from "@/components/appointments/create-appointment-dialog"
 import {
   CashTransactionForm,
   type CashTransactionFormSubmit,
 } from "@/components/cash-transactions/cash-transaction-form"
 import SignInForm from "@/components/sign-in-form"
 
+import { CalendarPage } from "../_authenticated/-components/calendar-page"
 import { ProfilePage } from "../_authenticated/-components/profile-page"
 import { CreateUserDialog } from "../_authenticated/admin/-components/user-dialogs"
 import { DocumentMatchPage } from "../_authenticated/documents/$documentId/-components/match-page"
@@ -107,22 +108,36 @@ it("rejects incomplete verification codes", async () => {
   expect(submit.mock.calls[0]?.[0]).toEqual({ code: "123456" })
 })
 it("books the chosen calendar time with all three selected resources", async () => {
-  const submit = vi.fn<ComponentProps<typeof CreateAppointmentDialog>["onCreate"]>()
-  const fill = render(
-    <CreateAppointmentDialog
-      open
-      defaultStartsAt="2026-12-22 09:00:00"
-      onOpenChange={() => {}}
-      onCreate={submit}
-      clientSearch=""
-      masterSearch=""
-      onClientSearchChange={() => {}}
-      onMasterSearchChange={() => {}}
-      clientOptions={[{ value: "c", label: "Client A" }]}
-      masterOptions={[{ value: "m", label: "Master A" }]}
-      salonOptions={[{ value: "s", label: "Salon A" }]}
-    />,
-  )
+  const submit = vi.fn<ComponentProps<typeof CalendarPage>["onCreateAppointment"]>()
+  function Calendar() {
+    const [open, setOpen] = useState(false)
+    return (
+      <CalendarPage
+        date="2026-12-22"
+        view="day"
+        appointmentsData={[]}
+        loading={false}
+        createOpen={open}
+        createPending={false}
+        onCreateOpenChange={setOpen}
+        onCreateAppointment={submit}
+        onOpenAppointment={() => {}}
+        onViewChange={() => {}}
+        onDateChange={() => {}}
+        clientSearch=""
+        masterSearch=""
+        onClientSearchChange={() => {}}
+        onMasterSearchChange={() => {}}
+        clientCustomersData={{ items: [{ id: "c", name: "Client A" }] }}
+        masterCustomersData={{ items: [{ id: "m", name: "Master A" }] }}
+        salonsData={{ items: [{ id: "s", name: "Salon A" }] }}
+      />
+    )
+  }
+  const fill = render(<Calendar />)
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  click("New appointment")
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
   await fill("Name", "Consultation")
   click("Pick time")
   click("10:15")

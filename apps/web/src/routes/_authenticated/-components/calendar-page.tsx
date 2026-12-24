@@ -2,14 +2,18 @@ import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react
 import { Button } from "@ui-sdk/react/button"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
-import { useState, useCallback, type ComponentProps } from "react"
+import { lazy, Suspense, useState, useCallback, type ComponentProps } from "react"
 
-import { CreateAppointmentDialog } from "@/components/appointments/create-appointment-dialog"
+import Loader from "@/components/loader"
 
 import type { ScheduleViewLevel } from "../-data/calendar-data"
 
 import { Switcher } from "../../-components/console-tools"
 import "./calendar.css"
+const CreateAppointmentDialog = lazy(async () => ({
+  default: (await import("@/components/appointments/create-appointment-dialog")).CreateAppointmentDialog,
+}))
+
 type OptionData = { items: { id: string; name: string }[] }
 type AppointmentData = {
   items: {
@@ -199,20 +203,24 @@ export function CalendarPage({
           })}
         </div>
       )}
-      <CreateAppointmentDialog
-        open={createOpen}
-        onOpenChange={onCreateOpenChange}
-        defaultStartsAt={defaultStartsAt}
-        loading={createPending}
-        onCreate={onCreateAppointment}
-        clientOptions={clientOptions}
-        masterOptions={masterOptions}
-        salonOptions={salonOptions}
-        clientSearch={clientSearch}
-        masterSearch={masterSearch}
-        onClientSearchChange={onClientSearchChange}
-        onMasterSearchChange={onMasterSearchChange}
-      />
+      {createOpen && (
+        <Suspense fallback={<Loader />}>
+          <CreateAppointmentDialog
+            open
+            onOpenChange={onCreateOpenChange}
+            defaultStartsAt={defaultStartsAt}
+            loading={createPending}
+            onCreate={onCreateAppointment}
+            clientOptions={clientOptions}
+            masterOptions={masterOptions}
+            salonOptions={salonOptions}
+            clientSearch={clientSearch}
+            masterSearch={masterSearch}
+            onClientSearchChange={onClientSearchChange}
+            onMasterSearchChange={onMasterSearchChange}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }
