@@ -1,6 +1,6 @@
 import { IconDeviceLaptop, IconDeviceMobile } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { lazy, Suspense, useState } from "react"
+import { Suspense, useState } from "react"
 
 import type { Currency } from "@/lib/currency"
 
@@ -9,12 +9,7 @@ import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 
 import type { PasswordChange } from "./change-password-modal"
 
-const Sheet = lazy(async () => ({ default: (await import("@/routes/-components/console-sheet")).Sheet }))
-const EditUserModal = lazy(async () => ({ default: (await import("./profile-edit-modal")).EditUserModal }))
-const ChangePasswordModal = lazy(async () => ({
-  default: (await import("./change-password-modal")).ChangePasswordModal,
-}))
-const TwoFactorModal = lazy(async () => ({ default: (await import("./two-factor-modal")).TwoFactorModal }))
+import { Sheet, EditUserModal, ChangePasswordModal, TwoFactorModal } from "./profile-dialogs"
 
 type ParsedUA = { isMobile: boolean; os: string; browser: string }
 

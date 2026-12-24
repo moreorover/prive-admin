@@ -67,6 +67,7 @@ describe("route component organization", () => {
     ...[
       "-components/dashboard-page",
       "-components/profile-page",
+      "-components/profile-dialogs",
       "-components/settings-page",
       "-components/cash-page",
       "-components/calendar-page",
