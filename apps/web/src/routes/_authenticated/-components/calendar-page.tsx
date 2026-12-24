@@ -1,4 +1,5 @@
 import { IconChevronLeft, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
@@ -23,6 +24,18 @@ type AppointmentData = {
     client?: { name: string } | null
   }[]
   totalCount: number
+}
+
+function groupByLocalDay(appointments: AppointmentData["items"]) {
+  const days = new Map<string, AppointmentData["items"]>()
+  for (const appointment of appointments) {
+    const key = dayjs(appointment.startsAt).format("YYYY-MM-DD")
+    const visits = days.get(key)
+    if (visits) visits.push(appointment)
+    else days.set(key, [appointment])
+  }
+  for (const visits of days.values()) visits.sort((a, b) => dayjs(a.startsAt).valueOf() - dayjs(b.startsAt).valueOf())
+  return days
 }
 
 function calendarRange(day: dayjs.Dayjs, view: ScheduleViewLevel) {
@@ -99,6 +112,7 @@ export function CalendarPage({
     [onCreateOpenChange],
   )
 
+  const visitsByDay = groupByLocalDay(appointmentsData ?? [])
   const day = dayjs(date)
   const { start, days, heading } = calendarRange(day, view)
   const today = dayjs().format("YYYY-MM-DD")
@@ -148,7 +162,9 @@ export function CalendarPage({
               ? "1 appointment"
               : (appointmentsData?.length ?? 0) + " appointments"}
         </span>
-        <a href={"/appointments?date=" + date}>Open daily appointments</a>
+        <Link to="/appointments" search={{ date }}>
+          Open daily appointments
+        </Link>
       </div>
       {error ? (
         <p role="alert">{error}</p>
@@ -159,9 +175,7 @@ export function CalendarPage({
           {view === "month" && Array.from({ length: (start.day() + 6) % 7 }, (_, i) => <i key={i} />)}
           {days.map((d) => {
             const key = d.format("YYYY-MM-DD")
-            const visits = (appointmentsData ?? [])
-              .filter((a) => dayjs(a.startsAt).isSame(d, "day"))
-              .sort((a, b) => dayjs(a.startsAt).valueOf() - dayjs(b.startsAt).valueOf())
+            const visits = visitsByDay.get(key) ?? []
             return (
               <div key={key} className="calendarDay" data-today={key === today} data-selected={key === date}>
                 <Button

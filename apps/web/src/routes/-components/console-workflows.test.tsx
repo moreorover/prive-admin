@@ -115,7 +115,11 @@ it("books the chosen calendar time with all three selected resources", async () 
       <CalendarPage
         date="2026-12-22"
         view="day"
-        appointmentsData={[]}
+        appointmentsData={[
+          { id: "2", name: "Later", startsAt: new Date(2026, 11, 22, 17) },
+          { id: "1", name: "Earlier", startsAt: new Date(2026, 11, 22, 9) },
+          { id: "3", name: "Tomorrow", startsAt: new Date(2026, 11, 23, 9) },
+        ]}
         loading={false}
         createOpen={open}
         createPending={false}
@@ -137,6 +141,10 @@ it("books the chosen calendar time with all three selected resources", async () 
   const fill = render(<Calendar />)
   expect(document.querySelector('[role="dialog"]')).toBeNull()
   expect(document.querySelector(".dayHeading")?.getAttribute("aria-label")).toContain("Tue 22")
+  expect(Array.from(document.querySelectorAll(".calendarEvent span"), (el) => el.textContent)).toEqual([
+    "Earlier",
+    "Later",
+  ])
   click("New appointment")
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
   await fill("Name", "Consultation")
