@@ -13,6 +13,7 @@ import { CustomerDetailPage } from "../$customerId/-components/route-page"
 import { HairForm } from "../../-components/hair-sale-form"
 import { Pages } from "./customer-controls"
 import { CustomerFormDialog } from "./customer-form-dialog"
+import { CustomersPage } from "./index-page"
 
 vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000" }))
 vi.mock("@tanstack/react-router", () => ({
@@ -190,6 +191,7 @@ it.each([
   "route-page",
   "customer-form-dialog",
   "customer-controls",
+  "customer-dialogs",
   "../$customerId/-components/appointments-page",
   "../$customerId/-components/notes-page",
   "../$customerId/-components/hair-sales-page",
@@ -198,4 +200,25 @@ it.each([
   expect(readFileSync(new URL(file + ".tsx", import.meta.url), "utf8")).not.toMatch(
     /use(Query|Mutation|\w+Actions)\(|@\/utils\/trpc|@tanstack\/react-query/,
   )
+})
+
+it("opens the new customer form on demand and forwards the entered name", async () => {
+  const save = vi.fn<(v: unknown) => void>()
+  const fill = render(
+    <CustomersPage
+      page={1}
+      searchValue=""
+      data={{ items: [], totalCount: 0 }}
+      createCustomerPending={false}
+      onCreateCustomer={save}
+      open
+      onOpen={noop}
+      onSearchChange={noop}
+      onPageChange={noop}
+    />,
+  )
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
+  await fill("Name", "Customer A")
+  click("Create customer")
+  expect(save).toHaveBeenCalledWith({ name: "Customer A", phoneNumber: null })
 })

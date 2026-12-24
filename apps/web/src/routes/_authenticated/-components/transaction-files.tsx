@@ -11,7 +11,7 @@ import { formatBankAccountLabel } from "@/lib/bank-account-display"
 import type { Review } from "./transaction-rows"
 
 import { Choice } from "../../-components/desk-choice"
-import { Editor, ConfirmDelete } from "../customers/-components/customer-controls"
+import { Editor, ConfirmDelete } from "../customers/-components/customer-dialogs"
 
 function ImportSummary({ preview, importResult }: Pick<BankTransactionImportProps, "preview" | "importResult">) {
   const result = importResult ?? preview

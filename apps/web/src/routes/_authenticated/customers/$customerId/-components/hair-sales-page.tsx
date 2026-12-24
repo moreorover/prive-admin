@@ -6,7 +6,8 @@ import type { HairAssignedRow } from "@/components/hair-assigned/row"
 import { formatMinor } from "@/lib/currency"
 
 import { HAIR_SALES_PAGE_SIZE, useHairSalesData } from "../-data/hair-sales-data"
-import { Editor, ConfirmDelete, SearchBox, Pages } from "../../-components/customer-controls"
+import { SearchBox, Pages } from "../../-components/customer-controls"
+import { Editor, ConfirmDelete } from "../../-components/customer-dialogs"
 import { HairForm } from "../../../-components/hair-sale-form"
 import { HairSaleRow } from "../../../-components/hair-sale-row"
 

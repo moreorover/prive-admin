@@ -4,7 +4,7 @@ import { Button } from "@ui-sdk/react/button"
 
 import type { BankAccountFormValues } from "../-actions/bank-account-actions"
 
-import { Editor } from "../../../../customers/-components/customer-controls"
+import { Editor } from "../../../../customers/-components/customer-dialogs"
 import { BankAccountForm } from "./bank-account-form-modals"
 type LegalEntityOption = { id: string; name: string }
 export type BankAccount = {

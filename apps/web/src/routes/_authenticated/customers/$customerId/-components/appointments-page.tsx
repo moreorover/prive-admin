@@ -13,7 +13,8 @@ import type { CustomerAppointmentRole } from "../-data/appointments-data"
 import type { Person, Visit } from "../../../../-data/desk"
 
 import { PAGE_SIZE } from "../-data/appointments-data"
-import { Editor, SearchBox, Pages } from "../../-components/customer-controls"
+import { SearchBox, Pages } from "../../-components/customer-controls"
+import { Editor } from "../../-components/customer-dialogs"
 import { Choice } from "../../../../-components/desk-choice"
 
 type AppointmentRow = { id: string; name: string; startsAt: string | Date; role: CustomerAppointmentRole }

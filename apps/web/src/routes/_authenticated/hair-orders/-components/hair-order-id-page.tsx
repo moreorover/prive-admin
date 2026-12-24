@@ -14,7 +14,7 @@ import type { Person } from "../../../-data/desk"
 import { HairForm } from "../../-components/hair-sale-form"
 import { HairSaleRow } from "../../-components/hair-sale-row"
 import { AppointmentNotesCard } from "../../appointments/-components/appointment-notes-card"
-import { Editor, ConfirmDelete } from "../../customers/-components/customer-controls"
+import { Editor, ConfirmDelete } from "../../customers/-components/customer-dialogs"
 import { CustomerChoice, OrderForm, type Customers, type OrderValues } from "./order-form"
 
 export type OrderPanel = { kind: "edit" | "assign" } | { kind: "editSale" | "deleteSale"; row: HairAssignedRow }

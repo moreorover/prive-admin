@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { FormActions } from "@/routes/-components/form-actions"
 
-import { Editor } from "./customer-controls"
+import { Editor } from "./customer-dialogs"
 export type CustomerCreateValues = { name: string; phoneNumber: string | null }
 export function CustomerFormDialog({
   customer,

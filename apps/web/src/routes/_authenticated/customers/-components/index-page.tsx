@@ -2,10 +2,17 @@ import { IconPlus, IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
+import { lazy, Suspense } from "react"
+
+import Loader from "@/components/loader"
+
+import type { CustomerCreateValues } from "./customer-form-dialog"
 
 import { PAGE_SIZE } from "../-data/index-data"
 import { SearchBox, Pages } from "./customer-controls"
-import { CustomerFormDialog, type CustomerCreateValues } from "./customer-form-dialog"
+
+const CustomerFormDialog = lazy(async () => ({ default: (await import("./customer-form-dialog")).CustomerFormDialog }))
+
 type CustomerListData = {
   items: {
     id: string
@@ -80,12 +87,14 @@ export function CustomersPage({
       </div>
       <Pages page={page} count={count} size={PAGE_SIZE} change={onPageChange} />
       {open && (
-        <CustomerFormDialog
-          pending={createCustomerPending}
-          error={error}
-          close={() => onOpen(false)}
-          save={onCreateCustomer}
-        />
+        <Suspense fallback={<Loader />}>
+          <CustomerFormDialog
+            pending={createCustomerPending}
+            error={error}
+            close={() => onOpen(false)}
+            save={onCreateCustomer}
+          />
+        </Suspense>
       )}
     </>
   )

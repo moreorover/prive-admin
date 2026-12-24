@@ -11,7 +11,7 @@ import { legalEntityUpdateSchema } from "@/lib/schemas"
 
 import { DirectoryLayout } from "../../../-components/directory-layout"
 import { Choice } from "../../../../-components/desk-choice"
-import { Editor } from "../../../customers/-components/customer-controls"
+import { Editor } from "../../../customers/-components/customer-dialogs"
 import "../../-components/entities.css"
 
 type Entity = {

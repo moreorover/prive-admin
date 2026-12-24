@@ -16,7 +16,7 @@ import { PageNumbers } from "@/routes/-components/page-numbers"
 import { Switcher } from "@/routes/-components/switcher"
 
 import { type DocumentStatus, PAGE_SIZE } from "../-data/index-data"
-import { ConfirmDelete } from "../../customers/-components/customer-controls"
+import { ConfirmDelete } from "../../customers/-components/customer-dialogs"
 
 type DocumentsQueryResult = {
   data: DocumentsData | undefined

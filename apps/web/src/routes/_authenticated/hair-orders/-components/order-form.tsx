@@ -9,7 +9,7 @@ import type { useOrderCustomers } from "../-data/order-list"
 import type { Person } from "../../../-data/desk"
 
 import { Choice } from "../../../-components/desk-choice"
-import { Editor } from "../../customers/-components/customer-controls"
+import { Editor } from "../../customers/-components/customer-dialogs"
 import { statuses } from "./order-statuses"
 
 export type Customers = Omit<ReturnType<typeof useOrderCustomers>, "options"> & { options: Person[] }

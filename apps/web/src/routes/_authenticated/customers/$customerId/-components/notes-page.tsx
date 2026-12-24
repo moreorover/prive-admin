@@ -8,7 +8,8 @@ import { useState } from "react"
 import { FormActions } from "@/routes/-components/form-actions"
 
 import { PAGE_SIZE } from "../-data/notes-data"
-import { Editor, ConfirmDelete, SearchBox, Pages } from "../../-components/customer-controls"
+import { SearchBox, Pages } from "../../-components/customer-controls"
+import { Editor, ConfirmDelete } from "../../-components/customer-dialogs"
 
 type CustomerNote = {
   id: string
