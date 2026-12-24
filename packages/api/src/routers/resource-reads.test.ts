@@ -313,6 +313,17 @@ describe("resource read routers", () => {
     expect(servicesMock.listLegalEntities).toHaveBeenCalledWith({ pageSize: 10, offset: 0 })
   })
 
+  it("includes bank account summaries only on request and keeps legal entity pagination", async () => {
+    const caller = legalEntitiesRouter.createCaller(ctx)
+    const items = [
+      { id: "entity", bankAccounts: [{ id: "account", legalEntityId: "entity", displayName: "EUR", iban: "LT123" }] },
+    ]
+    servicesMock.listLegalEntities.mockResolvedValue({ items, totalCount: 11 })
+    const result = await caller.list({ includeBankAccounts: true, page: 2 })
+    expect(servicesMock.listLegalEntities).toHaveBeenCalledWith({ pageSize: 10, offset: 10, includeBankAccounts: true })
+    expect(result).toEqual({ items, totalCount: 11, page: 2, pageSize: 10 })
+  })
+
   it("lists salons in the standard page envelope", async () => {
     const caller = salonsRouter.createCaller(ctx)
     const salonRows = [{ id: "salon-1", name: "Prive Salon" }]

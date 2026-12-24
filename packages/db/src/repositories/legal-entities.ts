@@ -10,12 +10,26 @@ export type LegalEntityUpsertInput = {
   vatNumber?: string | null
 }
 
-export async function listLegalEntities(database: Db = db, input: { pageSize: number; offset: number }) {
-  const items = await database.query.legalEntity.findMany({
-    orderBy: (le) => [asc(le.country), asc(le.name)],
+export async function listLegalEntities(
+  database: Db = db,
+  input: { pageSize: number; offset: number; includeBankAccounts?: boolean },
+) {
+  const page = {
+    orderBy: [asc(legalEntity.country), asc(legalEntity.name), asc(legalEntity.id)],
     limit: input.pageSize,
     offset: input.offset,
-  })
+  }
+  const items = input.includeBankAccounts
+    ? await database.query.legalEntity.findMany({
+        ...page,
+        with: {
+          bankAccounts: {
+            columns: { id: true, legalEntityId: true, displayName: true, iban: true },
+            orderBy: (account) => [asc(account.displayName)],
+          },
+        },
+      })
+    : await database.query.legalEntity.findMany(page)
 
   const [countRow] = await database.select({ totalCount: count() }).from(legalEntity)
   return { items, totalCount: countRow?.totalCount ?? 0 }

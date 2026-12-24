@@ -13,10 +13,16 @@ const legalEntityUpdateSchema = z.object({
 })
 
 export const legalEntitiesRouter = router({
-  list: protectedProcedure.input(pageSchema).query(async ({ input }) => {
-    const result = await listLegalEntities({ pageSize: input.pageSize, offset: getOffset(input) })
-    return pagedResult(result.items, input, result.totalCount)
-  }),
+  list: protectedProcedure
+    .input(pageSchema.extend({ includeBankAccounts: z.boolean().optional() }))
+    .query(async ({ input }) => {
+      const result = await listLegalEntities({
+        pageSize: input.pageSize,
+        offset: getOffset(input),
+        includeBankAccounts: input.includeBankAccounts,
+      })
+      return pagedResult(result.items, input, result.totalCount)
+    }),
 
   get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
     try {
