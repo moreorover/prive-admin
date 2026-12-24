@@ -4,9 +4,9 @@ import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { useState } from "react"
 
-import type { Customer, DetailProps } from "./appointment-detail-page"
+import { FormActions } from "@/routes/-components/form-actions"
 
-import { FormActions } from "./appointment-edit-modals"
+import type { Customer, DetailProps } from "./appointment-detail-page"
 export function PickPersonnelModal({
   detailData: { appointment: a },
   pending,

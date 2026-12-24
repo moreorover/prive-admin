@@ -12,7 +12,8 @@ import {
 } from "@/components/bank-transactions/bank-attachment-export"
 import { type Currency, formatMinor } from "@/lib/currency"
 import { HeadingBar, Panel, Toolbar } from "@/routes/-components/console-layout"
-import { Switcher, PageNumbers } from "@/routes/-components/console-tools"
+import { PageNumbers } from "@/routes/-components/page-numbers"
+import { Switcher } from "@/routes/-components/switcher"
 
 import { type DocumentStatus, PAGE_SIZE } from "../-data/index-data"
 import { ConfirmDelete } from "../../customers/-components/customer-controls"

@@ -15,7 +15,7 @@ import {
 } from "@/lib/document-match-candidates"
 import { Pick, Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Panel } from "@/routes/-components/console-layout"
-import { PageNumbers } from "@/routes/-components/console-tools"
+import { PageNumbers } from "@/routes/-components/page-numbers"
 
 import { MATCH_CANDIDATES_PAGE_SIZE } from "../-data/match-data"
 

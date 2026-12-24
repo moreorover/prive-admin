@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { formatMinor, type Currency } from "@/lib/currency"
 import { Entry } from "@/routes/-components/console-fields"
-import { PageNumbers } from "@/routes/-components/console-tools"
+import { PageNumbers } from "@/routes/-components/page-numbers"
 
 import {
   financeRangeFromDatePickerValue,

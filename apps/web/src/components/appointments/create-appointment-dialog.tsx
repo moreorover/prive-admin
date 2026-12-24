@@ -7,7 +7,7 @@ import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { useFields } from "@/lib/use-fields"
 import { Entry, Pick } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-layout"
-import { StartTimePicker } from "@/routes/-components/preview-controls"
+import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
 type CreateAppointmentDialogProps = {
   open: boolean

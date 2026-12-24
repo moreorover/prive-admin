@@ -5,8 +5,8 @@ import { z } from "zod"
 import { isCurrency, CURRENCY_OPTIONS, type Currency, currencySymbol } from "@/lib/currency"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { useFields } from "@/lib/use-fields"
+import { AmountEntry } from "@/routes/-components/amount-entry"
 import { Pick, Entry } from "@/routes/-components/console-fields"
-import { AmountEntry } from "@/routes/-components/console-tools"
 
 const MIN_MINOR_AMOUNT = -2147483648
 const MAX_MINOR_AMOUNT = 2147483647

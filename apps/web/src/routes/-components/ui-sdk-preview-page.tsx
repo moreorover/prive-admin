@@ -7,9 +7,10 @@ import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 
+import { StartTimePicker } from "@/routes/-components/start-time-picker"
+
 import { busyTimes, type Draft, type Visit, type Person } from "../-data/desk"
 import { Choice } from "./desk-choice"
-import { StartTimePicker } from "./preview-controls"
 import "./ui-sdk-preview-page.css"
 import "./preview-controls.css"
 

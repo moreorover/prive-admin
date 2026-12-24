@@ -1,33 +1,11 @@
-import { Button } from "@ui-sdk/react/button"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 import { useState } from "react"
 
-import { StartTimePicker } from "../../../-components/preview-controls"
+import { FormActions } from "@/routes/-components/form-actions"
+import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
-export function FormActions({
-  pending,
-  disabled,
-  onClose,
-  label = "Save changes",
-}: {
-  pending: boolean
-  disabled?: boolean
-  onClose: () => void
-  label?: string
-}) {
-  return (
-    <footer>
-      <Button type="button" disabled={pending} onClick={onClose}>
-        Cancel
-      </Button>
-      <Button className="primary" type="submit" disabled={disabled || pending}>
-        {pending ? "Saving…" : label}
-      </Button>
-    </footer>
-  )
-}
 export function EditAppointmentForm({
   currentName,
   currentStartsAt,

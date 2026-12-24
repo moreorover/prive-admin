@@ -13,12 +13,13 @@ import { useState } from "react"
 
 import { transactionFormSchema } from "@/components/transactions/transaction-form-data"
 import { formatMinor, CURRENCY_OPTIONS, isCurrency } from "@/lib/currency"
+import { FormActions } from "@/routes/-components/form-actions"
 
 import type { DetailProps, DetailPanel } from "./appointment-detail-page"
 
 import { HairForm } from "../../-components/hair-sale-form"
 import { Choice } from "../../../-components/desk-choice"
-import { EditAppointmentForm, FormActions } from "./appointment-edit-modals"
+import { EditAppointmentForm } from "./appointment-edit-modals"
 import { PickPersonnelModal } from "./pick-personnel-modal"
 type Props = DetailProps & { appointment: NonNullable<DetailProps["detailData"]["appointment"]>; panel: DetailPanel }
 const titles = {

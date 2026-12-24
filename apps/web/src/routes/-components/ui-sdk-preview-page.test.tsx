@@ -6,9 +6,10 @@ import { createRoot } from "react-dom/client"
 import { expect, it } from "vite-plus/test"
 
 import { getVisibleAppNavGroups } from "@/lib/app-navigation"
+import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
 import { NavigationContext } from "./navigation-context"
-import { DeskNavigation, StartTimePicker } from "./preview-controls"
+import { DeskNavigation } from "./preview-controls"
 import { UiSdkPreviewPage } from "./ui-sdk-preview-page"
 
 it.each([true, false])("retains all permitted destinations when collapsed (admin %s)", (isAdmin) => {

@@ -5,10 +5,10 @@ import dayjs from "dayjs"
 import { lazy, Suspense, useState, useCallback, type ComponentProps } from "react"
 
 import Loader from "@/components/loader"
+import { Switcher } from "@/routes/-components/switcher"
 
 import type { ScheduleViewLevel } from "../-data/calendar-data"
 
-import { Switcher } from "../../-components/console-tools"
 import "./calendar.css"
 const CreateAppointmentDialog = lazy(async () => ({
   default: (await import("@/components/appointments/create-appointment-dialog")).CreateAppointmentDialog,

@@ -2,7 +2,8 @@ import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { useState } from "react"
 
-import { FormActions } from "../../appointments/-components/appointment-edit-modals"
+import { FormActions } from "@/routes/-components/form-actions"
+
 import { Editor } from "./customer-controls"
 export type CustomerCreateValues = { name: string; phoneNumber: string | null }
 export function CustomerFormDialog({

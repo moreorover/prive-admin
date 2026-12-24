@@ -6,14 +6,15 @@ import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 import { useState } from "react"
 
+import { FormActions } from "@/routes/-components/form-actions"
+import { StartTimePicker } from "@/routes/-components/start-time-picker"
+
 import type { CustomerAppointmentRole } from "../-data/appointments-data"
 import type { Person, Visit } from "../../../../-data/desk"
 
 import { PAGE_SIZE } from "../-data/appointments-data"
 import { Editor, SearchBox, Pages } from "../../-components/customer-controls"
 import { Choice } from "../../../../-components/desk-choice"
-import { StartTimePicker } from "../../../../-components/preview-controls"
-import { FormActions } from "../../../appointments/-components/appointment-edit-modals"
 
 type AppointmentRow = { id: string; name: string; startsAt: string | Date; role: CustomerAppointmentRole }
 type OptionData = { items: { id: string; name: string }[] }

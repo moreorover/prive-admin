@@ -6,11 +6,11 @@ import { useState } from "react"
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
 import { formatMinor } from "@/lib/currency"
+import { FormActions } from "@/routes/-components/form-actions"
 
 import type { DetailProps } from "../appointments/-components/appointment-detail-page"
 
 import { Choice } from "../../-components/desk-choice"
-import { FormActions } from "../appointments/-components/appointment-edit-modals"
 function saleAmount(weight: string, price: string) {
   const [whole, fraction = ""] = price.split(/[.,]/)
   const soldFor = Number(whole + fraction.padEnd(2, "0"))

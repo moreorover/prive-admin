@@ -3,12 +3,12 @@ import { Input } from "@ui-sdk/react/input"
 import { useState } from "react"
 
 import { formatMinor } from "@/lib/currency"
+import { FormActions } from "@/routes/-components/form-actions"
 
 import type { useOrderCustomers } from "../-data/order-list"
 import type { Person } from "../../../-data/desk"
 
 import { Choice } from "../../../-components/desk-choice"
-import { FormActions } from "../../appointments/-components/appointment-edit-modals"
 import { Editor } from "../../customers/-components/customer-controls"
 import { statuses } from "./order-statuses"
 
