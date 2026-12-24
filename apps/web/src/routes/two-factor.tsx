@@ -3,13 +3,14 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { authClient } from "@/lib/auth-client"
+import { readRouteSession } from "@/lib/route-session"
 
 import { TwoFactorPage } from "./-components/two-factor-page"
 
 export const Route = createFileRoute("/two-factor")({
   component: RouteComponent,
   beforeLoad: async () => {
-    const session = await authClient.getSession()
+    const session = await readRouteSession()
     if (session.error) throw new Error(session.error.message || "Failed to load session")
     if (session.data) throw redirect({ to: "/customers" })
   },

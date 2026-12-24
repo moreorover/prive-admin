@@ -6,6 +6,7 @@ import { z } from "zod"
 import type { SignInValues } from "@/components/sign-in-form"
 
 import { authClient } from "@/lib/auth-client"
+import { readRouteSession } from "@/lib/route-session"
 
 import { LoginPage } from "./-components/login-page"
 
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/login")({
     redirect: z.string().optional(),
   }),
   beforeLoad: async () => {
-    const session = await authClient.getSession()
+    const session = await readRouteSession()
     if (session.error) {
       throw new Error(session.error.message || "Failed to load session")
     }

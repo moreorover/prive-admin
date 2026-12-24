@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect, useNavigate, useMatch } from "@tanstack/react-router"
 
 import { authClient } from "@/lib/auth-client"
+import { readRouteSession } from "@/lib/route-session"
 import { trpc } from "@/utils/trpc"
 
 import { useStopImpersonatingAction } from "./-actions/impersonation-actions"
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/_authenticated")({
   component: RouteComponent,
   errorComponent: AuthenticatedErrorComponent,
   beforeLoad: async ({ location }) => {
-    const session = await authClient.getSession()
+    const session = await readRouteSession()
     if (session.error) {
       throw new Error(session.error.message || "Failed to load session")
     }
