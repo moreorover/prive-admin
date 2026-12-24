@@ -2,7 +2,7 @@ import { IconAdjustmentsHorizontal, IconSearch, IconChevronDown, IconCheck } fro
 import { Button } from "@ui-sdk/react/button"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import {
   Select,
   SelectTrigger,
@@ -53,7 +53,6 @@ export function TransactionFilters({
           value={values.ignored ? "ignored" : "pending"}
           onValueChange={(v) => onChange({ ignored: v === "ignored" || undefined })}
         >
-          <SegmentedControlIndicator />
           <SegmentedControlItem value="pending">Pending</SegmentedControlItem>
           <SegmentedControlItem value="ignored">Ignored</SegmentedControlItem>
         </SegmentedControl>

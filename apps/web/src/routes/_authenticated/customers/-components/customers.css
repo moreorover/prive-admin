@@ -318,14 +318,4 @@
     color: white;
     background: var(--solid);
   }
-  & [data-slot="segmented-control-indicator"] {
-    position: absolute;
-    z-index: -1;
-    background: var(--solid);
-    border-radius: 5px;
-    top: var(--segmented-control-indicator-top);
-    left: var(--segmented-control-indicator-left);
-    width: var(--segmented-control-indicator-width);
-    height: var(--segmented-control-indicator-height);
-  }
 }

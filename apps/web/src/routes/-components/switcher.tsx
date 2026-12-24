@@ -1,4 +1,4 @@
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 
 export function Switcher({
   label,
@@ -19,7 +19,6 @@ export function Switcher({
         if (typeof v === "string") onChange(v)
       }}
     >
-      <SegmentedControlIndicator />
       {data.map((i) => (
         <SegmentedControlItem key={i.value} value={i.value}>
           {i.label}

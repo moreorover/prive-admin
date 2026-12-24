@@ -2,7 +2,7 @@ import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconX, IconSearch
 import { Button } from "@ui-sdk/react/button"
 import { Input } from "@ui-sdk/react/input"
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@ui-sdk/react/popover"
-import { SegmentedControl, SegmentedControlItem, SegmentedControlIndicator } from "@ui-sdk/react/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import dayjs from "dayjs"
 import { useState } from "react"
 
@@ -25,7 +25,6 @@ export function SaleFilters({ source, searchValue, month, onSearchChange }: Filt
             onSearchChange({ source: value, page: 1 })
         }}
       >
-        <SegmentedControlIndicator />
         <SegmentedControlItem value="all">All</SegmentedControlItem>
         <SegmentedControlItem value="appointment">Appointment</SegmentedControlItem>
         <SegmentedControlItem value="individual">Individual</SegmentedControlItem>
