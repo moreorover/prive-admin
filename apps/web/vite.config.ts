@@ -43,6 +43,10 @@ export default defineConfig({
             { name: "zod", test: /node_modules[\\/]zod[\\/]v4[\\/]mini[\\/]/ },
             { name: "app", test: /apps[\\/]web[\\/]src[\\/]main\.tsx$/ },
             { name: "workspace", test: /_authenticated[\\/]-components[\\/]route-page\.tsx$/ },
+
+            // Keep form dependencies together without pulling dialog code into list views.
+            { name: "ui-input", test: /@ui-sdk[\\/]react[\\/]dist[\\/]input\.js$/ },
+            { name: "ui-field", test: /@ui-sdk[\\/]react[\\/]dist[\\/]field\.js$/ },
           ],
         },
       },
