@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { UIProvider } from "@prive-admin-tanstack/ui/provider"
-import { createAgent } from "@ui-sdk/react/agent"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { expect, it } from "vite-plus/test"
@@ -52,7 +51,7 @@ it("shows a dismissible UI SDK error without taking focus from a form", async ()
       .poll(() => document.querySelector('[data-slot="toast"][data-type="error"]')?.textContent)
       .toContain("Save failed")
     expect(document.activeElement).toBe(input)
-    const agent = createAgent()
+    const { agent } = await import("@/ui-sdk-agent")
     const result = await agent.act({ steps: [{ ref: "Save failed", action: "press", args: ["Dismiss"] }] })
     expect(result.ok).toBe(true)
     await expect.poll(() => document.querySelector('[data-slot="toast"]')).toBeNull()

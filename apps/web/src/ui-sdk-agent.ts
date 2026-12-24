@@ -1,3 +1,3 @@
 import { createAgent } from "@ui-sdk/react/agent"
 
-createAgent()
+export const agent = createAgent()

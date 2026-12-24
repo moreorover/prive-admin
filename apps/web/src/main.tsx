@@ -5,8 +5,9 @@ import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 
 import { router } from "./router"
-import "./ui-sdk-agent"
 import { queryClient, trpc } from "./utils/trpc"
+
+Object.assign(window, { getPriveAgent: async () => (await import("./ui-sdk-agent")).agent })
 
 const rootElement = document.getElementById("app")
 
