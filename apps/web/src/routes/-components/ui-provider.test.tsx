@@ -51,9 +51,41 @@ it("shows a dismissible UI SDK error without taking focus from a form", async ()
       .poll(() => document.querySelector('[data-slot="toast"][data-type="error"]')?.textContent)
       .toContain("Save failed")
     expect(document.activeElement).toBe(input)
+    await expect
+      .poll(() =>
+        Array.from(document.querySelectorAll('[aria-live="assertive"]'), (node) => node.textContent).join(" "),
+      )
+      .toContain("Save failed")
     const { agent } = await import("@/ui-sdk-agent")
     const result = await agent.act({ steps: [{ ref: "Save failed", action: "press", args: ["Dismiss"] }] })
     expect(result.ok).toBe(true)
+    await expect.poll(() => document.querySelector('[data-slot="toast"]')).toBeNull()
+  } finally {
+    root.unmount()
+    host.remove()
+  }
+})
+
+it("retains concurrent messages and their priorities", async () => {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  try {
+    flushSync(() =>
+      root.render(
+        <UIProvider>
+          <input />
+        </UIProvider>,
+      ),
+    )
+    notifications.show({ color: "green", message: "Record saved" })
+    notifications.show({ color: "yellow", message: "Review settings" })
+    await expect
+      .poll(() => document.querySelector('[data-slot="toast"][data-type="success"]')?.textContent)
+      .toContain("Record saved")
+    await expect
+      .poll(() => document.querySelector('[data-slot="toast"][data-type="warning"]')?.textContent)
+      .toContain("Review settings")
+    for (const dismiss of document.querySelectorAll<HTMLButtonElement>('[data-slot="toast-close"]')) dismiss.click()
     await expect.poll(() => document.querySelector('[data-slot="toast"]')).toBeNull()
   } finally {
     root.unmount()
