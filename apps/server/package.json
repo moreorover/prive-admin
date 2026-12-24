@@ -20,6 +20,6 @@
     "@prive-admin-tanstack/config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "wrangler": "4.175.0"
+    "wrangler": "4.176.0"
   }
 }
