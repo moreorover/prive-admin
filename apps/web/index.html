@@ -9,9 +9,17 @@
       @import "./src/index.css";
     </style>
     <title>Privé</title>
-    <script>
+    <script data-session="/api/auth/get-session">
       ;(function () {
         try {
+          if (location.pathname !== "/") {
+            var session = document.createElement("link")
+            session.rel = "preload"
+            session.as = "fetch"
+            session.crossOrigin = "use-credentials"
+            session.href = document.currentScript.dataset.session
+            document.head.appendChild(session)
+          }
           var scheme = window.localStorage.getItem("prive-color-scheme") || "auto"
           var resolved =
             scheme === "auto"
