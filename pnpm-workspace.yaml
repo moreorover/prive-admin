@@ -14,9 +14,9 @@ catalog:
   "@mantine/modals": 9.9.1
   "@mantine/notifications": 9.9.1
   "@mantine/schedule": 9.9.1
-  "@trpc/client": 11.37.1
-  "@trpc/server": 11.37.1
-  "@trpc/tanstack-react-query": 11.37.1
+  "@trpc/client": 11.37.2
+  "@trpc/server": 11.37.2
+  "@trpc/tanstack-react-query": 11.37.2
   "@types/node": 26.6.12
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
