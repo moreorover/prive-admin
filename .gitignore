@@ -41,10 +41,9 @@ lerna-debug.log*
 .turbo
 .nx
 
-# Better-T-Stack
+# Protect local state left by previous deployment tools
 .alchemy
-.wrangler/
-**/.wrangler/
+.wrangler
 
 # Testing
 coverage

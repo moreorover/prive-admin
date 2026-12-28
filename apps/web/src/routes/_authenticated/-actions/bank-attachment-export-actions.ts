@@ -1,8 +1,6 @@
 import { notifications } from "@mantine/notifications"
 import { useRef, useState } from "react"
 
-import { apiUrl } from "@/utils/server-url"
-
 async function downloadAttachments(bankAccountId: string, month: Date) {
   if (!bankAccountId.trim() || Number.isNaN(month.getTime())) {
     throw new Error("Select a bank account and month to export")
@@ -10,7 +8,7 @@ async function downloadAttachments(bankAccountId: string, month: Date) {
   const year = month.getFullYear()
   const monthNumber = month.getMonth() + 1
   const params = new URLSearchParams({ bankAccountId, year: String(year), month: String(monthNumber) })
-  const response = await fetch(apiUrl(`/api/statement-attachments/export?${params}`), { credentials: "include" })
+  const response = await fetch(`/api/statement-attachments/export?${params}`, { credentials: "include" })
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string }
     throw new Error(body.error || `Export failed (${response.status})`)

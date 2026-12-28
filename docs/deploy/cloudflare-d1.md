@@ -45,8 +45,8 @@ tabs. Do not change D1, R2 or the legacy Worker as part of a web rollback.
 ## Production D1 ownership
 
 On 2026-12-28 at 11:59 UTC, production D1 transferred to Cloudflare CLI 1.4.0.
-Keep the Alchemy workflow disabled. Preserve its state and resources. Never redeploy or destroy
-the dev or prod Alchemy stacks, including from old workflow runs or revisions.
+Keep the old workflow disabled and preserve its remote state. Never rerun historical deployments
+or destroy the old stacks. The unified Workers still use the same databases and buckets.
 
 The fresh private backup was restored and checked before handover. The CLI ledger `cf_migrations`
 contains the ten original filenames and timestamps through 0009 in Alchemy ID order.
@@ -79,7 +79,7 @@ The workflow runs `vp run db:migrate:dev` and deploys the validated artifact wit
 session endpoint and tRPC health response on that same origin. Existing sessions on the former API
 hostname may require signing in again.
 
-Leave the old API Worker, D1 database, R2 bucket and Alchemy state in place. Do not approve
+Leave the old API Worker, D1 database, R2 bucket and legacy state in place. Do not approve
 a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
 previous healthy version of `prive-admin-web-dev` under Workers deployments. The last split
 client used version `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` and requires the legacy API.
@@ -99,48 +99,25 @@ The dev command pins the UUID, directory and `--table cf_migrations`. It rejects
 rows, altered Alchemy hashes, timestamp mismatches, schema drift and out-of-order migrations.
 Treat applied SQL as immutable. Later CLI entries record names and timestamps only.
 
-Run these from the workspace root at the exact revision being considered for handover.
+## Migration audits
+
+Run the read-only audits from the workspace root against the intended release revision.
 
 ```bash
 vp run db:history --target dev
 vp run db:history --target prod
-vp run db:history:rehearse
 ```
 
-The audit checks pinned database IDs, ordered filenames, Alchemy SQL SHA-256 hashes, baseline timestamps,
+The audit checks pinned database IDs, ordered filenames, historical SQL hashes, baseline timestamps,
 schema and foreign keys. It replays the applied prefix in a disposable local D1 instance.
-`missing` lists applied Alchemy names absent from the CLI ledger. This is expected for stages still
-managed by Alchemy. `pending` lists unapplied SQL. The remote audit uses read-only queries because
-even listing migrations through the CLI can create a tracking table.
+Stop if `legacy` differs from ten or `missing` contains any filenames. Review `pending` before
+approving a migration. Never repeat the baseline or switch back to the original writer.
+Even listing migrations through the CLI can create a tracking table, so the remote audit uses
+read-only queries. CI applies the full SQL directory twice in an isolated database and checks
+that the second apply has no work.
 
-The rehearsal simulates the legacy layout, copies the verified prefix into a separate CLI ledger,
-applies only the last file, repeats the apply to check idempotence and compares the original history.
-All writes in this rehearsal are local.
-
-### Reference checklist for any future handover
-
-1. Rehearse on an isolated restore first. Schedule a migration freeze and pause concurrent deployments.
-   Recheck the target independently. Record the account, UUID, revision, full export and
-   D1 Time Travel bookmark. Verify recovery before continuing.
-2. Require an exact schema and hash match with no pending SQL for the baseline release.
-   Investigate missing data backfills independently. Schema and history checks cannot prove row contents.
-3. Disable Alchemy migration execution for that stage while retaining the D1 resource and bindings.
-   Preserve the old table and Alchemy state. Never run two migration writers.
-4. Use the pinned CLI with `--table cf_migrations` to initialize a new empty ledger through
-   `d1 migrations list`. Confirm its columns and emptiness. In a reviewed, one-time operation, copy
-   only verified names and application timestamps in legacy ID order, as in `scripts/d1-history.ts`.
-   Stop if the snapshot or ledger changed. Do not copy a ledger from a different environment.
-5. Rerun the audit and require both lists to be empty. Confirm that `cf d1 migrations list` with
-   the same UUID, `--table cf_migrations` and `--dir ../../packages/db/src/migrations` from `apps/web`
-   reports no pending files. Pin that table on every subsequent remote list and apply.
-6. Smoke-test dev before repeating the entire procedure for production. Ship new schema changes
-   separately. Before any new SQL runs, rollback can restore the old writer using its untouched ledger.
-   After new SQL runs, freeze both writers and reconcile or restore from the verified backup after
-   assessing intervening writes. A Worker rollback alone cannot restore D1.
-
-See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com/cf/projects/#local-resource-data),
-[command mapping](https://developers.cloudflare.com/cf/wrangler/reference/) and
-[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
+See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com/cf/projects/#local-resource-data)
+and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ## GitHub Actions
 

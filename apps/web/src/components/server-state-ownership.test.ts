@@ -34,7 +34,7 @@ describe("shared component server-state ownership", () => {
       expect(source).not.toMatch(/\bRoute\.use/)
       expect(source).not.toMatch(/from ["'].*\/-actions\//)
       expect(source).not.toMatch(/\bfetch\s*\(/)
-      expect(source).not.toMatch(/from ["'](@\/utils\/server-url|@mantine\/notifications)["']/)
+      expect(source).not.toMatch(/from ["']@mantine\/notifications["']/)
     },
   )
 })

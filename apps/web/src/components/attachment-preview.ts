@@ -1,5 +1,3 @@
-import { apiUrl } from "@/utils/server-url"
-
 export type AttachmentPreview = {
   id: string
   originalName: string
@@ -7,5 +5,5 @@ export type AttachmentPreview = {
 }
 
 export function attachmentPreviewUrl(attachment: Pick<AttachmentPreview, "id">) {
-  return apiUrl(`/api/statement-attachments/preview?id=${encodeURIComponent(attachment.id)}`)
+  return `/api/statement-attachments/preview?id=${encodeURIComponent(attachment.id)}`
 }

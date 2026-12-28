@@ -36,10 +36,5 @@ jobs:
       - name: Run Knip
         run: vp exec knip --reporter github-actions
 
-      - name: Run Build
+      - name: Build and validate the unified production Worker offline
         run: vp run build
-
-      - name: Validate unified production Worker offline
-        env:
-          VITE_SERVER_URL: https://split.invalid
-        run: vp run build:worker:prod

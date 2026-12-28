@@ -3,9 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vp build",
+    "build": "vp run build:worker:prod",
     "check-types": "tsc --noEmit",
-    "serve": "vp preview",
     "dev": "vp run db:migrate:local && cf dev",
     "db:migrate:local": "vpx ../../scripts/d1.ts migrate",
     "build:worker:prod": "cf build --mode prod && vpx ../../scripts/check-prod-build.ts && cf workers versions create --prebuilt --mode prod --worker prive-admin-web-prod --dry-run && cf deploy --prebuilt --mode prod --worker prive-admin-web-prod --no-provision --dry-run",

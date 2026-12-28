@@ -3,10 +3,9 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import viteReact from "@vitejs/plugin-react"
 import { defineConfig, lazyPlugins } from "vite-plus"
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: lazyPlugins(() => [
-    // Alchemy still builds the standalone client in production mode.
-    ...(mode === "development" || mode === "dev" || mode === "preview" || mode === "prod" ? [cloudflare()] : []),
+    cloudflare(),
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
@@ -23,4 +22,4 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
   },
-}))
+})

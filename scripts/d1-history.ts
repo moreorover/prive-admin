@@ -18,18 +18,17 @@ const files = readdirSync(migrations)
 
 type Entry = { name: string; hash: string }
 
-export function reconcile(expected: Entry[], alchemy: ReturnType<typeof query>, tracked: ReturnType<typeof query>) {
-  if (!alchemy.length || alchemy.length > expected.length || tracked.length > expected.length) {
-    throw Error("History length mismatch. Check out the exact deployed revision before handover.")
+export function reconcile(expected: Entry[], legacy: ReturnType<typeof query>, tracked: ReturnType<typeof query>) {
+  if (!legacy.length || legacy.length > expected.length || tracked.length > expected.length) {
+    throw Error("History length mismatch. Check out the exact deployed revision.")
   }
-  for (const [i, file] of expected.slice(0, alchemy.length).entries()) {
-    if (alchemy[i]?.name !== file.name || alchemy[i]?.hash !== file.hash)
-      throw Error(`Alchemy mismatch at ${file.name}`)
+  for (const [i, file] of expected.slice(0, legacy.length).entries()) {
+    if (legacy[i]?.name !== file.name || legacy[i]?.hash !== file.hash) throw Error(`Alchemy mismatch at ${file.name}`)
   }
   for (const [i, row] of tracked.entries()) {
     if (row.name !== expected[i]?.name) throw Error(`D1 history diverges at ${expected[i]?.name}`)
   }
-  return expected.slice(tracked.length, alchemy.length).map((file) => file.name)
+  return expected.slice(tracked.length, legacy.length).map((file) => file.name)
 }
 
 function schema(db: Database) {
@@ -52,69 +51,36 @@ function history(db: Database) {
   if (ledgers.includes("__alchemy_migrations") || !ledgers.includes("d1_migrations")) {
     throw Error("Unexpected ledger configuration. Inspect migration tables manually.")
   }
-  const alchemy = query(db, "SELECT name,hash,applied_at FROM d1_migrations ORDER BY id")
-  if (alchemy.some((row) => !row.applied_at)) throw Error("Missing historical application timestamp")
+  const legacy = query(db, "SELECT name,hash,applied_at FROM d1_migrations ORDER BY id")
+  if (legacy.some((row) => !row.applied_at)) throw Error("Missing historical application timestamp")
   const tracked = ledgers.includes("cf_migrations")
     ? query(db, "SELECT name,applied_at FROM cf_migrations ORDER BY id")
     : []
-  if (tracked.some((row, i) => i < alchemy.length && row.applied_at !== alchemy[i]?.applied_at)) {
+  if (tracked.some((row, i) => i < legacy.length && row.applied_at !== legacy[i]?.applied_at)) {
     throw Error("Baseline timestamps differ from Alchemy history")
   }
-  const missing = reconcile(files, alchemy, tracked)
+  const missing = reconcile(files, legacy, tracked)
   return {
-    legacy: alchemy.length,
-    verified: Math.max(alchemy.length, tracked.length),
+    legacy: legacy.length,
+    verified: Math.max(legacy.length, tracked.length),
     missing,
-    pending: files.slice(Math.max(alchemy.length, tracked.length)).map((f) => f.name),
+    pending: files.slice(Math.max(legacy.length, tracked.length)).map((f) => f.name),
   }
 }
 
-export function audit(target: Database): ReturnType<typeof history> & { databaseId: string }
-export function audit(): { baselined: number; applied: string[]; pending: number }
-export function audit(target?: Database) {
+export function audit(target: Database) {
   const state = mkdtempSync(join(tmpdir(), "prive-history-"))
   try {
     const scratch: Database = { id: randomUUID(), local: true, state }
     if (!files.every((file) => /^[\w.-]+\.sql$/.test(file.name))) throw Error("Unexpected migration filename")
-    const report = target ? history(target) : undefined
-    const prefix = files.slice(0, report?.verified ?? files.length - 1)
+    const report = history(target)
+    const prefix = files.slice(0, report.verified)
     for (const file of prefix) copyFileSync(join(migrations, file.name), join(state, file.name))
     console.error(`Replaying ${prefix.length} migrations in a temporary local database`)
     migrate(scratch, "apply", state, "_copy_replay")
-    if (target && report) {
-      if (!isDeepStrictEqual(schema(target), schema(scratch)))
-        throw Error("Schema differs from replay of applied files")
-      if (query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations found")
-      return { databaseId: target.id, ...report }
-    }
-
-    // Reproduce the pinned Alchemy layout. All writes below are confined to the scratch database.
-    query(
-      scratch,
-      "CREATE TABLE d1_migrations(id INTEGER PRIMARY KEY,hash TEXT NOT NULL,created_at NUMERIC,name TEXT,applied_at TEXT)",
-    )
-    query(
-      scratch,
-      `INSERT INTO d1_migrations(name,hash,applied_at) VALUES ${prefix.map((f) => `('${f.name}','${f.hash}',CURRENT_TIMESTAMP)`).join(",")}`,
-    )
-    const legacy = query(scratch, "SELECT * FROM d1_migrations ORDER BY id")
-    const before = history(scratch)
-    migrate(scratch, "list", migrations, "cf_migrations")
-    query(scratch, `INSERT INTO cf_migrations(name,applied_at) SELECT name,applied_at FROM d1_migrations ORDER BY id`)
-    if (history(scratch).missing.length || migrate(scratch, "list", state, "cf_migrations").length)
-      throw Error("Baseline verification failed")
-    const applied = migrate(scratch, "apply", migrations, "cf_migrations")
-    const after = history(scratch)
-    if (
-      after.pending.length ||
-      after.missing.length ||
-      applied.length !== 1 ||
-      migrate(scratch, "apply", migrations, "cf_migrations").length ||
-      !isDeepStrictEqual(legacy, query(scratch, "SELECT * FROM d1_migrations ORDER BY id"))
-    ) {
-      throw Error("Migration handover failed")
-    }
-    return { baselined: before.verified, applied: before.pending, pending: 0 }
+    if (!isDeepStrictEqual(schema(target), schema(scratch))) throw Error("Schema differs from replay of applied files")
+    if (query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations found")
+    return { databaseId: target.id, ...report }
   } finally {
     rmSync(state, { recursive: true, force: true })
   }

@@ -95,7 +95,10 @@ try {
   for (const file of readdirSync(assets, { recursive: true, encoding: "utf8" })) {
     if (file.endsWith(".js")) {
       const code = readFileSync(resolve(assets, file), "utf8")
-      assert.ok(!/api\.prive\.salon|split\.invalid/.test(code), `Unexpected split API origin in ${file}`)
+      assert.ok(
+        !/api\.prive\.salon|prive-admin-server-dev\.moreorover\.workers\.dev/.test(code),
+        `Unexpected split API origin in ${file}`,
+      )
     }
   }
   const health = await mf.dispatchFetch(origin + "/trpc/healthCheck")

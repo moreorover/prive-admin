@@ -19,7 +19,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
 }))
-vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000" }))
 
 it("keeps the selection pending and reopens empty after a successful assignment", async () => {
   const appointmentId = "appointment"

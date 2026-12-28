@@ -1,7 +1,6 @@
 import { notifications } from "@mantine/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { apiUrl } from "@/utils/server-url"
 import { trpc } from "@/utils/trpc"
 
 export function useDocumentActions() {
@@ -36,7 +35,7 @@ export function useDocumentActions() {
     const fd = new FormData()
     if (input?.entryId) fd.append("entryId", input.entryId)
     fd.append("file", file)
-    const res = await fetch(apiUrl("/api/statement-attachments/upload"), {
+    const res = await fetch("/api/statement-attachments/upload", {
       method: "POST",
       body: fd,
       credentials: "include",

@@ -5,10 +5,10 @@ D1 ownership and the unified Worker cutover completed on 2026-12-28. Alchemy rem
 The legacy API is still live. Its eventual retirement requires a separate decision.
 See the [release and rollback runbook](cloudflare-d1.md).
 
-## Offline build implemented after the investigation
+## Offline validation
 
-Run `vp run build:worker:prod` from the repository root. The PR source build runs the same check
-with a deliberately invalid split API origin to catch accidental client configuration leaks.
+Run `vp run build:worker:prod` from the repository root. The default `vp run build` runs the same
+check and rejects references to the legacy API origins in the client bundle.
 The script builds explicit `prod` mode, validates Build Output, dispatches local requests to the
 compiled Worker with Miniflare, and checks version creation and deployment with `--dry-run`.
 Both checks use the same prebuilt output. Deployment validation also disables provisioning.
@@ -16,7 +16,7 @@ No credentials, remote resources, D1 migrations or production workflow approvals
 
 The production entrypoint rejects requests reaching the API outside `https://prive.salon`.
 Static assets may still be served on other hosts. Confirm account-level access policy before
-any upload. The standalone client remains buildable in default `production` mode.
+any upload. Rollback uses an existing web version stored on Cloudflare.
 
 ## Pre-handover evidence and limits
 
@@ -37,38 +37,7 @@ preserved ordered names and timestamps, two zero-work applies and an unchanged l
 Neither rehearsal restored real production data. The audit does not prove backfill correctness, recoverability,
 auth continuity, or live routing of a future build. The subsequent recovery check and live ledger transfer are recorded below.
 
-## Gate 0 — Prepare and rehearse
-
-- Keep old Alchemy deployments disabled. Preserve the
-  `cloudflare-prod` reviewer gate, serialized `cloudflare-prod` concurrency and non-canceling deployments.
-  Validate the approved SHA against main again after approval. Keep production credentials out of PR jobs.
-- Keep the separate explicit `prod` build mode across `apps/web/cloudflare.config.ts`, `vite.config.ts`
-  and `src/utils/server-url.ts`. Leave Vite's default `production` standalone build intact during transition.
-  Test that a preview, unknown mode, wrong account, unexpected resource or stale artifact cannot target prod.
-- Use the existing web Worker name, date, Node compatibility flag, SPA fallback, and Worker-first
-  `/api`, `/api/*`, `/trpc`, `/trpc/*` paths. Bind the exact production UUID and bucket above.
-  Set both auth URL and CORS origin to `https://prive.salon`, `NODE_ENV=production`. Preserve the existing
-  production Better Auth secret using a private temporary JSON secrets file. Never put it in Vite variables.
-  Confirm the stored secret matches the legacy API through controlled auth tests. Do not rotate during cutover.
-- Review alternate host exposure before uploading. A [version URL](https://developers.cloudflare.com/workers/versions-and-deployments/preview-urls/)
-  can serve the uploaded code publicly with **production bindings** before traffic promotion. Inventory Access,
-  cache rules, WAF and host restrictions for both domains. Protect alternate hosts or reject them in the
-  unified Worker before dispatching APIs. Ensure the apex covers protections previously applied only to the API.
-  Check that sensitive responses cannot be cached. Keep preview tests on isolated D1 and R2.
-- Rehearse version upload, deployment and rollback against an isolated non-production Worker with representative
-  old and new builds. Test cold loads, previously open tabs, lazy chunks, login, passkeys, MFA, cookies,
-  authenticated reads, attachment upload/download and streamed ZIP export. Check existing external integrations
-  and old API traffic. Capture baseline error rates and latency, with rollback ownership and thresholds agreed.
-- Pin `cf@1.4.0` and `@cloudflare/vite-plugin@2.2.3` from the lockfile or revalidate after updates.
-  From the repository root on a clean runner, run the following offline checks
-  without credentials. Verify the resulting Worker, binding IDs, static assets and same-origin client. Preserve
-  the reviewed output digest through promotion.
-
-  ```sh
-  vp run build:worker:prod
-  ```
-
-## Gate 1 — Completed D1 handover
+## Completed D1 handover
 
 A fresh full production export at 11:57 UTC matched the rehearsed snapshot byte for byte.
 The isolated restore validated the schema, all table counts, row digests, integrity, foreign keys
@@ -83,7 +52,7 @@ The follow-up audit and CLI list confirmed zero pending migrations. Both deploym
 traffic allocations, domains, application schema and row counts were unchanged. Do not repeat this
 baseline. See the [runbook](cloudflare-d1.md) for subsequent production migrations.
 
-## Gate 2 — Completed unified Worker promotion
+## Completed unified Worker promotion
 
 The production release used `cf@1.4.0`, Cloudflare Vite plugin 2.2.3 and commit `1cc75dab4b39`
 from PR #502. No migration or trigger deployment ran. The web version changed via
@@ -102,7 +71,7 @@ matched the build. Both domains returned healthy tRPC, null signed-out session a
 export 401 responses. An initial request served HTML during propagation. Repeated checks passed.
 The D1 audit, bindings, custom domains and deployment allocations were verified again.
 
-## Gate 3 — Keep the rollback API available
+## Keep the rollback API available
 
 Before considering retirement, verify authenticated login, passkeys, MFA, session refresh, logout,
 attachment access and streamed ZIP export with an authorized account. Review error rates, latency,
@@ -116,8 +85,8 @@ the API, its domain, Alchemy state and storage until retirement is explicitly ap
 - For a Worker regression, redeploy the **recorded immediately preceding web version** at 100% using the same
   deployment mechanism or dashboard. Keep the old API serving. Verify old assets and API calls, refresh stale
   clients, check both hostnames and monitor until stable. Rehearse the old version's eligibility before release.
-- The Worker rollback leaves D1 and R2 unchanged. Before any new SQL, the original ledger remains valid.
-  Keep writers frozen until reconciled. After any CLI-only SQL, do not resume Alchemy using its stale ledger.
+- The Worker rollback leaves D1 and R2 unchanged. Keep the legacy ledger frozen.
+  Check schema compatibility before promoting any previous version.
   Prefer a compatible forward repair. A D1 restore requires separate approval, a write pause, reconciliation
   of intervening writes and a check for R2 references that no longer match. Never restore automatically.
 

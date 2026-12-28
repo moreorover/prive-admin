@@ -4,8 +4,6 @@ import { QueryClient } from "@tanstack/react-query"
 import { createTRPCClient, httpBatchLink } from "@trpc/client"
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query"
 
-import { serverUrl } from "./server-url"
-
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -18,7 +16,7 @@ export const queryClient = new QueryClient({
 const trpcClient = createTRPCClient<AppRouter>({
   links: [
     httpBatchLink({
-      url: `${serverUrl}/trpc`,
+      url: "/trpc",
       fetch(url, options) {
         return fetch(url, {
           ...options,

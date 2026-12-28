@@ -32,9 +32,6 @@ switch (command) {
   case "migrate":
     console.log(migrate(local))
     break
-  case "rehearse":
-    console.log(audit())
-    break
   case "audit":
     if (target !== "dev" && target !== "prod") throw Error("Specify --target dev or --target prod")
     credentials(target)

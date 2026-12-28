@@ -38,6 +38,22 @@ it("resets children before parents and rejects cycles", () => {
   expect(() => deletionOrder([...rows, { name: "user", parent: "session" }])).toThrow()
 })
 
+it("applies the ordered SQL files exactly once with the CLI ledger", () => {
+  const state = mkdtempSync(join(tmpdir(), "prive-cli-test-"))
+  const db = { id: randomUUID(), local: true as const, state }
+  try {
+    const apply = () => client.migrate(db, "apply", client.migrations, "cf_migrations")
+    const names = readdirSync(client.migrations)
+      .filter((file) => file.endsWith(".sql"))
+      .sort()
+    expect(apply()).toHaveLength(names.length)
+    expect(apply()).toEqual([])
+    expect(client.query(db, "SELECT name FROM cf_migrations ORDER BY id")).toEqual(names.map((name) => ({ name })))
+  } finally {
+    rmSync(state, { recursive: true, force: true })
+  }
+}, 30000)
+
 it("imports a local SQL file without altering D1 history and rolls back a failed reset", () => {
   const state = mkdtempSync(join(tmpdir(), "prive-test-"))
   const db = { id: randomUUID(), local: true as const, state }
