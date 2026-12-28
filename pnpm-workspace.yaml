@@ -5,6 +5,7 @@ packages:
 catalogMode: prefer
 
 catalog:
+  "@hono/cli": 1.0.1
   "@hono/trpc-server": 0.4.2
   "@mantine/charts": 9.9.1
   "@mantine/core": 9.9.1

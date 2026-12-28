@@ -42,6 +42,19 @@ Do not add procedures named after pages, components, drawers, tabs, or UI workfl
 
 Do not create REST/Hono adapters solely to satisfy this rule. Keep using tRPC for the internal web app unless a task explicitly asks for REST endpoints or HTTP-specific behavior such as uploads, downloads, redirects, streaming, caching semantics, or third-party integration.
 
+## Hono CLI
+
+For changes to the Worker or HTTP routes, read [.agents/skills/hono/SKILL.md](.agents/skills/hono/SKILL.md). Use the pinned server dev dependency through Vite+. Skip the skill's install and scaffolding examples in this existing workspace.
+
+Run these commands from `apps/server` after `vp install` at the repository root. They work without starting a dev server.
+
+- `vp run hono:routes` lists mounted routes and middleware. The inspection entry supplies local URLs for Better Auth because the CLI stubs Worker bindings during discovery.
+- `vp run hono:request /trpc/healthCheck` sends one request to the local Worker. Pass other paths and request flags as needed.
+- `vp run hono:smoke` checks the expected responses in `hono.smoke.jsonl`. Run it before and after route changes. Keep this batch independent of seeded data and signed-in sessions.
+- For custom flows, use `vp exec hono batch - --runtime workerd` with JSONL on stdin. Use local test data and keep credentials out of arguments and tracked files.
+
+Use `workerd` for requests because the app imports `cloudflare:workers`. The CLI's default Node runtime and automatic snapshot discovery cannot load this app with its real bindings. Use explicit batch expectations for comparisons. Keep authenticated and service-error regression tests in `apps/server/src/app.test.ts` and `packages/api/src/http/index.test.ts`.
+
 ## Frontend Data Ownership
 
 Components must not initiate server reads or mutations. This applies to shared components and route-private `-components`.
