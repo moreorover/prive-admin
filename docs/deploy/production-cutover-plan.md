@@ -1,10 +1,9 @@
-# Production Worker and D1 handover proposal
+# Production Worker and D1 cutover record
 
 Investigation on 2026-12-28 at `335e027` on [PR #502](https://github.com/moreorover/prive-admin/pull/502).
-Gate 1 completed on 2026-12-28. The split Workers are unchanged. Keep Alchemy disabled.
-Use three independent gates. First transfer migration ownership with **zero application SQL pending**.
-Then replace the web Worker version while preserving both custom domains. Retire the separate API only after
-the rollback window closes. Keep future application migrations out of both cutover releases.
+D1 ownership and the unified Worker cutover completed on 2026-12-28. Alchemy remains disabled.
+The legacy API is still live. Its eventual retirement requires a separate decision.
+See the [release and rollback runbook](cloudflare-d1.md).
 
 ## Offline build implemented after the investigation
 
@@ -17,7 +16,7 @@ No credentials, remote resources, D1 migrations or production workflow approvals
 
 The production entrypoint rejects requests reaching the API outside `https://prive.salon`.
 Static assets may still be served on other hosts. Confirm account-level access policy before
-any upload. No live release path has been added. The standalone client remains buildable in default `production` mode.
+any upload. The standalone client remains buildable in default `production` mode.
 
 ## Pre-handover evidence and limits
 
@@ -61,7 +60,7 @@ auth continuity, or live routing of a future build. The subsequent recovery chec
   authenticated reads, attachment upload/download and streamed ZIP export. Check existing external integrations
   and old API traffic. Capture baseline error rates and latency, with rollback ownership and thresholds agreed.
 - Pin `cf@1.4.0` and `@cloudflare/vite-plugin@2.2.3` from the lockfile or revalidate after updates.
-  From `apps/web` on a clean runner, run the following offline checks
+  From the repository root on a clean runner, run the following offline checks
   without credentials. Verify the resulting Worker, binding IDs, static assets and same-origin client. Preserve
   the reviewed output digest through promotion.
 
@@ -84,26 +83,31 @@ The follow-up audit and CLI list confirmed zero pending migrations. Both deploym
 traffic allocations, domains, application schema and row counts were unchanged. Do not repeat this
 baseline. See the [runbook](cloudflare-d1.md) for subsequent production migrations.
 
-## Gate 2 — Promote the unified version
+## Gate 2 — Completed unified Worker promotion
 
-1. Repeat the account, D1, deployment and domain checks. Require zero pending migrations. Recheck that the
-   candidate is from the approved SHA. Load only scoped production secrets after approval. Upload the validated
-   artifact using `cf workers versions create` with the same mode, worker and prebuilt flags, a SHA tag and
-   the secret file. This is a production write. The pinned versions command lacks `--no-provision`, so reject
-   missing or inferred resource IDs before upload. Verify the returned version's bindings and assets.
-2. Use `cf workers deployments create` on **the web Worker only**, targeting the reviewed version ID at
-   100% with percentage strategy in a monitored window. Validate the exact request with its `--dry-run` first.
-   Separate version promotion from trigger changes. Do not deploy triggers, move domains or use force.
-   Avoid a random traffic split for this first transition because the old web version cannot serve same-origin
-   API requests from the new client. Allow for propagation skew even at 100%.
-3. Check both domain mappings and storage bindings again. On the apex verify SPA deep links, JS and CSS,
-   `/trpc/healthCheck` returning JSON OK, `/api/auth/get-session` returning JSON null when signed out,
-   protected export returning 401, and an authenticated test account's login, session refresh and logout.
-   Test passkey and MFA continuity. Passkey RP ID derives from CORS origin and should remain `prive.salon`.
-   API-host cookies may require fresh sign-in. Verify attachment access and legacy API behavior for cached clients.
-4. Observe errors, auth failures, stale assets, D1 and R2 failures and legacy API usage. Retain the former API
-   and Alchemy state until old-client use has ended and rollback is explicitly retired. Account for independent
-   sessions and logout on both hosts. Plan retirement as a separate review, never a stack-wide destroy.
+The production release used `cf@1.4.0`, Cloudflare Vite plugin 2.2.3 and commit `1cc75dab4b39`
+from PR #502. No migration or trigger deployment ran. The web version changed via
+`cf workers versions create` and `cf workers deployments create` after both dry runs passed.
+
+| Resource | Version at cutover |
+| --- | --- |
+| Unified web, 100% | `b60d6329-a9f2-4c2a-8963-24fa399cc58e` |
+| Web deployment | `546e89e8-576d-496c-8c80-04c6a9910010` |
+| Previous split web, rollback | `9b516a6f-3b37-4270-80ff-8d1f02555cc1` |
+| Legacy API, unchanged at 100% | `1b414593-f3c8-499a-b4be-384e82ac85ef` |
+
+Before promotion the version URL served the expected assets and rejected API requests.
+After promotion the dashboard redirected a signed-out browser to login. The deployed JS and CSS
+matched the build. Both domains returned healthy tRPC, null signed-out session and protected
+export 401 responses. An initial request served HTML during propagation. Repeated checks passed.
+The D1 audit, bindings, custom domains and deployment allocations were verified again.
+
+## Gate 3 — Keep the rollback API available
+
+Before considering retirement, verify authenticated login, passkeys, MFA, session refresh, logout,
+attachment access and streamed ZIP export with an authorized account. Review error rates, latency,
+old-client traffic and external callers. Sessions on the two origins may be independent. Preserve
+the API, its domain, Alchemy state and storage until retirement is explicitly approved.
 
 ## Stop and rollback
 

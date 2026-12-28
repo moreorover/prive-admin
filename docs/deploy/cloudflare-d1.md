@@ -6,20 +6,45 @@
 - Legacy dev API retained for rollback: `prive-admin-server-dev`
 - Dev D1 database: `prive-admin-dev`
 - Dev R2 uploads bucket: `prive-admin-dev`
-- Production server Worker: `prive-admin-server-prod`
-- Production web Worker/assets: `prive-admin-web-prod`
+- Legacy production API retained for rollback: `prive-admin-server-prod`
+- Unified production Worker: `prive-admin-web-prod`
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
 - Legacy dev API URL: `https://prive-admin-server-dev.moreorover.workers.dev`
 - Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
-- Production API: `https://api.prive.salon`
-- Production web: `https://prive.salon`
+- Legacy production API: `https://api.prive.salon`
+- Production SPA and API: `https://prive.salon`
+
+## Unified production releases
+
+The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive-admin-web-prod`.
+Both the client and API use `https://prive.salon`. Existing users may need to sign in again.
+Leave `prive-admin-server-prod` and `api.prive.salon` in place for cached clients and rollback.
+
+For subsequent releases, run **Cloudflare Production Worker** on main after the workflow lands.
+The manual job shares the production approval gate and concurrency group with D1 migrations.
+It rejects stale commits, checks the prebuilt artifact, audits D1 and stops on pending migrations.
+It uploads a tagged version with the existing Better Auth secret and checks the production bindings
+before routing all web traffic to it. It never deploys triggers or the legacy API. It does not apply SQL.
+
+The release log records the previous web version. Verify that both origins pass health, session
+and protected export checks, and confirm the new client assets. To repeat verification independently,
+build the deployed revision with `vp run build:worker:prod` and use
+`vpx ./scripts/prod-worker.ts verify` with the production Cloudflare account ID and API token.
+The verification path does not require the auth secret. Check signed-in flows separately.
+
+### Rollback
+
+A smoke check can fail after traffic moves. Inspect current web traffic first. To roll back, select the
+previous healthy web version under Workers deployments, verify its D1 compatibility and promote it
+to 100%. The last split web version is `9b516a6f-3b37-4270-80ff-8d1f02555cc1` and requires
+the existing API. Recheck login, client assets and API health after propagation. Hard-refresh stale
+tabs. Do not change D1, R2 or the legacy Worker as part of a web rollback.
 
 ## Production D1 ownership
 
 On 2026-12-28 at 11:59 UTC, production D1 transferred to Cloudflare CLI 1.4.0.
-The existing split Workers still serve both custom domains with their original traffic allocations.
 Keep the Alchemy workflow disabled. Preserve its state and resources. Never redeploy or destroy
 the dev or prod Alchemy stacks, including from old workflow runs or revisions.
 
@@ -159,7 +184,8 @@ Legacy Alchemy stages have different names and require separate retirement.
 ## Deployment Ownership
 
 Cloudflare CLI owns dev, preview and production D1 migrations. Dev and previews deploy unified
-Workers. Production Worker deployment remains paused pending the [Worker cutover](production-cutover-plan.md).
+Workers. Production uses the manual `.github/workflows/cloudflare-prod-worker.yml` release job.
+See the [cutover record](production-cutover-plan.md).
 
 ## Validation
 

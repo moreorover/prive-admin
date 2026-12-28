@@ -9,7 +9,8 @@
         "scripts/*.test.ts",
         "scripts/d1.ts",
         "scripts/preview.ts",
-        "scripts/check-prod-build.ts"
+        "scripts/check-prod-build.ts",
+        "scripts/prod-worker.ts"
       ]
     },
     "apps/web": {

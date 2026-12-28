@@ -38,9 +38,9 @@ Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`. The old Wrangler s
 The local copy scripts target the new state. They overwrite existing local data.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
-The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The existing split production Workers remain live. Worker releases are paused.
+The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The unified production Worker serves the SPA and API at `https://prive.salon`. The legacy API remains available for rollback.
 
-Run `vp run build:worker:prod` for the unified production candidate in explicit `prod` mode.
+Run `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
 It validates the generated bindings and routes, runs the compiled Worker with local storage and
 a temporary secret, then dry-runs version upload and deployment. No Cloudflare credentials are needed.
 See the [production cutover plan](docs/deploy/production-cutover-plan.md).
@@ -117,7 +117,7 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 - Pull requests to `main` run source checks and the environment-gated
   Cloudflare dev deployment.
 - Pushes to `main` run the environment-gated Cloudflare dev deployment. Production D1 migrations
-  use the manual Cloudflare Production D1 Migrations workflow on main with `cloudflare-prod` approval.
+  and Worker releases use separate manual workflows on main with `cloudflare-prod` approval.
 - Runtime values live in the 1Password vault `prive-admin`, in
   environment-specific items such as `prive-admin-cloudflare-dev`.
 - GitHub Actions loads 1Password values after the matching GitHub environment
