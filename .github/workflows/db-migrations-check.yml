@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "scripts/d1*.ts"
-      - "scripts/cf.ts"
       - "apps/web/d1.json"
       - "packages/db/src/schema/**"
       - "packages/db/src/migrations/**"

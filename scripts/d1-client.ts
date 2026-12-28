@@ -1,8 +1,10 @@
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 
+import { previewDatabase } from "../apps/web/cloudflare.config.ts"
 import ids from "../apps/web/d1.json" with { type: "json" }
-import { cf, web } from "./cf.ts"
+
+const web = resolve(import.meta.dirname, "../apps/web")
 
 export const migrations = resolve(web, "../../packages/db/src/migrations")
 export type Database = { id: string; local?: true; state?: string }
@@ -10,7 +12,19 @@ export const local: Database = { id: ids.dev, local: true }
 
 // A missing CLI response must never be treated as an empty migration list.
 function d1(...args: string[]) {
-  return JSON.parse(cf(["d1", ...args]).stdout)
+  const result = spawnSync(resolve(web, "node_modules/.bin/cf"), ["d1", ...args], {
+    cwd: web,
+    env: { ...process.env, BETTER_AUTH_SECRET: undefined, NO_COLOR: "1" },
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw Error(result.stderr || "Cloudflare D1 command failed")
+  return JSON.parse(result.stdout)
+}
+
+export function applyPreviewPrefix(id: string, dir: string) {
+  d1("migrations", "apply", previewDatabase(id), "--dir", dir, "--table", "cf_migrations")
 }
 
 export function credentials(stage: "dev" | "prod") {

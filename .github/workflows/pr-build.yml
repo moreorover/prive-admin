@@ -28,7 +28,7 @@ jobs:
       - name: Check deployment tools offline
         run: |
           vp run check:db-tools
-          vp test run scripts/preview.test.ts scripts/cf.test.ts apps/server/src/app.test.ts
+          vp test run scripts/preview.test.ts scripts/d1.test.ts apps/server/src/app.test.ts
 
       - name: Run Knip
         run: vp exec knip --reporter github-actions

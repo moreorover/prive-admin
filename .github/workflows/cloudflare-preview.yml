@@ -37,12 +37,53 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
-      - name: Prepare isolated preview storage and migrations
+      - &storage
+        name: Resolve PR storage and provision only on deployment
         id: prepare
+        working-directory: apps/web
+        shell: bash
         env: &cloudflare
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: vp run preview:prepare
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,14}$ ]] || exit 1
+          name="pr-$PR_NUMBER"
+          storage="prive-admin-preview-$name"
+          db=$(vp exec cf d1 list --name "$storage" | jq -ce --arg name "$storage" '
+            select(type == "array" and all(.[]; .name | type == "string")) |
+            map(select(.name == $name)) |
+            if length > 1 then error("Ambiguous D1 name") else .[0] // {} end')
+          if [[ "$db" == '{}' && "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            db=$(vp exec cf d1 create --name "$storage" | jq -ce .)
+          fi
+          id=""
+          if [[ "$db" != '{}' || "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            id=$(jq -er --arg name "$storage" --slurpfile shared d1.json '
+              select(.name == $name) | .uuid | select(type == "string") | ascii_downcase |
+              select(test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$")) |
+              select(. != $shared[0].dev and . != $shared[0].prod)' <<< "$db")
+          fi
+          bucket=$(vp exec cf r2 buckets list --name-contains "$storage" --order name --direction asc |
+            jq -er --arg name "$storage" '.buckets | select(type == "array" and all(.[]; .name | type == "string")) |
+              map(select(.name == $name)) | if length > 1 then error("Ambiguous R2 name") else length end')
+          if [[ "$bucket" == 0 && "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            vp exec cf r2 buckets create --name "$storage"
+          fi
+          echo "database=$id" >> "$GITHUB_OUTPUT"
+          echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "url=https://$name-prive-admin-web-dev.moreorover.workers.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Seed once from dev and apply PR migrations
+        working-directory: apps/web
+        shell: bash
+        env: &database
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW_DATABASE_ID: ${{ steps.prepare.outputs.database }}
+        run: |
+          vpx ../../scripts/d1.ts seed-preview
+          vp exec cf d1 migrations apply "$PREVIEW_DATABASE_ID" --dir ../../packages/db/src/migrations --table cf_migrations
 
       - name: Deploy native preview
         working-directory: apps/web
@@ -99,6 +140,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,14}$ ]] || exit 1
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
             jq -e '.state == "closed" and .base.ref == "main" and
               .head.repo.full_name == env.GITHUB_REPOSITORY and .user.login == env.GITHUB_REPOSITORY_OWNER'
@@ -107,6 +149,42 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Delete native preview, D1 database and R2 contents and bucket
+      - *storage
+
+      - name: Delete native preview
+        working-directory: apps/web
+        shell: bash
         env: *cloudflare
-        run: vp run preview:cleanup
+        run: |
+          errors=$(mktemp)
+          trap 'rm -f "$errors"' EXIT
+          if ! vp exec cf previews delete "pr-$PR_NUMBER" --worker prive-admin-web-dev --force 2>"$errors"; then
+            # A retry may find the preview already deleted. Other errors must stop storage cleanup.
+            jq -se 'length == 1 and .[0].error.status == 404 and .[0].error.errors[0].code == 10025' "$errors" ||
+              { cat "$errors" >&2; exit 1; }
+          fi
+
+      - name: Delete the PR database
+        if: steps.prepare.outputs.database != ''
+        working-directory: apps/web
+        env: *database
+        run: vp exec cf d1 delete "$PREVIEW_DATABASE_ID" --force
+
+      - name: Empty and delete the PR bucket
+        if: steps.prepare.outputs.bucket == '1'
+        working-directory: apps/web
+        shell: bash
+        env: *cloudflare
+        run: |
+          storage="prive-admin-preview-pr-$PR_NUMBER"
+          previous=""
+          # Always drain page one. Deleting while advancing a cursor can skip objects.
+          while true; do
+            keys=$(vp exec cf r2 objects list --bucket-name "$storage" --per-page 50 |
+              jq -ce 'if type == "array" and all(.[]; .key | type == "string") then map(.key) else error("Invalid R2 objects") end')
+            [[ "$keys" != '[]' ]] || break
+            [[ "$keys" != "$previous" ]] || { echo "R2 cleanup made no progress" >&2; exit 1; }
+            vp exec cf r2 objects bulk-delete --bucket-name "$storage" --body "$keys" --force
+            previous=$keys
+          done
+          vp exec cf r2 buckets delete "$storage" --force

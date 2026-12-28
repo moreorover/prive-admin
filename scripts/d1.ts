@@ -1,8 +1,9 @@
 import { parseArgs } from "node:util"
 
-import { credentials, local, migrate, remote } from "./d1-client.ts"
+import { previewDatabase } from "../apps/web/cloudflare.config.ts"
+import { applyPreviewPrefix, credentials, local, migrate, remote } from "./d1-client.ts"
 import { applyStage, audit } from "./d1-history.ts"
-import { copy } from "./d1-transfer.ts"
+import { copy, seedPreview } from "./d1-transfer.ts"
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -18,6 +19,14 @@ const { source, target, "dry-run": dryRun = false } = values
 if (positionals.length !== 1) throw Error("Expected one database command")
 
 switch (command) {
+  case "seed-preview": {
+    if (Object.keys(values).length) throw Error("Preview seeding does not accept overrides")
+    if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN)
+      throw Error("Missing Cloudflare credentials")
+    const id = previewDatabase(process.env.PREVIEW_DATABASE_ID)
+    await seedPreview(process.env.PR_NUMBER, id, (dir) => applyPreviewPrefix(id, dir))
+    break
+  }
   case "migrate-dev":
     if (Object.keys(values).length) throw Error("Dev migrations do not accept target overrides")
     credentials("dev")

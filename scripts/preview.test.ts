@@ -1,112 +1,132 @@
-import { expect, it, vi } from "vite-plus/test"
+import { spawnSync } from "node:child_process"
+import { mkdtempDisposableSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { expect, it } from "vite-plus/test"
+import { parse } from "yaml"
 
-import { devOrigin, devWorker, preview } from "../apps/web/cloudflare.config.ts"
+import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
 import databases from "../apps/web/d1.json" with { type: "json" }
-import { migrations } from "./d1-client.ts"
-import { previewResources } from "./preview-resources.ts"
 
-const name = "prive-admin-preview-pr-42"
+const { jobs } = parse(readFileSync(new URL("../.github/workflows/cloudflare-preview.yml", import.meta.url), "utf8"))
+const pr = preview("42")
 const uuid = "11111111-2222-4333-8444-555555555555"
+const database = { name: pr.storage, uuid }
 
-it.each(["", "0", "01", "-1", "prod", "42/../dev", undefined])("rejects invalid PR %s", (number) => {
-  expect(() => preview(number)).toThrow("positive PR")
-})
-
-it.each([databases.dev, databases.prod, "", undefined])(
-  "refuses shared or missing IDs for migrations and deletion (%s)",
-  async (id) => {
-    const cf = vi.fn((command: string) => (command === "d1" ? [{ name, uuid: id }] : undefined))
-    const resources = previewResources("42", cf)
-    await expect(resources.prepare(vi.fn())).rejects.toThrow("dedicated")
-    expect(resources.cleanup).toThrow("dedicated")
-    expect(cf).not.toHaveBeenCalledWith("d1", "delete", id, "--force")
-  },
-)
-
-it("provisions once, then migrates the same PR database on every push", async () => {
-  let created = false
-  let bucket = false
-  const cf = vi.fn((...args: string[]) => {
-    switch (args.slice(0, 2).join(" ")) {
-      case "d1 list":
-        return created ? [{ name, uuid }] : [{ name: name + "0", uuid: databases.dev }]
-      case "d1 create":
-        created = true
-        return { name, uuid }
-      case "r2 buckets":
-        if (args[2] === "create") bucket = true
-        return { buckets: bucket ? [{ name }] : [{ name: name + "0" }] }
+// Execute the workflow's actual Bash with fixture responses. No credentials or live CLI calls.
+function run(step: string, env: NodeJS.ProcessEnv = {}) {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "preview-test-"))
+  const output = join(dir.path, "output")
+  const stub = `
+    exec 3>&2
+    : > "$GITHUB_OUTPUT"
+    vp() {
+      echo "$*" >&3
+      case "$*" in
+        "exec cf d1 list "*) echo "$DATABASES" ;;
+        "exec cf d1 create "*) echo "$CREATED" ;;
+        "exec cf r2 buckets list "*) echo "$BUCKETS" ;;
+        "exec cf r2 buckets create "*|"exec cf r2 buckets delete "*|"exec cf r2 objects bulk-delete "*) ;;
+        "exec cf r2 objects list "*) head -1 "$PAGES"; tail -n +2 "$PAGES" > "$PAGES.next"; mv "$PAGES.next" "$PAGES" ;;
+        "exec cf previews delete "*) echo "$ERROR" >&2; return 1 ;;
+        *) return 99 ;;
+      esac
     }
+    printf '%s\\n' "$OBJECTS" > "$PAGES"
+  `
+  const result = spawnSync("bash", ["-eo", "pipefail", "-c", stub + step], {
+    cwd: new URL("../apps/web/", import.meta.url),
+    env: {
+      PATH: process.env.PATH,
+      PR_NUMBER: "42",
+      GITHUB_OUTPUT: output,
+      GITHUB_EVENT_NAME: "pull_request",
+      DATABASES: "[]",
+      CREATED: JSON.stringify(database),
+      BUCKETS: '{"buckets":[]}',
+      PAGES: join(dir.path, "pages"),
+      ...env,
+    },
+    timeout: 5000,
+    encoding: "utf8",
   })
-  const { prepare, pr } = previewResources("42", cf)
-  expect(pr.origin).toBe(`https://pr-42-${new URL(devOrigin).hostname}`)
-  expect(await prepare(vi.fn())).toBe(uuid)
-  expect(await prepare(vi.fn())).toBe(uuid)
-  expect(cf.mock.calls.filter((call) => call[1] === "list")).toHaveLength(2)
-  expect(cf.mock.calls.filter((call) => call.includes("create"))).toEqual([
-    ["d1", "create", "--name", name],
-    ["r2", "buckets", "create", "--name", name],
-  ])
-  expect(cf.mock.calls.filter((call) => call[1] === "migrations")).toEqual(
-    Array(2).fill(["d1", "migrations", "apply", uuid, "--dir", migrations, "--table", "cf_migrations"]),
-  )
+  if (result.error) throw result.error
+  return { status: result.status, calls: result.stderr, output: readFileSync(output, "utf8") }
+}
+
+const prepare = jobs.deploy.steps.find((step: { id?: string }) => step.id === "prepare").run
+const cleanup = jobs.cleanup.steps
+
+it.each(["", "0", "01", "-1", "prod", "42/../dev"])("rejects invalid PR %s before invoking cf", (number) => {
+  expect(() => preview(number)).toThrow("positive PR")
+  const result = run(prepare, { PR_NUMBER: number })
+  expect(result.status).not.toBe(0)
+  expect(result.calls).not.toContain("exec cf")
 })
 
-it("removes the preview first, drains multiple R2 pages and ignores other PRs on retry", () => {
-  const cf = vi
-    .fn()
-    .mockReturnValueOnce(undefined)
-    .mockReturnValueOnce([{ name, uuid }])
-    .mockReturnValueOnce(undefined)
-    .mockReturnValueOnce({ buckets: [{ name }] })
-    .mockReturnValueOnce([{ key: "a/b" }])
-    .mockReturnValueOnce(undefined)
-    .mockReturnValueOnce([{ key: "c" }])
-    .mockReturnValueOnce(undefined)
-    .mockReturnValueOnce([])
-    .mockReturnValueOnce(undefined)
-    .mockReturnValueOnce(undefined)
-    .mockReturnValueOnce([{ name: name + "0", uuid }])
-    .mockReturnValueOnce({ buckets: [{ name: name + "0" }] })
-  const { cleanup } = previewResources("42", cf)
-  cleanup()
-  cleanup()
-  expect(cf.mock.calls[0]).toEqual(["previews", "delete", "pr-42", "--worker", devWorker, "--force"])
+it("provisions only the exact PR name and reuses an existing database and bucket", () => {
+  const created = run(prepare, { DATABASES: JSON.stringify([{ name: pr.storage + "0", uuid: databases.dev }]) })
+  expect(created.status).toBe(0)
+  expect(created.calls).toContain("d1 create --name " + pr.storage)
+  expect(created.calls).toContain("r2 buckets create --name " + pr.storage)
+  expect(created.output).toContain("database=" + uuid)
+  expect(created.output).toContain("url=" + pr.origin)
+  const existing = run(prepare, {
+    DATABASES: JSON.stringify([database]),
+    BUCKETS: JSON.stringify({ buckets: [{ name: pr.storage }] }),
+  })
+  expect(existing.status).toBe(0)
+  expect(existing.calls).not.toContain("create")
+  expect(existing.output).toContain("database=" + uuid)
+})
+
+it.each([databases.dev, databases.prod, "", undefined])("rejects unsafe D1 IDs on create and cleanup (%s)", (id) => {
+  expect(() => previewDatabase(id)).toThrow("dedicated")
+  const row = { name: pr.storage, uuid: id }
+  expect(run(prepare, { CREATED: JSON.stringify(row) }).status).not.toBe(0)
+  expect(run(prepare, { GITHUB_EVENT_NAME: "workflow_dispatch", DATABASES: JSON.stringify([row]) }).status).not.toBe(0)
+})
+
+it("rejects malformed, ambiguous or mismatched resource responses", () => {
+  for (const fixture of [
+    { DATABASES: "null" },
+    { DATABASES: JSON.stringify([database, database]) },
+    { CREATED: JSON.stringify({ ...database, name: pr.storage + "0" }) },
+    { BUCKETS: "{}" },
+  ]) {
+    expect(run(prepare, fixture).status).not.toBe(0)
+  }
+})
+
+it("never provisions on cleanup or matches another PR by prefix", () => {
+  const other = { name: pr.storage + "0", uuid }
+  const result = run(prepare, {
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    DATABASES: JSON.stringify([other]),
+    BUCKETS: JSON.stringify({ buckets: [other] }),
+  })
+  expect(result.status).toBe(0)
+  expect(result.calls).not.toContain("create")
+  expect(result.output).toContain("database=\nbucket=0\n")
+})
+
+it("only accepts a missing preview as a successful retry", () => {
+  const step = cleanup.find((s: { name?: string }) => s.name === "Delete native preview").run
+  const missing = JSON.stringify({ error: { status: 404, errors: [{ code: 10025 }] } })
+  expect(run(step, { ERROR: missing }).status).toBe(0)
+  for (const error of [missing.replace("404", "403"), missing.replace("10025", "10026"), "", "network error"])
+    expect(run(step, { ERROR: error }).status).not.toBe(0)
+})
+
+it("drains R2 in pages and stops if deletion makes no progress", () => {
+  const step = cleanup.at(-1).run
+  const page = '[{"key":"a/b"}]'
+  const result = run(step, { OBJECTS: [page, '[{"key":"c"}]', "[]"].join("\n") })
+  expect(result.status).toBe(0)
   for (const key of ["a/b", "c"])
-    expect(cf).toHaveBeenCalledWith(
-      "r2",
-      "objects",
-      "bulk-delete",
-      "--bucket-name",
-      name,
-      "--body",
-      JSON.stringify([key]),
-      "--force",
-    )
-  expect(cf.mock.calls.filter((call) => call[0] !== "previews" && call.includes("delete"))).toEqual([
-    ["d1", "delete", uuid, "--force"],
-    ["r2", "buckets", "delete", name, "--force"],
-  ])
-})
-
-it("does not delete storage on preview API failures", () => {
-  const cf = vi.fn(() => {
-    throw Error("forbidden")
-  })
-  expect(previewResources("42", cf).cleanup).toThrow("forbidden")
-  expect(cf).toHaveBeenCalledTimes(1)
-})
-
-it.each([
-  undefined,
-  { name: name + "0", uuid },
-  { name },
-  { name, uuid: databases.prod },
-  { name, uuid: databases.dev },
-])("rejects an unsafe D1 creation response before seeding (%j)", async (created) => {
-  const cf = vi.fn().mockReturnValueOnce([]).mockReturnValueOnce(created)
-  const seed = vi.fn()
-  await expect(previewResources("42", cf).prepare(seed)).rejects.toThrow(/preview database/i)
-  expect(seed).not.toHaveBeenCalled()
-  expect(cf).toHaveBeenCalledTimes(2)
+    expect(result.calls).toContain(`bulk-delete --bucket-name ${pr.storage} --body ["${key}"]`)
+  expect(result.calls).toContain("buckets delete " + pr.storage)
+  const stuck = run(step, { OBJECTS: [page, page].join("\n") })
+  expect(stuck.status).not.toBe(0)
+  expect(stuck.calls).not.toContain("buckets delete")
 })

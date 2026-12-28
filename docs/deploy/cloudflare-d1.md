@@ -184,7 +184,7 @@ Opening, reopening, updating or marking a PR ready requests approval when the PR
 `main`, comes from this repository, is not a draft, and the repository owner is both author
 and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
 check the revision and use **Review deployments** to approve the run. Each update needs its
-own approval before `vp run preview:prepare` can access credentials or change preview data.
+own approval before the workflow can access credentials or change preview data.
 
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. The GitHub deployment links to
@@ -193,8 +193,10 @@ The Worker uses that origin for auth and a PR-specific secret derived from the p
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
-On first deployment the workflow migrates D1 through the dev migration prefix, checks table
-compatibility, imports application data from `prive-admin-dev`, then runs any PR-only migrations.
+GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
+On first deployment, `vpx ../../scripts/d1.ts seed-preview` from `apps/web` checks the database ID,
+applies the dev migration prefix, checks table compatibility and imports data from `prive-admin-dev`.
+Actions then runs `cf d1 migrations apply` for any PR-only migrations.
 Sign in with a dev email and password as of the first seed. Active sessions, verifications,
 passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
 requiring a second factor should use a separate test account with password login. R2 files
@@ -213,7 +215,9 @@ does not check out code or use an environment.
 The dispatched run shares the preview's concurrency group and uses the main-only
 `cloudflare-worker-dev` environment without creating a deployment. It checks that the PR
 is still closed, targets `main`, and came from the owner in this repository. Then
-`vp run preview:cleanup` removes the native preview, its database, R2 objects and bucket.
+Actions calls `cf previews delete` before deleting the exact PR database and draining and deleting
+the PR bucket with `cf`. Only the missing-preview error is ignored on retries. Cleanup never
+creates resources or targets shared database IDs.
 No cleanup approval is needed. To retry, use **Actions → Cloudflare Worker Preview →
 Run workflow** on `main` with the closed PR number. Reopening after cleanup starts fresh.
 Legacy Alchemy stages have different names and require separate retirement.
