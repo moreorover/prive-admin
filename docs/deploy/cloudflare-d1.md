@@ -143,12 +143,11 @@ environment and loads credentials through [1Password](https://github.com/1Passwo
 | Environment | Allowed refs | Credentials |
 | --- | --- | --- |
 | `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID, API token and dev auth secret |
-| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` | Required preview reviewer. Retain the old credentials for pre-cutover runs. |
-| `cloudflare-worker-preview-deploy` | `main` | Preview Cloudflare account ID, API token and independent preview auth secret |
+| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` | Dev Cloudflare account ID and API token, independent preview auth secret |
 
-For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the dev and preview deployment environments
+For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in both environments
 from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. Keep dev's
-`BETTER_AUTH_SECRET` aligned with 1Password. The preview deployment environment has its own randomly generated
+`BETTER_AUTH_SECRET` aligned with 1Password. The preview environment has its own randomly generated
 `BETTER_AUTH_SECRET`. Changing it invalidates existing preview sessions. Only upload steps request it.
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 
@@ -171,13 +170,11 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 
 - Only pushes to `main` deploy shared dev. Its workflow applies pending migrations automatically.
 - In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
-  reviewer and allow self-review. Each approval dispatches a separate run on `main`.
-- Approval and close requests use a cancellable review group per PR. A new review replaces
-  a pending one. Closing the PR cancels the review and requests cleanup without waiting for approval.
-- Deployment and cleanup use a separate [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
-  per PR with `queue: max` and cancellation disabled. Cleanup waits for active migrations and
-  uploads. A late deployment cannot displace queued cleanup. Each job checks the current PR
-  state after acquiring the group.
+  reviewer and allow self-review. The review applies directly to the deployment job.
+- Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+  per PR with `cancel-in-progress: true`. A new preview or cleanup cancels the previous job,
+  including a pending approval or an active preview migration or deployment. Cleanup checks
+  that the PR is still closed before deleting resources.
 - The manual production release applies pending SQL before publishing the Worker under one approval.
 
 ## Native PR previews
@@ -187,13 +184,7 @@ Opening, reopening, updating or marking a PR ready requests approval when the PR
 and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
 check the revision and use **Review deployments** to approve the run. Each update needs its
 own approval before `vp run preview:deploy` can access credentials or change preview data.
-The deployment run checks the GitHub review history, PR ownership, open state and reviewed
-head SHA before checking out the exact approved commit. A manual dispatch cannot approve a
-preview. Request a new review for a failed deployment.
 
-Runs created before this change keep the old concurrency group. Reject any outstanding
-old review for the affected PR once during rollout. The new preview signing secret requires
-signing in again on an existing preview after its next deployment.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. After verification the GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
@@ -223,7 +214,7 @@ The dispatched run shares the preview's concurrency group and uses the main-only
 is still closed, targets `main`, and came from the owner in this repository. Then
 `vp run preview:cleanup` removes the native preview, its database, R2 objects and bucket.
 No cleanup approval is needed. To retry, use **Actions → Cloudflare Worker Preview →
-Run workflow** on `main` with the closed PR number and leave the approval field empty. Reopening after cleanup starts fresh.
+Run workflow** on `main` with the closed PR number. Reopening after cleanup starts fresh.
 Legacy Alchemy stages have different names and require separate retirement.
 
 ## Deployment Ownership
