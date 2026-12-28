@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vp build",
+    "build": "vp run build:worker:prod",
     "check-types": "tsc --noEmit",
-    "serve": "vp preview",
-    "dev": "VITE_SERVER_URL=http://localhost:3000 vp dev"
+    "dev": "vp run db:migrate:local && cf dev",
+    "db:migrate:local": "vpx ../../scripts/d1.ts migrate",
+    "build:worker:prod": "cf build --mode prod && vpx ../../scripts/check-prod-build.ts && cf workers versions create --prebuilt --mode prod --worker prive-admin-web-prod --dry-run && cf deploy --prebuilt --mode prod --worker prive-admin-web-prod --no-provision --dry-run",
+    "build:worker:dev": "cf build --mode dev && cf deploy --prebuilt --mode dev --worker prive-admin-web-dev --dry-run --no-provision",
+    "build:worker": "cf build --mode development && cf deploy --prebuilt --dry-run --no-provision"
   },
   "dependencies": {
     "@better-auth/passkey": "catalog:",
@@ -34,17 +37,18 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
     "@tanstack/react-router-devtools": "1.167.5",
     "@tanstack/router-plugin": "1.170.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "6.3.1",
+    "cf": "1.4.0",
     "oxc-transform-react": "0.163.0",
     "postcss": "8.5.35",
     "postcss-preset-mantine": "1.18.0",
     "postcss-simple-vars": "7.0.1",
     "typescript": "catalog:",
-    "vite-plus": "catalog:",
-    "wrangler": "4.176.1"
+    "vite-plus": "catalog:"
   }
 }

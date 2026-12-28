@@ -37,8 +37,8 @@ ci:
 infra:
   - changed-files:
       - any-glob-to-any-file:
-          - apps/server/wrangler.jsonc
-          - apps/web/wrangler.jsonc
+          - scripts/d1*.ts
+          - apps/web/cloudflare.config.ts
           - docs/deploy/**
 
 dependencies:

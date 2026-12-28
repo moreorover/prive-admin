@@ -42,7 +42,7 @@ describe("route component organization", () => {
     expect(source).not.toMatch(/\b(useQuery|useMutation|useBankAttachmentExport)\s*\(/)
     expect(source).not.toMatch(/\bfetch\s*\(/)
     expect(source).not.toMatch(/window\.location|notifications\.show/)
-    expect(source).not.toMatch(/from ["'](@\/utils\/server-url|@mantine\/notifications)["']/)
+    expect(source).not.toMatch(/from ["']@mantine\/notifications["']/)
   })
 
   it.each(publicRouteFiles(routesDir))("keeps custom components outside route file %s", (path) => {

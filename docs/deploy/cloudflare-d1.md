@@ -2,103 +2,226 @@
 
 ## Resources
 
-- Dev server Worker: `prive-admin-server-dev`
-- Dev web Worker/assets: `prive-admin-web-dev`
+- Unified dev Worker: `prive-admin-web-dev`
+- Legacy dev API retained for rollback: `prive-admin-server-dev`
 - Dev D1 database: `prive-admin-dev`
 - Dev R2 uploads bucket: `prive-admin-dev`
-- Production server Worker: `prive-admin-server-prod`
-- Production web Worker/assets: `prive-admin-web-prod`
+- Legacy production API retained for rollback: `prive-admin-server-prod`
+- Unified production Worker: `prive-admin-web-prod`
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
-- Generated dev server URL: `https://prive-admin-server-dev.mselvenis.workers.dev`
-- Generated dev web URL: `https://prive-admin-web-dev.mselvenis.workers.dev`
-- Generated production server URL: `https://prive-admin-server-prod.mselvenis.workers.dev`
-- Generated production web URL: `https://prive-admin-web-prod.mselvenis.workers.dev`
+- Legacy dev API URL: `https://prive-admin-server-dev.moreorover.workers.dev`
+- Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
+- Legacy production API: `https://api.prive.salon`
+- Production SPA and API: `https://prive.salon`
 
-## One-Time Provisioning
+## Unified production releases
 
-Alchemy needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in non-interactive environments. With
-`Cloudflare.state()`, Alchemy resolves its state-store credentials from Cloudflare Secrets Store during CI, so no
-separate Alchemy password or state token needs to be stored in 1Password. Runtime values are stored in 1Password.
-GitHub Actions loads 1Password values after the matching GitHub environment is approved. The Alchemy stack passes Worker
-variables such as `BETTER_AUTH_URL`, `CORS_ORIGIN`, `NODE_ENV`, and `VITE_SERVER_URL`.
+The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive-admin-web-prod`.
+Both the client and API use `https://prive.salon`. Existing users may need to sign in again.
+Leave `prive-admin-server-prod` and `api.prive.salon` in place for cached clients and rollback.
 
-1. Create the remote D1 databases:
+After the workflow lands on `main`, open **Actions → Cloudflare Production Release → Run workflow**
+and select `main`. Review the selected commit and any pending SQL before granting the single
+`cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
+first. Both live Workers must remain compatible with the new schema while the release runs.
 
-   ```bash
-   pnpm --dir apps/server exec wrangler d1 create prive-admin-dev
-   pnpm --dir apps/server exec wrangler d1 create prive-admin-prod
-   ```
+The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
 
-2. Keep the returned `database_id` values in `apps/server/wrangler.jsonc` for local Wrangler tooling.
-3. Create the remote R2 buckets:
+1. Build, validate and dry-run the production artifact before loading credentials. Reject a stale revision.
+2. Audit the pinned D1 database, apply pending SQL and verify the resulting history. When there
+   is no pending SQL, the same step verifies the existing baseline and continues.
+3. Check `main` again. The release script independently audits D1 and refuses any pending migration.
+4. Upload the tagged web version, verify bindings and confirm the current traffic allocation
+   before promotion. Verify both origins after promotion. The job leaves triggers and the legacy API intact.
 
-   ```bash
-   pnpm --dir apps/server exec wrangler r2 bucket create prive-admin-dev
-   pnpm --dir apps/server exec wrangler r2 bucket create prive-admin-prod
-   ```
+If migration or verification fails before upload, no new Worker is published. SQL already applied
+remains in D1 even if a later step fails. Inspect the migration history and current traffic before
+retrying. If `main` advanced, dispatch a fresh release for the new revision. Never automatically
+revert D1 as part of a Worker rollback.
 
-4. Confirm the matching GitHub environment has required reviewers.
-5. Confirm the matching 1Password item contains:
+The release log records the previous web version. Verify that both origins pass health, session
+and protected export checks, and confirm the new client assets. To repeat verification independently,
+build the deployed revision with `vp run build:worker:prod` and use
+`vpx ./scripts/prod-worker.ts verify` with the production Cloudflare account ID and API token.
+The verification path does not require the auth secret. Check signed-in flows separately.
 
-   - `cloudflare/account-id`
-   - `cloudflare/api-token`
-   - `workers/cors-origin`
-   - `workers/node-env`
-   - `better-auth/BETTER_AUTH_SECRET`
-   - `better-auth/BETTER_AUTH_URL`
-   - `web/VITE_SERVER_URL`
+### Rollback
 
-## First Alchemy Deploy
+A smoke check can fail after traffic moves. Inspect current web traffic first. To roll back, select the
+previous healthy web version under Workers deployments, verify its D1 compatibility and promote it
+to 100%. The last split web version is `9b516a6f-3b37-4270-80ff-8d1f02555cc1` and requires
+the existing API. Recheck login, client assets and API health after propagation. Hard-refresh stale
+tabs. Do not change D1, R2 or the legacy Worker as part of a web rollback.
 
-1. Adopt the existing dev and production Cloudflare resources into Alchemy state:
+## Production D1 ownership
 
-   ```bash
-   vp run deploy:alchemy --stage dev --adopt --yes
-   vp run deploy:alchemy --stage prod --adopt --yes
-   ```
+On 2026-12-28 at 11:59 UTC, production D1 transferred to Cloudflare CLI 1.4.0.
+Keep the old workflow disabled and preserve its remote state. Never rerun historical deployments
+or destroy the old stacks. The unified Workers still use the same databases and buckets.
 
-2. After adoption, deploy through GitHub Actions.
+The fresh private backup was restored and checked before handover. The CLI ledger `cf_migrations`
+contains the ten original filenames and timestamps through 0009 in Alchemy ID order.
+All five columns of `d1_migrations` remain intact. The post-change audit verified the schema,
+hashes, timestamps and foreign keys. Table counts matched, with no pending SQL or backfill replay.
 
-   CI deploys load runtime values from 1Password. Avoid local deploy shortcuts for normal releases so GitHub
-   environment approvals and build-before-deploy ordering are preserved.
+Run `vp run db:history --target prod` for a read-only audit. The release job runs
+`vp run db:migrate:prod --yes` with the pinned UUID, migration directory and `cf_migrations`
+table. The migration step receives only the Cloudflare account ID and API token. The Worker
+step also receives the Better Auth secret. Never use bare remote migration commands.
 
-## Manual Migration Fallback
+Before approving future SQL, review the exact pending files, check compatibility with both live Workers,
+take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
+baseline mismatch. After a restore to a pre-handover backup, verify the live state and reconcile the
+ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
 
-Remote D1 migrations normally run through the Alchemy stack. If an operator needs to apply migrations manually while
-recovering a failed deployment, use Wrangler directly:
+## Unified development deployment
 
-   ```bash
-   pnpm --dir apps/server exec wrangler d1 migrations apply prive-admin-dev --remote --env dev
-   pnpm --dir apps/server exec wrangler d1 migrations apply prive-admin-prod --remote --env prod
-   ```
+Every push to `main` deploys to `cloudflare-worker-dev`. The workflow serializes all releases against
+the shared database. It builds with `vp run build:worker:dev` and dry-runs the same Build Output
+before loading credentials. The dev job only needs the account ID, API token and Better Auth secret.
+The CLI uploads the secret from a temporary JSON file with the version. Keep the existing 1Password
+fields for recovery.
+
+The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
+The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
+The workflow runs `vp run db:migrate:dev` and deploys the validated artifact with
+`--prebuilt --mode dev --worker prive-admin-web-dev --no-provision`. It runs the shared smoke checks
+on that same origin. Existing sessions on the former API hostname may require signing in again.
+
+Leave the old API Worker, D1 database, R2 bucket and legacy state in place. Do not approve
+a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
+previous healthy version of `prive-admin-web-dev` under Workers deployments. The last split
+client used version `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` and requires the legacy API.
+A Worker rollback does not revert database changes.
+
+## Development D1 ownership
+
+On 2026-12-28 the [final Alchemy dev migration run](https://github.com/moreorover/prive-admin/actions/runs/51991323512)
+applied `0009_blushing_robin_chapel.sql`. The backfill matched the migration predicate and the
+bank statement row count matched the pre-deployment backup. A separate `cf_migrations` table
+received all ten verified filenames and original application timestamps. The existing
+`d1_migrations` table remains frozen with its required Alchemy hash column.
+
+Use the dev workflow for subsequent releases. Avoid approving older workflow revisions or rerunning
+pre-handover deployments. Do not write to the legacy table or run a bare remote migration command.
+The dev command pins the UUID, directory and `--table cf_migrations`. It rejects missing baseline
+rows, altered Alchemy hashes, timestamp mismatches, schema drift and out-of-order migrations.
+Treat applied SQL as immutable. Later CLI entries record names and timestamps only.
+
+## Migration audits
+
+Run the read-only audits from the workspace root against the intended release revision.
+
+```bash
+vp run db:history --target dev
+vp run db:history --target prod
+```
+
+The audit checks pinned database IDs, ordered filenames, historical SQL hashes, baseline timestamps,
+schema and foreign keys. It replays the applied prefix in a disposable local D1 instance.
+Stop if `legacy` differs from ten or `missing` contains any filenames. Review `pending` before
+approving a migration. Never repeat the baseline or switch back to the original writer.
+Even listing migrations through the CLI can create a tracking table, so the remote audit uses
+read-only queries. CI applies the full SQL directory twice in an isolated database and checks
+that the second apply has no work.
+
+See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com/cf/projects/#local-resource-data)
+and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ## GitHub Actions
 
-- Pull requests deploy to dev through `.github/workflows/cloudflare-dev-deploy.yml` after `cloudflare-dev`
-  approval.
-- Pushes to `main` deploy to both dev through `.github/workflows/cloudflare-dev-deploy.yml` after
-  `cloudflare-dev` approval and production through `.github/workflows/cloudflare-prod-deploy.yml` after
-  `cloudflare-prod` approval.
-- Pull requests also create isolated preview stages through `.github/workflows/cloudflare-alchemy-preview.yml`.
-- Stable dev and production deployments run through Alchemy, including D1 migrations and Worker deployments.
+The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
+to install the frozen lockfile once. Dev and preview use GitHub environment secrets directly.
+The repository's existing 1Password service token remains repository-scoped. Only the production
+release workflow references it. Production still requires the protected `cloudflare-prod`
+environment and loads credentials through [1Password](https://github.com/1Password/load-secrets-action).
+
+### Environment secrets
+
+| Environment | Allowed refs | Credentials |
+| --- | --- | --- |
+| `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID, API token and dev auth secret |
+| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` | Dev Cloudflare account ID and API token, independent preview auth secret |
+
+For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in both environments
+from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. Keep dev's
+`BETTER_AUTH_SECRET` aligned with 1Password. The preview environment has its own randomly generated
+`BETTER_AUTH_SECRET`. Changing it invalidates existing preview sessions. Only upload steps request it.
+Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
+
+### Deployment decisions (cf 1.4.0)
+
+- [Build Output and deployment](https://developers.cloudflare.com/cf/projects/) support reusing
+  a checked build. Dev uses `cf deploy --prebuilt --no-provision`. Production uses
+  `cf workers versions create --prebuilt` and `cf workers deployments create` separately so the
+  release can inspect bindings and recheck traffic before promotion. It leaves triggers alone.
+- `scripts/cf.ts` runs the pinned workspace CLI. It passes a private, disposable JSON
+  [secrets file](https://developers.cloudflare.com/api/tooling/workers/versions/create/)
+  to uploads. JSON keeps dollar signs literal and lets us remove the auth secret from the child
+  environment, including during preview builds.
+- `scripts/verify-worker.ts` retries the login, health, signed-out session and protected export
+  checks on each deployment. Production also compares entry assets and checks the rollback API.
+- Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
+  the frozen hashes, original timestamps or schema against a local replay.
+
+### Triggers and concurrency
+
+- Only pushes to `main` deploy shared dev. Its workflow applies pending migrations automatically.
+- In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
+  reviewer and allow self-review. The review applies directly to the deployment job.
+- Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+  per PR. A newer pending job can replace an older pending job. Active deployments and migrations
+  finish uninterrupted. Cleanup checks that the PR is still closed before deleting resources.
+- The manual production release applies pending SQL before publishing the Worker under one approval.
+
+## Native PR previews
+
+Opening, reopening, updating or marking a PR ready requests approval when the PR targets
+`main`, comes from this repository, is not a draft, and the repository owner is both author
+and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
+check the revision and use **Review deployments** to approve the run. Each update needs its
+own approval before `vp run preview:deploy` can access credentials or change preview data.
+Reject any obsolete waiting run to let the next update or cleanup proceed.
+[`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
+unified Worker in preview mode. After verification the GitHub deployment links to
+`https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
+The Worker uses that origin for auth and a PR-specific secret derived from the preview environment secret.
+
+[Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
+for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
+On first deployment the workflow migrates D1 through the dev migration prefix, checks table
+compatibility, imports application data from `prive-admin-dev`, then runs any PR-only migrations.
+Sign in with a dev email and password as of the first seed. Active sessions, verifications,
+passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
+requiring a second factor should use a separate test account with password login. R2 files
+are not copied, so existing attachment metadata can refer to unavailable files.
+
+The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
+and apply pending migrations against `cf_migrations` without refreshing data. An unmarked preview
+with existing rows is marked as preserved. A failed marker lookup stops deployment. For import
+timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
+
+Closing or merging triggers `vp run preview:cleanup` via `pull_request_target` on `main`.
+Cleanup uses the main-only `cloudflare-worker-dev` environment without creating a deployment.
+It uses only the PR number and trusted main code, never the PR checkout. No approval is needed.
+It removes the native preview first, then its database, R2 objects and bucket.
+Re-run the closed job if interrupted. Reopening after cleanup starts fresh.
+Until this workflow lands on main, if this migration PR closes unmerged, run
+`PR_NUMBER=502 vp run preview:cleanup` from this branch with dev Cloudflare credentials.
+Legacy Alchemy stages have different names and require separate retirement.
 
 ## Deployment Ownership
 
-Alchemy owns Cloudflare app infrastructure for dev, production, and PR preview stages:
-
-- Server Worker code and bindings.
-- Web Worker code and static assets.
-- D1 databases and migrations.
-- R2 uploads buckets and Worker bindings.
-
-Wrangler remains local tooling for development, D1 copy operations, and manual migration fallback commands.
+Cloudflare CLI owns dev, preview and production D1 migrations. Dev and previews deploy unified
+Workers. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
+See the [cutover record](production-cutover-plan.md).
 
 ## Validation
 
-- Open server `/` and confirm `OK`.
-- Open server `/api/auth/session`.
+- On dev, open `/login` and verify `/trpc/healthCheck` returns JSON with `OK`. On the split API, open `/` and confirm `OK`.
+- Open server `/api/auth/get-session`.
 - Log in with an existing user.
 - Open `/dashboard`, `/customers`, `/calendar`, `/cash`, `/legal-entities`, and `/documents`.
 - Check Cloudflare D1 query metrics after smoke testing.
@@ -113,15 +236,18 @@ vp run db:copy:dev-to-local
 vp run db:copy:prod-to-local
 ```
 
-The shared script exports the selected remote source, drops all non-internal tables from the selected target, and imports
-the export into that target. Use `vp run db:copy:prod-to-dev` to refresh remote dev from production,
-`vp run db:copy:dev-to-local` to seed local D1 from dev, or `vp run db:copy:prod-to-local` to seed local D1 directly
-from production. When `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are not already set, the script reads them from
-the matching 1Password item: `prive-admin-cloudflare-prod` for production source copies and `prive-admin-cloudflare-dev`
-for dev source copies.
+Append `--dry-run` to inspect table compatibility without exporting data or modifying the target.
+A real copy overwrites application rows. The target schema and migration ledgers stay in place.
+Stop local development before refreshing local data. Run local migrations first for a fresh dry run.
+Incompatible columns block the copy. A real local copy runs local migrations before checking compatibility.
 
-## Follow-Up
+The scripts resolve names to UUIDs with `cf d1 list` and query schema with `cf d1 raw`.
+Cloudflare CLI 1.4 lacks bulk D1 export and import commands. For those operations the scripts use
+[Cloudflare's documented polling API](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
+Exports are held in memory. A local import runs a private temporary SQL file as one CLI migration with
+a unique disposable tracking table. Remote imports send the reset and data together and verify the upload ETag.
 
-- Attach the custom domain.
-- Move production values into a dedicated `prive-admin-cloudflare-prod` 1Password item once the Cloudflare
-  production domain strategy is finalized.
+Use `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` or the matching 1Password item.
+Copies use the source environment credentials.
+The token needs access to both databases for remote copies. Use approved credentials and handle
+production exports as sensitive data. If a remote import times out, check its status before retrying.

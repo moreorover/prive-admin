@@ -3,7 +3,7 @@
 ## Features
 
 - **TypeScript** - For type safety and improved developer experience
-- **TanStack Start** - SSR framework with TanStack Router
+- **TanStack Router** - File-based routing for the React SPA
 - **Mantine** - React component library (`@mantine/core`, `@mantine/form`, charts, dates, schedule, notifications, modals)
 - **Shared UI package** - Mantine `MantineProvider`, theme, and color-scheme helpers live in `packages/ui`
 - **Drizzle** - TypeScript-first ORM
@@ -21,27 +21,29 @@ vp install
 
 ## Local Development
 
-This project uses Cloudflare Workers with D1 and Wrangler for local and remote runtime behavior.
+One Cloudflare Worker serves the React SPA, Hono API and tRPC at `http://localhost:3001`.
+Use `localhost` for Better Auth and passkeys.
 
-1. Create local Worker secrets:
-
-   ```bash
-   cp apps/server/.dev.vars.example apps/server/.dev.vars
-   ```
-
-2. Start the local apps:
+1. Set a private local secret in `apps/web/.dev.vars`. Move your existing `BETTER_AUTH_SECRET` from
+   `apps/server/.dev.vars` or create a new file if you do not have one.
 
    ```bash
-   vp run dev
+   (set -C; umask 077; printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > apps/web/.dev.vars)
    ```
 
-Open the local web URL printed by Vite+ in your browser:
+2. Run `vp run dev`. This applies pending SQL migrations to local D1 and starts `cf dev` with
+   Cloudflare Vite plugin v2. Press `e` in the dev server to open the local explorer.
 
-- Web app: `http://localhost:3001`
-- Worker API: `http://localhost:3000`
-- Wrangler local explorer: `http://localhost:3000/cdn-cgi/local/explorer/`
+Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
+The local copy scripts target this directory. They overwrite existing local data.
+Use `vp run db:migrate:local` to apply migrations without starting the server.
+Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
+The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The unified production Worker serves the SPA and API at `https://prive.salon`. The legacy API remains available for rollback.
 
-The local explorer shows local D1 and R2 contents while `vp run dev` is running.
+Run `vp run build` or `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
+It validates the generated bindings and routes, runs the compiled Worker with local storage and
+a temporary secret, then dry-runs version upload and deployment. No Cloudflare credentials are needed.
+See the [production cutover record](docs/deploy/production-cutover-plan.md).
 
 Schema changes are generated with:
 
@@ -81,7 +83,8 @@ import { Button } from "@mantine/core"
 ```
 prive-admin-tanstack/
 ├── apps/
-│   └── web/         # Fullstack application (React + TanStack Start)
+│   ├── server/      # Worker entrypoints and Hono API
+│   └── web/         # React SPA and unified Worker configuration
 ├── packages/
 │   ├── api/         # Shared API layer
 │   ├── auth/        # Authentication configuration & logic (Better-Auth)
@@ -93,17 +96,17 @@ prive-admin-tanstack/
 
 ## Available Scripts
 
-- `vp run dev`: Start all applications in development mode
-- `vp run build`: Build all applications
-- `vp run dev:web`: Start only the web application
-- `vp run dev:server`: Start only the server Worker with Wrangler
+- `vp run dev`: Start the unified local Worker
+- `vp run build`: Type-check the DB package and validate the production Worker offline
+- `vp run build:worker`: Build and validate the unified local Worker
 - `vp run check-types`: Check TypeScript types across all apps
 - `vp run db:generate`: Generate D1-compatible Drizzle migrations
-- `vp run db:migrate`: Run database migrations through Drizzle tooling
+- `vp run db:migrate`: Apply local D1 migrations with the pinned Cloudflare CLI
+- `vp run db:migrate:dev`: Apply dev migrations using the dedicated `cf_migrations` table in the approved dev workflow
 - `vp run db:copy:prod-to-dev`: Refresh remote dev D1 from remote production D1
 - `vp run db:copy:dev-to-local`: Refresh local D1 from remote dev D1
 - `vp run db:copy:prod-to-local`: Refresh local D1 from remote production D1
-- `vp run db:studio`: Open database studio UI
+- `vp run db:history --target dev` or `--target prod`: Audit remote history against local SQL and a fresh schema replay
 - `vp run check`: Run Oxlint and Oxfmt
 
 ## Deployment
@@ -111,11 +114,12 @@ prive-admin-tanstack/
 Deployments target Cloudflare Workers, D1, and R2. The authoritative deploy
 runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
-- Pull requests to `main` run source checks and the environment-gated
-  Cloudflare dev deployment.
-- Pushes to `main` run both the environment-gated Cloudflare dev and production
-  deployments.
-- Runtime values live in the 1Password vault `prive-admin`, in
-  environment-specific items such as `prive-admin-cloudflare-dev`.
-- GitHub Actions loads 1Password values after the matching GitHub environment
-  approval and deploys through `cloudflare/wrangler-action`.
+- Each preview deployment requires owner approval in GitHub Actions, including updates to an existing preview.
+  Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
+- Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
+  covers pending D1 migrations and the Worker release. Review SQL and verify recovery before
+  approving a schema change. A migration failure stops deployment.
+- Dev and preview use GitHub environment secrets. Production uses 1Password.
+- Each preview has a private R2 bucket and a
+  dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
+  preserve preview data. Closing the PR removes the preview, database and bucket.
