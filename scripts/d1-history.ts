@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 
-import { type Database, migrate, migrations, query } from "./d1-client.ts"
+import { type Database, migrate, migrations, productionMigrations, query, remote } from "./d1-client.ts"
 
 const files = readdirSync(migrations)
   .filter((name) => name.endsWith(".sql"))
@@ -120,19 +120,22 @@ export function audit(target?: Database) {
   }
 }
 
-export function applyDev(db: Database) {
+export function applyStage(stage: "dev" | "prod") {
+  const db = remote("prive-admin-" + stage)
+  const run = (command: "apply" | "list") =>
+    stage === "prod" ? productionMigrations(db, command) : migrate(db, command, migrations, "cf_migrations")
   const report = audit(db)
   if (report.legacy !== 10 || report.missing.length) {
-    throw Error("Dev requires a verified 0000–0009 Alchemy baseline in cf_migrations")
+    throw Error(`${stage} requires a verified 0000–0009 Alchemy baseline in cf_migrations`)
   }
-  const applied = migrate(db, "apply", migrations, "cf_migrations")
-  if (migrate(db, "list", migrations, "cf_migrations").length) throw Error("Pending dev migrations after apply")
+  const applied = run("apply")
+  if (run("list").length) throw Error(`Pending ${stage} migrations after apply`)
   const after = history(db)
   if (after.legacy !== 10 || after.missing.length || after.pending.length)
     throw Error("Unexpected migration history after apply")
   if (applied.length) {
     const verified = audit(db)
-    if (verified.pending.length) throw Error("Dev migration verification failed")
+    if (verified.pending.length) throw Error(`${stage} migration verification failed`)
   }
   return { applied, verified: after.verified }
 }

@@ -67,3 +67,9 @@ export function migrate(db: Database, command: "apply" | "list" = "apply", dir =
   }
   return cf("migrations", command, db.id, ...flags(db), "--dir", dir, "--table", table)
 }
+
+// Production always uses the pinned database and the CLI ledger. No target, table or SQL overrides.
+export function productionMigrations(db: Database, command: "apply" | "list") {
+  if (db.local || db.id !== ids.prod) throw Error("Expected the pinned production D1 database")
+  return cf("migrations", command, ids.prod, "--dir", migrations, "--table", "cf_migrations")
+}

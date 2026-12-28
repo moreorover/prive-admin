@@ -1,7 +1,7 @@
 # Production Worker and D1 handover proposal
 
 Investigation on 2026-12-28 at `335e027` on [PR #502](https://github.com/moreorover/prive-admin/pull/502).
-No release is authorized by this document. Keep production on Alchemy until a separate reviewed change.
+Gate 1 completed on 2026-12-28. The split Workers are unchanged. Keep Alchemy disabled.
 Use three independent gates. First transfer migration ownership with **zero application SQL pending**.
 Then replace the web Worker version while preserving both custom domains. Retire the separate API only after
 the rollback window closes. Keep future application migrations out of both cutover releases.
@@ -17,9 +17,9 @@ No credentials, remote resources, D1 migrations or production workflow approvals
 
 The production entrypoint rejects requests reaching the API outside `https://prive.salon`.
 Static assets may still be served on other hosts. Confirm account-level access policy before
-any upload. No live release path has been added. Alchemy still uses the default `production` mode.
+any upload. No live release path has been added. The standalone client remains buildable in default `production` mode.
 
-## Evidence and limits
+## Pre-handover evidence and limits
 
 | Read-only check | Result at inspection |
 | --- | --- |
@@ -30,19 +30,17 @@ any upload. No live release path has been added. Alchemy still uses the default 
 | Existing API storage | `DB` is `prive-admin-prod` UUID `584abb96-8a47-4c60-8153-595410fc8271`. `UPLOADS_BUCKET` is the existing R2 bucket `prive-admin-prod`. |
 | Production D1 audit | Ten ordered Alchemy entries through `0009_blushing_robin_chapel.sql` match the repository SHA-256 hashes. Timestamps present, schema matches local replay, foreign key check clean. No pending SQL. |
 | Ledger inspection | Only `d1_migrations` exists of the two ledgers. Alchemy requires `hash TEXT NOT NULL`. All ten names reported as `missing` are missing from the new CLI ledger only. |
-| GitHub | [Latest successful production workflow](https://github.com/moreorover/prive-admin/actions/runs/47921728115) used `3382d507`. [Older waiting run](https://github.com/moreorover/prive-admin/actions/runs/48119374972) and [pending main run](https://github.com/moreorover/prive-admin/actions/runs/51991323443) still use Alchemy. Recheck before any approval. |
+| GitHub | [Latest successful production workflow](https://github.com/moreorover/prive-admin/actions/runs/47921728115) used `3382d507`. [Older waiting run](https://github.com/moreorover/prive-admin/actions/runs/48119374972) and [pending main run](https://github.com/moreorover/prive-admin/actions/runs/51991323443) were canceled during the handover. |
 
 The standard local rehearsal reproduced nine historical rows and one pending migration.
 A separate disposable rehearsal with all ten synthetic historical rows verified the CLI-created table,
 preserved ordered names and timestamps, two zero-work applies and an unchanged legacy ledger.
 Neither rehearsal restored real production data. The audit does not prove backfill correctness, recoverability,
-auth continuity, or live routing of a future build. No production export, bookmark restore, writes or uploads were performed.
+auth continuity, or live routing of a future build. The subsequent recovery check and live ledger transfer are recorded below.
 
 ## Gate 0 — Prepare and rehearse
 
-- Start from the reviewed unified dev and preview work. A merge to main currently queues an Alchemy
-  production job. Do not approve it as a migration step. At the approved freeze, enumerate and cancel
-  stale jobs and prevent older revisions, manual dispatches and reruns from writing. Preserve the
+- Keep old Alchemy deployments disabled. Preserve the
   `cloudflare-prod` reviewer gate, serialized `cloudflare-prod` concurrency and non-canceling deployments.
   Validate the approved SHA against main again after approval. Keep production credentials out of PR jobs.
 - Keep the separate explicit `prod` build mode across `apps/web/cloudflare.config.ts`, `vite.config.ts`
@@ -71,34 +69,20 @@ auth continuity, or live routing of a future build. No production export, bookma
   vp run build:worker:prod
   ```
 
-## Gate 1 — Transfer D1 ownership only
+## Gate 1 — Completed D1 handover
 
-1. Freeze migration writers, back up Alchemy state and record both live Worker deployments and triggers.
-   Disable production Alchemy deployment and destruction paths without applying a stack deletion.
-   Keep the existing database, bucket, legacy table and Workers. The current dev-only migration guard must
-   remain intact. Introduce a separate production command pinned to the approved account, UUID, directory,
-   table and GitHub environment. No arbitrary stage or target overrides.
-2. Arrange a controlled write pause for a consistent recovery point. Capture a fresh D1 Time Travel bookmark,
-   verify retention, and take a protected full export including both schema and data. Restore it off production
-   under equivalent access controls. Verify integrity, row counts, foreign keys, authentication data availability
-   and representative 0008 personnel and 0009 internal-transfer backfills. Investigate discrepancies without
-   replaying historical SQL. Rehearse the full transition on that restore before proceeding.
-3. At the exact deployment revision run `vp run db:history --target prod` from the root with only the intended
-   credentials. Independently confirm the expected account, live bindings, legacy ledger shape, ordered hashes,
-   timestamps, 10 verified rows, no pending SQL and absent `cf_migrations`. Stop on drift. A CLI migrations
-   list can create its table, so use only read-only schema queries before write approval.
-4. With explicit write approval, initialize **only** `cf_migrations` using the pinned CLI's migrations list
-   with the production UUID, `--table cf_migrations` and `--dir ../../packages/db/src/migrations` from
-   `apps/web`. Expect ten files listed before baseline. **Do not apply them.** Verify an empty CLI ledger
-   with auto-increment id, unique name and non-null applied_at. In a reviewed one-time guarded operation,
-   revalidate the frozen snapshot and insert just the ten names and original timestamps from production
-   `d1_migrations` ordered by legacy id. Never populate it from dev. Reject partial or unexpected records.
-   If a retry finds an exact completed baseline, verify and exit without inserting again.
-5. Require identical pre/post legacy records, identical application schema and counts, a clean foreign key check,
-   ten matching CLI names and timestamps, empty audit `missing` and `pending`, and an empty CLI list with the
-   explicit table and directory. Resume writes with the split Workers still active. Observe before Gate 2.
-   Protect all applied SQL against edits in CI, including future CLI-only files whose hashes the CLI ledger
-   does not record. Keep the legacy prefix frozen. Do not allow two migration writers.
+A fresh full production export at 11:57 UTC matched the rehearsed snapshot byte for byte.
+The isolated restore validated the schema, all table counts, row digests, integrity, foreign keys
+and legacy records. The export and surrounding Time Travel bookmarks agreed. Production continued
+serving traffic. The SQL dump clears `sqlite_sequence`, so the local recovery helper creates and
+drops a disposable AUTOINCREMENT table first. Keep backup and recovery files private.
+
+After disabling the old workflow and canceling both pending jobs, we verified the exact ten-file
+history, schema, live Worker bindings and unchanged bookmark. The CLI initialized an empty
+`cf_migrations` table. A guarded insert copied only the verified names and application timestamps.
+The follow-up audit and CLI list confirmed zero pending migrations. Both deployment IDs, versions,
+traffic allocations, domains, application schema and row counts were unchanged. Do not repeat this
+baseline. See the [runbook](cloudflare-d1.md) for subsequent production migrations.
 
 ## Gate 2 — Promote the unified version
 

@@ -38,7 +38,7 @@ Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`. The old Wrangler s
 The local copy scripts target the new state. They overwrite existing local data.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
-The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. Production still deploys the standalone client through Alchemy in Vite's default `production` mode.
+The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The existing split production Workers remain live. Worker releases are paused.
 
 Run `vp run build:worker:prod` for the unified production candidate in explicit `prod` mode.
 It validates the generated bindings and routes, runs the compiled Worker with local storage and
@@ -116,12 +116,12 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
 - Pull requests to `main` run source checks and the environment-gated
   Cloudflare dev deployment.
-- Pushes to `main` run both the environment-gated Cloudflare dev and production
-  deployments.
+- Pushes to `main` run the environment-gated Cloudflare dev deployment. Production D1 migrations
+  use the manual Cloudflare Production D1 Migrations workflow on main with `cloudflare-prod` approval.
 - Runtime values live in the 1Password vault `prive-admin`, in
   environment-specific items such as `prive-admin-cloudflare-dev`.
 - GitHub Actions loads 1Password values after the matching GitHub environment
-  approval. Dev and PR previews use `cf` for migrations and deployment. Production uses Alchemy.
+  approval. Dev and PR previews use `cf` for migrations and deployment. Production D1 uses `cf_migrations`. Keep Alchemy disabled.
 - Approved same-repository PRs get a native Worker Preview with a private R2 bucket and a
   dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
   preserve preview data. Closing the PR removes the preview, database and bucket.

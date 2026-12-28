@@ -77,9 +77,9 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const stage = yield* Stage
-    if (stage === "dev")
-      throw new Error("Dev is managed by the Cloudflare CLI workflow. Do not deploy or destroy its Alchemy stack.")
     const names = cloudflareResourceNames(stage)
+    if (names.database === "prive-admin-dev" || names.database === "prive-admin-prod")
+      throw new Error("Cloudflare CLI owns D1 migrations. Do not deploy or destroy this Alchemy stack.")
 
     const db = yield* Cloudflare.D1.Database("database", {
       migrations: syncAlchemyMigrations(),

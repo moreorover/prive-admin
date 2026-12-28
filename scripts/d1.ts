@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util"
 
 import { credentials, local, migrate, remote } from "./d1-client.ts"
-import { applyDev, audit } from "./d1-history.ts"
+import { applyStage, audit } from "./d1-history.ts"
 import { copy } from "./d1-transfer.ts"
 
 const { values, positionals } = parseArgs({
@@ -21,7 +21,13 @@ switch (command) {
   case "migrate-dev":
     if (Object.keys(values).length) throw Error("Dev migrations do not accept target overrides")
     credentials("dev")
-    console.log(applyDev(remote("prive-admin-dev")))
+    console.log(applyStage("dev"))
+    break
+  case "migrate-prod":
+    if (!values.yes || Object.keys(values).length !== 1)
+      throw Error("Production migrations require --yes and no overrides")
+    credentials("prod")
+    console.log(applyStage("prod"))
     break
   case "migrate":
     console.log(migrate(local))

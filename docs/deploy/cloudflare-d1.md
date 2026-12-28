@@ -13,50 +13,31 @@
 - Upload bucket binding: `UPLOADS_BUCKET`
 - Legacy dev API URL: `https://prive-admin-server-dev.moreorover.workers.dev`
 - Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
-- Generated production server URL: `https://prive-admin-server-prod.mselvenis.workers.dev`
-- Generated production web URL: `https://prive-admin-web-prod.mselvenis.workers.dev`
+- Production API: `https://api.prive.salon`
+- Production web: `https://prive.salon`
 
-## One-Time Provisioning
+## Production D1 ownership
 
-Alchemy needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in non-interactive environments. With
-`Cloudflare.state()`, Alchemy resolves its state-store credentials from Cloudflare Secrets Store during CI, so no
-separate Alchemy password or state token needs to be stored in 1Password. Runtime values are stored in 1Password.
-GitHub Actions loads 1Password values after the matching GitHub environment is approved. The Alchemy stack passes Worker
-variables such as `BETTER_AUTH_URL`, `CORS_ORIGIN`, `NODE_ENV`, and `VITE_SERVER_URL`.
+On 2026-12-28 at 11:59 UTC, production D1 transferred to Cloudflare CLI 1.4.0.
+The existing split Workers still serve both custom domains with their original traffic allocations.
+Keep the Alchemy workflow disabled. Preserve its state and resources. Never redeploy or destroy
+the dev or prod Alchemy stacks, including from old workflow runs or revisions.
 
-1. For a new environment only, provision through Alchemy or create resources from `apps/web` before adoption.
-   Never recreate the existing databases or buckets.
+The fresh private backup was restored and checked before handover. The CLI ledger `cf_migrations`
+contains the ten original filenames and timestamps through 0009 in Alchemy ID order.
+All five columns of `d1_migrations` remain intact. The post-change audit verified the schema,
+hashes, timestamps and foreign keys. Table counts matched, with no pending SQL or backfill replay.
 
-   ```bash
-   vp exec cf d1 create --name "$DATABASE_NAME"
-   vp exec cf r2 buckets create --name "$BUCKET_NAME"
-   ```
+Run `vp run db:history --target prod` for a read-only audit. Use **Cloudflare Production D1 Migrations**
+on main after the workflow lands. It is manual, requires `cloudflare-prod` approval, rejects stale
+SHAs and uses only the production Cloudflare account ID and API token from 1Password.
+It runs `vp run db:migrate:prod --yes` with the pinned UUID, migration directory and `cf_migrations`
+table. It cannot build or release Workers. Never use bare remote migration commands.
 
-2. Check the database UUID and account before recording it in `apps/web/d1.json`.
-3. Use `vp run db:migrate:local` for the local simulation. Drizzle generates SQL with `vp run db:generate`.
-4. Confirm the matching GitHub environment has required reviewers.
-5. Confirm the matching 1Password item contains:
-
-   - `cloudflare/account-id`
-   - `cloudflare/api-token`
-   - `workers/cors-origin`
-   - `workers/node-env`
-   - `better-auth/BETTER_AUTH_SECRET`
-   - `better-auth/BETTER_AUTH_URL`
-   - `web/VITE_SERVER_URL`
-
-## First Alchemy Deploy for production
-
-1. Adopt the existing production Cloudflare resources into Alchemy state:
-
-   ```bash
-   vp run deploy:alchemy --stage prod --adopt --yes
-   ```
-
-2. After adoption, deploy through GitHub Actions.
-
-   CI deploys load runtime values from 1Password. Avoid local deploy shortcuts for normal releases so GitHub
-   environment approvals and build-before-deploy ordering are preserved.
+Before approving future SQL, review the exact pending files, check compatibility with both live Workers,
+take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
+baseline mismatch. After a restore to a pre-handover backup, verify the live state and reconcile the
+ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
 
 ## Unified development deployment
 
@@ -140,11 +121,9 @@ See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com
 
 - Pull requests deploy to dev through `.github/workflows/cloudflare-dev-deploy.yml` after `cloudflare-dev`
   approval.
-- Pushes to `main` deploy to both dev through `.github/workflows/cloudflare-dev-deploy.yml` after
-  `cloudflare-dev` approval and production through `.github/workflows/cloudflare-prod-deploy.yml` after
-  `cloudflare-prod` approval.
+- Pushes to `main` deploy to dev after approval. Production D1 uses a separate manual workflow
+  in `.github/workflows/cloudflare-prod-migrations.yml`.
 - Pull requests also run `.github/workflows/cloudflare-preview.yml` with a separate `cloudflare-preview` approval.
-- Dev runs Cloudflare CLI migrations first. Production retains Alchemy migrations.
 
 ## Native PR previews
 
@@ -179,14 +158,8 @@ Legacy Alchemy stages have different names and require separate retirement.
 
 ## Deployment Ownership
 
-The Cloudflare CLI deploys the unified dev Worker and binds existing dev resources. Alchemy continues to manage production infrastructure:
-
-- Server Worker code and bindings.
-- Web Worker code and static assets.
-- D1 databases and bindings. Alchemy runs migrations only for production.
-- R2 uploads buckets and Worker bindings.
-
-Local development and D1 queries use the project-local `cf` CLI.
+Cloudflare CLI owns dev, preview and production D1 migrations. Dev and previews deploy unified
+Workers. Production Worker deployment remains paused pending the [Worker cutover](production-cutover-plan.md).
 
 ## Validation
 
@@ -221,9 +194,3 @@ Use `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` or the matching 1Password
 Copies use the source environment credentials.
 The token needs access to both databases for remote copies. Use approved credentials and handle
 production exports as sensitive data. If a remote import times out, check its status before retrying.
-
-## Follow-Up
-
-- Attach the custom domain.
-- Move production values into a dedicated `prive-admin-cloudflare-prod` 1Password item once the Cloudflare
-  production domain strategy is finalized.

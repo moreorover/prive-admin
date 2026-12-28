@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto"
-import { mkdtempSync, readdirSync, rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, expect, it, vi } from "vite-plus/test"
 
 import * as client from "./d1-client.ts"
-import { reconcile } from "./d1-history.ts"
+import { applyStage, reconcile } from "./d1-history.ts"
 import { copy, deletionOrder, importLocal, seedPreview } from "./d1-transfer.ts"
 
 afterEach(() => {
@@ -220,3 +220,48 @@ it("preserves populated previews without a marker instead of importing dev rows"
     expect.stringContaining("'preserved'"),
   ])
 })
+
+it("keeps the production migration path separate from dev and local databases", () => {
+  for (const db of [client.local, { id: client.local.id }, { id: randomUUID() }]) {
+    expect(() => client.productionMigrations(db, "apply")).toThrow("pinned production")
+    expect(() => client.productionMigrations(db, "list")).toThrow("pinned production")
+  }
+})
+
+it.each([true, false])(
+  "requires a complete production baseline before any remote migration command (complete=%s)",
+  (complete) => {
+    const target = { id: "mock-production" }
+    const tracked = readdirSync(client.migrations)
+      .filter((file) => file.endsWith(".sql"))
+      .sort()
+      .map((name) => ({
+        name,
+        hash: createHash("sha256")
+          .update(readFileSync(join(client.migrations, name)))
+          .digest("hex"),
+        applied_at: "2026-12-01 10:00:00",
+      }))
+    const resolve = vi.spyOn(client, "remote").mockReturnValue(target)
+    vi.spyOn(client, "query").mockImplementation((_, sql) => {
+      if (sql.includes("name IN ('d1_migrations'")) return [{ name: "d1_migrations" }, { name: "cf_migrations" }]
+      if (sql.includes("FROM d1_migrations")) return tracked.slice(0, 10)
+      if (sql.includes("FROM cf_migrations")) return complete ? tracked : tracked.slice(0, 9)
+      return []
+    })
+    const localReplay = vi.spyOn(client, "migrate").mockReturnValue([])
+    const prod = vi.spyOn(client, "productionMigrations").mockReturnValue([])
+    if (complete) {
+      expect(applyStage("prod")).toEqual({ applied: [], verified: tracked.length })
+      expect(prod.mock.calls).toEqual([
+        [target, "apply"],
+        [target, "list"],
+      ])
+    } else {
+      expect(() => applyStage("prod")).toThrow("baseline")
+      expect(prod).not.toHaveBeenCalled()
+    }
+    expect(resolve).toHaveBeenCalledExactlyOnceWith("prive-admin-prod")
+    expect(localReplay.mock.calls.every(([db]) => db.local)).toBe(true)
+  },
+)
