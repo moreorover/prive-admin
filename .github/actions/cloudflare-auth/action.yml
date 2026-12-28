@@ -1,0 +1,15 @@
+name: Load Cloudflare credentials
+description: Resolve the stage credentials and any Worker secret reference supplied by the calling step
+inputs:
+  stage:
+    description: 1Password item suffix (dev or prod)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: 1password/load-secrets-action@v5
+      with:
+        export-env: true
+      env:
+        CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-${{ inputs.stage }}/cloudflare/account-id
+        CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-${{ inputs.stage }}/cloudflare/api-token

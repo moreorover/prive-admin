@@ -1,14 +1,10 @@
 import assert from "node:assert/strict"
-import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
-import { setTimeout as sleep } from "node:timers/promises"
 
+import { cf } from "./cf.ts"
 import { remote } from "./d1-client.ts"
 import { audit } from "./d1-history.ts"
+import { verifyWorker } from "./verify-worker.ts"
 
-const web = resolve(import.meta.dirname, "../apps/web")
 const worker = "prive-admin-web-prod"
 const origin = "https://prive.salon"
 const legacy = "https://api.prive.salon"
@@ -58,45 +54,14 @@ async function checkVersion(id: string, db: string, tag?: string) {
   assert.equal(bindings.NODE_ENV?.text, "production")
 }
 
-function cf(args: string[]) {
-  const result = spawnSync(join(web, "node_modules/.bin/cf"), args, {
-    cwd: web,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, NO_COLOR: "1" },
-  })
-  if (result.error) throw result.error
-  if (result.status !== 0) throw Error(result.stderr || "Cloudflare CLI failed")
-  return result.stdout + "\n" + result.stderr
-}
-
 async function release(db: string, previous: string, secret: string, sha: string) {
-  const dir = mkdtempSync(join(tmpdir(), "worker-"))
   const tag = sha.slice(0, 12)
-  let id: string
-  try {
-    const file = join(dir, "secrets.json")
-    writeFileSync(file, JSON.stringify({ BETTER_AUTH_SECRET: secret }), { mode: 0o600 })
-    const output = cf([
-      "workers",
-      "versions",
-      "create",
-      "--prebuilt",
-      "--mode",
-      "prod",
-      "--worker",
-      worker,
-      "--tag",
-      tag,
-      "--secrets-file",
-      file,
-    ])
-    const match = output.match(/Worker Version ID:\s*([a-f0-9-]+)/)
-    assert(match?.[1] && versionPattern.test(match[1]), "Cannot identify uploaded version. Traffic was not promoted.")
-    id = match[1]
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const { stdout, stderr } = cf(
+    ["workers", "versions", "create", "--prebuilt", "--mode", "prod", "--worker", worker, "--tag", tag],
+    secret,
+  )
+  const id = (stdout + "\n" + stderr).match(/Worker Version ID:\s*([a-f0-9-]+)/)?.[1]
+  assert(id && versionPattern.test(id), "Cannot identify uploaded version. Traffic was not promoted.")
   await checkVersion(id, db, tag)
   const args = [
     "workers",
@@ -114,32 +79,6 @@ async function release(db: string, previous: string, secret: string, sha: string
   console.log(`Promoting ${id}. Previous web version ${previous}`)
   cf(args)
   return id
-}
-
-async function get(url: string, status = 200) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: "error" })
-  assert.equal(response.status, status, `Unexpected response from ${url}`)
-  return response
-}
-
-async function smoke() {
-  const assets = join(web, ".cloudflare/output/v1/workers/default/assets")
-  const html = await (await get(origin + "/login")).text()
-  assert(html.includes("<title>Privé</title>"))
-  const paths = readFileSync(join(assets, "index.html"), "utf8").match(/\/assets\/[\w.-]+\.(?:js|css)/g)
-  assert(paths && paths.length >= 2)
-  for (const path of paths) {
-    assert(html.includes(path), "Old client still being served")
-    assert(
-      Buffer.from(await (await get(origin + path)).arrayBuffer()).equals(readFileSync(join(assets, path))),
-      "Asset mismatch",
-    )
-  }
-  for (const host of [origin, legacy]) {
-    assert.deepEqual(await (await get(host + "/trpc/healthCheck")).json(), { result: { data: "OK" } })
-    assert.equal(await (await get(host + "/api/auth/get-session")).json(), null)
-    await get(host + "/api/statement-attachments/export", 401)
-  }
 }
 
 const action = process.argv[2]
@@ -160,15 +99,7 @@ if (action === "release") {
   assert(GITHUB_REF === "refs/heads/main" && GITHUB_EVENT_NAME === "workflow_dispatch" && GITHUB_SHA && secret)
   expected = await release(db.id, previous, secret, GITHUB_SHA)
 }
-for (let attempt = 1; ; attempt++) {
-  try {
-    await smoke()
-    break
-  } catch (error) {
-    if (attempt >= 12) throw error
-    await sleep(5000)
-  }
-}
+await verifyWorker(origin, legacy)
 assert.equal(await current(worker, "prive.salon"), expected)
 assert.equal(await current("prive-admin-server-prod", "api.prive.salon"), api)
 await checkVersion(expected, db.id)

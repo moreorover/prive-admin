@@ -9,6 +9,7 @@
         "scripts/d1.ts",
         "scripts/preview.ts",
         "scripts/check-prod-build.ts",
+        "scripts/dev-worker.ts",
         "scripts/prod-worker.ts"
       ]
     },

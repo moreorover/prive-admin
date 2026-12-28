@@ -1,0 +1,12 @@
+name: Setup Vite+ workspace
+description: Install Node and the locked workspace dependencies after checkout
+runs:
+  using: composite
+  steps:
+    - uses: voidzero-dev/setup-vp@v1.23.1
+      with:
+        node-version: "26"
+        cache: true
+        run-install: |
+          - cwd: .
+            args: ['--frozen-lockfile']

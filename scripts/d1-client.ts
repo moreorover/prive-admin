@@ -1,21 +1,16 @@
 import { execFileSync } from "node:child_process"
-import { join, resolve } from "node:path"
+import { resolve } from "node:path"
 
 import ids from "../apps/web/d1.json" with { type: "json" }
+import { cf, web } from "./cf.ts"
 
-const web = resolve(import.meta.dirname, "../apps/web")
 export const migrations = resolve(web, "../../packages/db/src/migrations")
 export type Database = { id: string; local?: true; state?: string }
 export const local: Database = { id: ids.dev, local: true }
 
-function cf(...args: string[]) {
-  const output = execFileSync(join(web, "node_modules/.bin/cf"), ["d1", ...args], {
-    cwd: web,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-    maxBuffer: 16 * 1024 * 1024,
-  })
-  return JSON.parse(output)
+// A missing CLI response must never be treated as an empty migration list.
+function d1(...args: string[]) {
+  return JSON.parse(cf(["d1", ...args]).stdout)
 }
 
 export function credentials(stage: "dev" | "prod") {
@@ -28,7 +23,7 @@ export function credentials(stage: "dev" | "prod") {
 }
 
 export function remote(name: string): Database {
-  const matches = cf("list", "--name", name).filter((row: { name: string }) => row.name === name)
+  const matches = d1("list", "--name", name).filter((row: { name: string }) => row.name === name)
   const id = matches[0]?.uuid
   if (matches.length !== 1 || typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id))
     throw Error(`Cannot resolve ${name}`)
@@ -45,7 +40,7 @@ function flags(db: Database) {
 type Row = Record<string, string | number | null>
 
 export function batch(db: Database, statements: string[]): Row[][] {
-  const response = cf("raw", db.id, ...flags(db), "--batch", JSON.stringify(statements.map((sql) => ({ sql }))))
+  const response = d1("raw", db.id, ...flags(db), "--batch", JSON.stringify(statements.map((sql) => ({ sql }))))
   if (!Array.isArray(response) || response.length !== statements.length) throw Error("Incomplete cf d1 raw response")
   return response.map((statement) => {
     const result = statement.results
@@ -65,11 +60,11 @@ export function migrate(db: Database, command: "apply" | "list" = "apply", dir =
   if (!db.local && (db.id !== ids.dev || table !== "cf_migrations" || dir !== migrations)) {
     throw Error("Remote migrations require the pinned dev database, migration directory and cf_migrations table")
   }
-  return cf("migrations", command, db.id, ...flags(db), "--dir", dir, "--table", table)
+  return d1("migrations", command, db.id, ...flags(db), "--dir", dir, "--table", table)
 }
 
 // Production always uses the pinned database and the CLI ledger. No target, table or SQL overrides.
 export function productionMigrations(db: Database, command: "apply" | "list") {
   if (db.local || db.id !== ids.prod) throw Error("Expected the pinned production D1 database")
-  return cf("migrations", command, ids.prod, "--dir", migrations, "--table", "cf_migrations")
+  return d1("migrations", command, ids.prod, "--dir", migrations, "--table", "cf_migrations")
 }

@@ -12,26 +12,23 @@ jobs:
 
     permissions:
       contents: read
-      pull-requests: write
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.23.1
-        with:
-          node-version: "26"
-          cache: true
-
-      - name: Install Dependencies
-        run: vp install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Check
         run: vp check
 
       - name: Check Types
         run: vp run check-types
+
+      - name: Check deployment tools offline
+        run: |
+          vp run check:db-tools
+          vp test run scripts/preview.test.ts scripts/worker.test.ts
 
       - name: Run Knip
         run: vp exec knip --reporter github-actions

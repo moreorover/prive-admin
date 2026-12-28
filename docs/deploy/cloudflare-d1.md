@@ -75,9 +75,8 @@ fields for recovery.
 The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
 The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
 The workflow runs `vp run db:migrate:dev` and deploys the validated artifact with
-`--prebuilt --mode dev --worker prive-admin-web-dev --no-provision`. It checks the login page,
-session endpoint and tRPC health response on that same origin. Existing sessions on the former API
-hostname may require signing in again.
+`--prebuilt --mode dev --worker prive-admin-web-dev --no-provision`. It runs the shared smoke checks
+on that same origin. Existing sessions on the former API hostname may require signing in again.
 
 Leave the old API Worker, D1 database, R2 bucket and legacy state in place. Do not approve
 a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
@@ -120,6 +119,29 @@ See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com
 and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ## GitHub Actions
+
+The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
+to install the frozen lockfile once. Jobs retain their own triggers, approvals, concurrency and
+checkout refs. The Cloudflare auth action resolves the selected stage's account and token through
+[1Password](https://github.com/1Password/load-secrets-action). Only Worker uploads supply the
+additional Better Auth reference. Migration-only and cleanup jobs never request it.
+
+### Deployment decisions (cf 1.4.0)
+
+- [Build Output and deployment](https://developers.cloudflare.com/cf/projects/) support reusing
+  a checked build. Dev uses `cf deploy --prebuilt --no-provision`. Production uses
+  `cf workers versions create --prebuilt` and `cf workers deployments create` separately so the
+  release can inspect bindings and recheck traffic before promotion. It leaves triggers alone.
+- `scripts/cf.ts` runs the pinned workspace CLI. It passes a private, disposable JSON
+  [secrets file](https://developers.cloudflare.com/api/tooling/workers/versions/create/)
+  to uploads. JSON keeps dollar signs literal and lets us remove the auth secret from the child
+  environment, including during preview builds.
+- `scripts/verify-worker.ts` retries the login, health, signed-out session and protected export
+  checks on each deployment. Production also compares entry assets and checks the rollback API.
+- Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
+  the frozen hashes, original timestamps or schema against a local replay.
+
+### Triggers
 
 - Pull requests deploy to dev through `.github/workflows/cloudflare-dev-deploy.yml` after `cloudflare-dev`
   approval.
