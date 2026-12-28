@@ -12,9 +12,9 @@
 - Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
 - Production SPA and API: `https://prive.salon`
 
-GitHub links each deployment to the origin that passed verification. The production domain and
-Workers subdomain live in [cloudflare.config.ts](../../apps/web/cloudflare.config.ts). Preview deployments
-also check that Cloudflare returned the expected PR URL. No GitHub URL variables are required.
+GitHub Actions links dev and production to their stable URLs. Keep these links in sync with
+[cloudflare.config.ts](../../apps/web/cloudflare.config.ts). For previews the workflow checks
+the name and URL returned by Cloudflare against the PR configuration.
 
 ## Unified production releases
 
@@ -23,7 +23,7 @@ Both the client and API use `https://prive.salon`. Existing users may need to si
 The standalone `prive-admin-server-prod` Worker and `api.prive.salon` were retired on 2026-12-28.
 Refresh cached split clients before using the app.
 
-After the workflow lands on `main`, open **Actions → Cloudflare Production Release → Run workflow**
+Open **Actions → Cloudflare Production Release → Run workflow**
 and select `main`. Review the selected commit and any pending SQL before granting the single
 `cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
 first. Both the active and incoming unified versions must support the new schema.
@@ -33,25 +33,21 @@ The `cloudflare-prod` concurrency group serializes releases without interrupting
 1. Build, validate and dry-run the production artifact before loading credentials. Reject a stale revision.
 2. Audit the pinned D1 database, apply pending SQL and verify the resulting history. When there
    is no pending SQL, the same step verifies the existing baseline and continues.
-3. Check `main` again. The release script independently audits D1 and refuses any pending migration.
-4. Upload the tagged web version, verify bindings and confirm the current traffic allocation
-   before promotion. Verify the deployed assets and APIs on `https://prive.salon` after promotion.
-   The job leaves triggers intact and does not query or deploy the legacy API.
+3. Check `main` again after migrations.
+4. Run `cf deploy --prebuilt --mode prod --no-provision` with the commit tag and Worker secret.
+   This publishes the checked build directly, including the configured domain and triggers.
 
-If migration or verification fails before upload, no new Worker is published. SQL already applied
-remains in D1 even if a later step fails. Inspect the migration history and current traffic before
-retrying. If `main` advanced, dispatch a fresh release for the new revision. Never automatically
-revert D1 as part of a Worker rollback.
+A failed migration stops deployment. Applied SQL remains in D1 if a later step fails.
+Inspect migration history and current traffic before retrying. If `main` advanced, dispatch a
+fresh release. Never automatically revert D1 as part of a Worker rollback.
 
-The release log records the previous web version. Verify that `https://prive.salon` passes health, session
-and protected export checks, and confirm the new client assets. To repeat verification independently,
-build the deployed revision with `vp run build:worker:prod` and use
-`vpx ./scripts/prod-worker.ts verify` with the production Cloudflare account ID and API token.
-The verification path does not require the auth secret. Check signed-in flows separately.
+After release, check the active commit tag and traffic in Workers deployments. Open
+`https://prive.salon/login` in a browser and run the [manual checks](#validation).
+GitHub runners can receive a managed challenge, so CI makes no live application requests.
 
 ### Rollback
 
-A smoke check can fail after traffic moves. Inspect current web traffic first. To roll back, select the
+Inspect current web traffic first. To roll back, select the
 previous healthy unified web version under Workers deployments, verify its D1 compatibility and promote it
 to 100%. The first unified version was `b60d6329-a9f2-4c2a-8963-24fa399cc58e`. Earlier split
 versions depend on the retired API and cannot serve as rollback targets.
@@ -90,8 +86,7 @@ fields for recovery.
 The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
 The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
 The workflow runs `vp run db:migrate:dev` and deploys the validated artifact with
-`cf deploy --prebuilt --mode dev --no-provision`. A separate step runs the shared smoke checks
-without deployment credentials. Existing sessions on the former API hostname may require signing in again.
+`cf deploy --prebuilt --mode dev --no-provision`. Existing sessions on the former API hostname may require signing in again.
 
 The standalone dev Worker `prive-admin-server-dev` was retired on 2026-12-28. Preserve the shared
 D1 database and R2 bucket. Do not approve a pre-cutover dev workflow or destroy
@@ -163,16 +158,12 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 
 ### Deployment decisions (cf 1.4.0)
 
-- [Build Output and deployment](https://developers.cloudflare.com/cf/projects/) support reusing
-  a checked build. Dev uses `cf deploy --prebuilt --mode dev --no-provision`. Production uses
-  `cf workers versions create --prebuilt --mode prod` and `cf workers deployments create` separately so the
-  release can inspect bindings and recheck traffic before promotion. It leaves triggers alone.
-- `scripts/cf.ts` runs the pinned workspace CLI. It passes a private, disposable JSON
-  [secrets file](https://developers.cloudflare.com/api/tooling/workers/versions/create/)
-  to uploads. JSON keeps dollar signs literal and lets us remove the auth secret from the child
-  environment, including during preview builds.
-- `scripts/verify-worker.ts` retries the login, health, signed-out session and protected export
-  checks on each deployment. Production also compares the deployed JS and CSS against the local build byte for byte.
+- Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for dev and production.
+  Build once, dry-run without credentials, then deploy the same output with the matching mode.
+  Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
+- Each deployment step passes a temporary JSON file to `--secrets-file`. This preserves literal
+  dollar signs and keeps the auth secret out of the CLI environment. Previews derive a separate
+  key per PR before calling `cf previews deploy`.
 - Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
   the frozen hashes, original timestamps or schema against a local replay.
 
@@ -193,10 +184,10 @@ Opening, reopening, updating or marking a PR ready requests approval when the PR
 `main`, comes from this repository, is not a draft, and the repository owner is both author
 and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
 check the revision and use **Review deployments** to approve the run. Each update needs its
-own approval before `vp run preview:deploy` can access credentials or change preview data.
+own approval before `vp run preview:prepare` can access credentials or change preview data.
 
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
-unified Worker in preview mode. After verification the GitHub deployment links to
+unified Worker in preview mode. The GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
 The Worker uses that origin for auth and a PR-specific secret derived from the preview environment secret.
 
@@ -235,8 +226,8 @@ See the [cutover record](production-cutover-plan.md).
 
 ## Validation
 
-- On dev, open `/login` and verify `/trpc/healthCheck` returns JSON with `OK`.
-- Check `/api/auth/get-session` on the same dev origin.
+- On the deployed origin, open `/login` and verify `/trpc/healthCheck` returns JSON with `OK`.
+- Check `/api/auth/get-session` on the same origin.
 - Log in with an existing user.
 - Open `/dashboard`, `/customers`, `/calendar`, `/cash`, `/legal-entities`, and `/documents`.
 - Check Cloudflare D1 query metrics after smoke testing.

@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: cloudflare-worker-preview
-      url: ${{ steps.deploy.outputs.url }}
+      url: ${{ steps.prepare.outputs.url }}
     concurrency: &writer
       group: cloudflare-preview-${{ github.event.pull_request.number || inputs.pr }}
       cancel-in-progress: true
@@ -37,13 +37,36 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
-      - name: Seed once from dev, migrate, deploy and verify native preview
-        id: deploy
+      - name: Prepare isolated preview storage and migrations
+        id: prepare
+        env: &cloudflare
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: vp run preview:prepare
+
+      - name: Deploy native preview
+        working-directory: apps/web
+        shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-        run: vp run preview:deploy
+          PREVIEW_DATABASE_ID: ${{ steps.prepare.outputs.database }}
+          PREVIEW_NAME: ${{ steps.prepare.outputs.name }}
+          PREVIEW_URL: ${{ steps.prepare.outputs.url }}
+        run: |
+          : "${BETTER_AUTH_SECRET:?Missing auth secret}"
+          file=$(mktemp)
+          trap 'rm -f "$file"' EXIT
+          vp node -e '
+            const { BETTER_AUTH_SECRET, PREVIEW_NAME } = process.env
+            const key = require("node:crypto").createHmac("sha256", BETTER_AUTH_SECRET)
+              .update("prive-admin:preview:" + PREVIEW_NAME).digest("hex")
+            console.log(JSON.stringify({ BETTER_AUTH_SECRET: key }))
+          ' > "$file"
+          unset BETTER_AUTH_SECRET
+          vp exec cf previews deploy --mode preview --preview-name "$PREVIEW_NAME" --secrets-file "$file" |
+            jq -e '.preview_name == env.PREVIEW_NAME and (.preview_urls | index(env.PREVIEW_URL) != null)'
 
   # Unmerged closes run on a PR ref. Keep Cloudflare credentials restricted to main.
   request-cleanup:
@@ -85,7 +108,5 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Delete native preview, D1 database and R2 contents and bucket
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        env: *cloudflare
         run: vp run preview:cleanup

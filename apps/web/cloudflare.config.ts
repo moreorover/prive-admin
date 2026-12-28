@@ -2,13 +2,11 @@ import { bindings, defineConfig } from "cf/config"
 
 import databases from "./d1.json" with { type: "json" }
 
-export const productionDomain = "prive.salon"
+const productionDomain = "prive.salon"
 export const productionOrigin = `https://${productionDomain}`
-export const legacyDomain = `api.${productionDomain}`
-export const productionWorker = "prive-admin-web-prod"
+const productionWorker = "prive-admin-web-prod"
 
 const workersDomain = "moreorover.workers.dev"
-export const legacyDevHost = `prive-admin-server-dev.${workersDomain}`
 export const devWorker = "prive-admin-web-dev"
 const devHost = `${devWorker}.${workersDomain}`
 export const devOrigin = `https://${devHost}`

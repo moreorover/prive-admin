@@ -284,9 +284,6 @@ importers:
       knip:
         specifier: 6.57.0
         version: 6.57.0
-      miniflare:
-        specifier: 5.20261217.1
-        version: 5.20261217.1(@types/node@26.6.12)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

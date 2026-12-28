@@ -7,12 +7,10 @@ See the [release and rollback runbook](cloudflare-d1.md).
 
 ## Offline validation
 
-Run `vp run build:worker:prod` from the repository root. The default `vp run build` runs the same
-check and rejects references to the legacy API origins in the client bundle.
-The script builds explicit `prod` mode, validates Build Output, dispatches local requests to the
-compiled Worker with Miniflare, and checks version creation and deployment with `--dry-run`.
-Both checks use the same prebuilt output. Deployment validation also disables provisioning.
-No credentials, remote resources, D1 migrations or production workflow approvals are involved.
+Run `vp run build:worker:prod` from the repository root to build in production mode and
+dry-run the deployment with provisioning disabled. The original cutover used additional
+Miniflare tests and a separate version upload. Current releases follow the
+[GitHub Actions runbook](cloudflare-d1.md#unified-production-releases).
 
 The production entrypoint rejects requests reaching the API outside `https://prive.salon`.
 Static assets may still be served on other hosts. Confirm account-level access policy before

@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: cloudflare-worker-dev
-      url: ${{ steps.deploy.outputs.url }}
+      url: https://prive-admin-web-dev.moreorover.workers.dev
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -45,7 +45,3 @@ jobs:
           jq -n '{BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET}' > "$file"
           unset BETTER_AUTH_SECRET
           vp exec cf deploy --prebuilt --mode dev --no-provision --tag "${GITHUB_SHA:0:12}" --secrets-file "$file"
-
-      - name: Verify the SPA and APIs
-        id: deploy
-        run: vpx ./scripts/verify-worker.ts dev

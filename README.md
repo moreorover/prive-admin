@@ -41,8 +41,7 @@ Use `vp run build:worker` to build and dry-run the unified Worker with developme
 The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The unified production Worker serves the SPA and API at `https://prive.salon`. Only unified Worker versions support rollback.
 
 Run `vp run build` or `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
-It validates the generated bindings and routes, runs the compiled Worker with local storage and
-a temporary secret, then dry-runs version upload and deployment. No Cloudflare credentials are needed.
+It builds once and runs `cf deploy --prebuilt --mode prod --no-provision --dry-run` without credentials.
 See the [production cutover record](docs/deploy/production-cutover-plan.md).
 
 Schema changes are generated with:
