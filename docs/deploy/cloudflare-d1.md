@@ -141,6 +141,23 @@ additional Better Auth reference. Migration-only and cleanup jobs never request 
 - Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
   the frozen hashes, original timestamps or schema against a local replay.
 
+### Approvals and concurrency
+
+Only the **Approve dev** and **Approve preview** jobs wait for reviewers. Each uses
+[GitHub environment protection with `deployment: false`](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments).
+Approval alone does not publish a deployment. Check the downstream job result in Actions for the
+actual release status. The 1Password service token is a repository secret. Moving it to an
+environment would require revisiting this split because secrets do not pass through `needs`.
+
+- [Job concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+  replaces outstanding approvals per PR and destination. Dev pushes and manual runs share an
+  approval group per Git ref. Closing a PR or converting it to draft supersedes pending reviews.
+- Deployment jobs require a successful approval. They recheck the PR or ref after acquiring
+  a separate concurrency group and before loading credentials. Dev writes serialize across
+  all refs. Preview deployment and cleanup serialize per PR. A new job can replace a pending job
+  in that group but cannot cancel a running migration, upload or cleanup.
+- Production continues to use its own manual workflows and shared production group.
+
 ### Triggers
 
 - Pull requests deploy to dev through `.github/workflows/cloudflare-dev-deploy.yml` after `cloudflare-dev`
@@ -151,10 +168,10 @@ additional Better Auth reference. Migration-only and cleanup jobs never request 
 
 ## Native PR previews
 
-For a non-draft PR from this repository, approve the latest **Deploy Preview** job.
+For a non-draft PR from this repository, approve the latest **Approve preview** job.
 It checks the current PR head and runs `vp run preview:deploy` with dev credentials.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
-unified Worker in preview mode. The deployment link points to
+unified Worker in preview mode. After verification the Actions summary links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
 The Worker uses that origin for auth and a PR-specific secret derived from the dev secret.
 
