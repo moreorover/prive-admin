@@ -152,10 +152,11 @@ environment would require revisiting this split because secrets do not pass thro
 - [Job concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
   replaces outstanding approvals per PR and destination. Dev pushes and manual runs share an
   approval group per Git ref. Closing a PR or converting it to draft supersedes pending reviews.
-- Deployment jobs require a successful approval. They recheck the PR or ref after acquiring
-  a separate concurrency group and before loading credentials. Dev writes serialize across
-  all refs. Preview deployment and cleanup serialize per PR. A new job can replace a pending job
-  in that group but cannot cancel a running migration, upload or cleanup.
+- Deployments use the approved run’s commit. A newer push can supersede a waiting approval,
+  but an already approved job can still deploy its revision. Choose the latest run when retrying.
+- Dev writes serialize across all refs. Preview deployments and cleanup serialize per PR.
+  A new job can replace a pending job without interrupting an active migration, upload or cleanup.
+  Cleanup checks that the PR is still closed before deleting its storage.
 - Production continues to use its own manual workflows and shared production group.
 
 ### Triggers
@@ -169,7 +170,7 @@ environment would require revisiting this split because secrets do not pass thro
 ## Native PR previews
 
 For a non-draft PR from this repository, approve the latest **Approve preview** job.
-It checks the current PR head and runs `vp run preview:deploy` with dev credentials.
+The approved workflow runs `vp run preview:deploy` with dev credentials.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. After verification the Actions summary links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.

@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   approve:
@@ -54,19 +53,6 @@ jobs:
 
       - name: Build and dry-run the unified dev Worker
         run: vp run build:worker:dev
-
-      - name: Reject stale approvals
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
-              jq -e '.state == "open" and (.draft | not) and .head.sha == env.HEAD_SHA'
-          else
-            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$GITHUB_SHA"
-          fi
 
       - uses: ./.github/actions/cloudflare-auth
         with:

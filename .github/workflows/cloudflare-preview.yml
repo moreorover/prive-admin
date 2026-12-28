@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 env:
   PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -45,14 +44,6 @@ jobs:
       group: cloudflare-preview-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     steps:
-      - name: Reject stale approvals
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
-            jq -e '.state == "open" and (.draft | not) and .head.sha == env.HEAD_SHA'
-
       - name: Checkout Code
         uses: actions/checkout@v7
 
@@ -70,6 +61,9 @@ jobs:
 
   cleanup:
     name: Remove Preview and Storage
+    permissions:
+      contents: read
+      pull-requests: read
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     concurrency: *writer
