@@ -3,23 +3,26 @@ name: Cloudflare Worker Preview
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
-  # Cleanup runs only from the default branch, including for unmerged PRs.
-  pull_request_target:
-    branches: [main]
-    types: [closed]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Closed PR number to clean up
+        required: true
+        type: number
 
 permissions:
   contents: read
 
 env:
-  PR_NUMBER: ${{ github.event.pull_request.number }}
+  PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
 
 jobs:
   deploy:
     name: Deploy Preview
     if: >-
-      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == github.repository_owner &&
       github.actor == github.repository_owner
@@ -28,7 +31,7 @@ jobs:
       name: cloudflare-worker-preview
       url: ${{ steps.deploy.outputs.url }}
     concurrency: &writer
-      group: cloudflare-preview-${{ github.event.pull_request.number }}
+      group: cloudflare-preview-${{ github.event.pull_request.number || inputs.pr }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
@@ -42,12 +45,24 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
         run: vp run preview:deploy
 
-  cleanup:
-    name: Remove Preview and Storage
+  # Unmerged closes run on a PR ref. Keep Cloudflare credentials restricted to main.
+  request-cleanup:
     if: >-
-      github.event_name == 'pull_request_target' && github.event.action == 'closed' &&
+      github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Request cleanup on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cloudflare-preview.yml --repo "$GITHUB_REPOSITORY" --ref main -f pr="$PR_NUMBER"
+
+  cleanup:
+    name: Remove Preview and Storage
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pull-requests: read
@@ -57,14 +72,15 @@ jobs:
       deployment: false
     concurrency: *writer
     steps:
-      - name: Check that the PR is still closed
+      - name: Verify the closed PR belongs to this repository and its owner
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e '.state == "closed"'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            jq -e '.state == "closed" and .base.ref == "main" and
+              .head.repo.full_name == env.GITHUB_REPOSITORY and .user.login == env.GITHUB_REPOSITORY_OWNER'
 
       - uses: actions/checkout@v7
-        with:
-          ref: main
 
       - uses: ./.github/actions/setup
 
