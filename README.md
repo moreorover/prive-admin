@@ -38,7 +38,7 @@ Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
 The local copy scripts target this directory. They overwrite existing local data.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
-The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The unified production Worker serves the SPA and API at `https://prive.salon`. The legacy API remains available for rollback.
+The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The unified production Worker serves the SPA and API at `https://prive.salon`. Only unified Worker versions support rollback.
 
 Run `vp run build` or `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
 It validates the generated bindings and routes, runs the compiled Worker with local storage and

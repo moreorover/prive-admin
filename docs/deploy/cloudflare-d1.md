@@ -5,13 +5,11 @@
 - Unified dev Worker: `prive-admin-web-dev`
 - Dev D1 database: `prive-admin-dev`
 - Dev R2 uploads bucket: `prive-admin-dev`
-- Legacy production API retained for rollback: `prive-admin-server-prod`
 - Unified production Worker: `prive-admin-web-prod`
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
 - Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
-- Legacy production API: `https://api.prive.salon`
 - Production SPA and API: `https://prive.salon`
 
 GitHub links each deployment to the origin that passed verification. The production domain and
@@ -22,12 +20,13 @@ also check that Cloudflare returned the expected PR URL. No GitHub URL variables
 
 The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive-admin-web-prod`.
 Both the client and API use `https://prive.salon`. Existing users may need to sign in again.
-Leave `prive-admin-server-prod` and `api.prive.salon` in place for cached clients and rollback.
+The standalone `prive-admin-server-prod` Worker and `api.prive.salon` were retired on 2026-12-28.
+Refresh cached split clients before using the app.
 
 After the workflow lands on `main`, open **Actions → Cloudflare Production Release → Run workflow**
 and select `main`. Review the selected commit and any pending SQL before granting the single
 `cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
-first. Both live Workers must remain compatible with the new schema while the release runs.
+first. Both the active and incoming unified versions must support the new schema.
 
 The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
 
@@ -54,10 +53,10 @@ The verification path does not require the auth secret. Check signed-in flows se
 
 A smoke check can fail after traffic moves. Inspect current web traffic first. To roll back, select the
 previous healthy unified web version under Workers deployments, verify its D1 compatibility and promote it
-to 100%. For a rollback across the original cutover, first verify the legacy API separately.
-The last split web version `9b516a6f-3b37-4270-80ff-8d1f02555cc1` requires it.
+to 100%. The first unified version was `b60d6329-a9f2-4c2a-8963-24fa399cc58e`. Earlier split
+versions depend on the retired API and cannot serve as rollback targets.
 Recheck login, client assets and API health after propagation. Hard-refresh stale tabs.
-Do not change D1, R2 or the legacy Worker as part of a web rollback.
+Do not change D1 or R2 as part of a web rollback.
 
 ## Production D1 ownership
 
@@ -75,7 +74,7 @@ Run `vp run db:history --target prod` for a read-only audit. The release job run
 table. The migration step receives only the Cloudflare account ID and API token. The Worker
 step also receives the Better Auth secret. Never use bare remote migration commands.
 
-Before approving future SQL, review the exact pending files, check compatibility with both live Workers,
+Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
 take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
 baseline mismatch. After a restore to a pre-handover backup, verify the live state and reconcile the
 ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
@@ -157,8 +156,10 @@ from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. K
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
 can recreate the split Workers and replace the unified client. Keep these jobs unapproved.
-The current dev, preview and production workflows do not read either Alchemy state Worker.
-Preserve both Durable Object namespaces until their state has been inventoried and backed up.
+The current workflows do not read Alchemy state. Preserve `alchemy-state-store` for historical
+Privé Admin state. Its records can reference deleted resources, including the split Workers and
+the legacy D1 databases and R2 buckets for merged PRs #219 and #442. Check Cloudflare directly
+before acting on any of those records.
 
 ### Deployment decisions (cf 1.4.0)
 
