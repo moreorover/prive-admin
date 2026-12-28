@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto"
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, expect, it, vi } from "vite-plus/test"
 
 import * as client from "./d1-client.ts"
 import { reconcile } from "./d1-history.ts"
-import { copy, deletionOrder, importLocal } from "./d1-transfer.ts"
+import { copy, deletionOrder, importLocal, seedPreview } from "./d1-transfer.ts"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -125,4 +125,98 @@ it("refuses remote migration overrides outside the dev ledger", () => {
   )
   expect(() => client.migrate({ id: client.local.id })).toThrow("pinned dev")
   expect(() => client.migrate({ id: client.local.id }, "apply", "other", "cf_migrations")).toThrow("pinned dev")
+})
+
+const previewId = "11111111-2222-4333-8444-555555555555"
+
+it("seeds dev data at the dev migration prefix and keeps later preview changes", async () => {
+  vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "test")
+  vi.stubEnv("CLOUDFLARE_API_TOKEN", "test")
+  let marked = false
+  const resolve = vi.spyOn(client, "remote").mockImplementation((name) => {
+    if (name === "prive-admin-preview-pr-42") return { id: previewId }
+    if (name === "prive-admin-dev") return { id: "dev" }
+    throw Error("Unexpected database")
+  })
+  const names = ["accounts", "users", "sessions", "passkey", "verifications", "two_factor"]
+  vi.spyOn(client, "batch").mockImplementation((_, sql) =>
+    sql.map((stmt) => (stmt.includes("table_info") ? [{ name: "id", type: "integer" }] : [])),
+  )
+  vi.spyOn(client, "query").mockImplementation((db, sql) => {
+    if (sql.includes("FROM cf_migrations")) return [{ name: "0000_melodic_major_mapleleaf.sql" }]
+    if (sql.includes("ORDER BY name")) return names.map((name) => ({ name }))
+    if (sql.includes("foreign_key_check")) return []
+    expect(db.id).toBe(previewId)
+    return marked ? [{ status: "dev" }] : []
+  })
+  const apply = vi.fn((dir: string) => {
+    expect(readdirSync(dir)).toEqual(["0000_melodic_major_mapleleaf.sql"])
+  })
+  const request = vi.fn(async (url: string, options: RequestInit) => {
+    if (url.endsWith("/dev/export")) {
+      expect(JSON.parse(String(options.body)).dump_options).toEqual({ tables: ["accounts", "users"], no_schema: true })
+      return Response.json({
+        success: true,
+        result: { status: "complete", result: { signed_url: "https://test/download" } },
+      })
+    }
+    if (url === "https://test/download") return new Response("INSERT INTO users VALUES(1);")
+    if (url === "https://test/upload") {
+      const sql = String(options.body)
+      expect(sql).toContain("INSERT INTO users")
+      expect(sql).toContain("INSERT INTO _preview_seed_state")
+      expect(sql).not.toContain("DELETE FROM")
+      expect(sql).not.toContain("cf_migrations")
+      return new Response(null, { headers: { etag: createHash("md5").update(sql).digest("hex") } })
+    }
+    expect(url.endsWith("/" + previewId + "/import")).toBe(true)
+    if (JSON.parse(String(options.body)).action === "init")
+      return Response.json({ success: true, result: { upload_url: "https://test/upload", filename: "dump" } })
+    marked = true
+    return Response.json({ success: true, result: { status: "complete" } })
+  })
+  vi.stubGlobal("fetch", request)
+  await seedPreview("42", previewId, apply)
+  await seedPreview("42", previewId, apply)
+  expect(request).toHaveBeenCalledTimes(5)
+  expect(apply).toHaveBeenCalledTimes(1)
+  expect(resolve.mock.calls.flat()).toEqual([
+    "prive-admin-preview-pr-42",
+    "prive-admin-dev",
+    "prive-admin-preview-pr-42",
+  ])
+})
+
+it("stops on an unreadable marker or changed PR database before accessing dev", async () => {
+  const resolve = vi.spyOn(client, "remote").mockReturnValue({ id: previewId })
+  vi.spyOn(client, "query").mockImplementation(() => {
+    throw Error("unavailable")
+  })
+  await expect(seedPreview("42", previewId, vi.fn())).rejects.toThrow("unavailable")
+  await expect(seedPreview("42", randomUUID(), vi.fn())).rejects.toThrow("changed")
+  expect(resolve).not.toHaveBeenCalledWith("prive-admin-dev")
+})
+
+it("preserves populated previews without a marker instead of importing dev rows", async () => {
+  vi.spyOn(client, "remote").mockImplementation((name) => ({ id: name === "prive-admin-dev" ? "dev" : previewId }))
+  vi.spyOn(client, "query").mockImplementation((_, sql) => {
+    if (sql.includes("FROM cf_migrations")) return [{ name: "0000_melodic_major_mapleleaf.sql" }]
+    if (sql.includes("ORDER BY name")) return [{ name: "users" }]
+    return []
+  })
+  const batch = vi.spyOn(client, "batch").mockImplementation((_, statements) =>
+    statements.map((sql) => {
+      if (sql.startsWith("SELECT 1")) return [{ value: 1 }]
+      if (sql.startsWith("PRAGMA table_info")) return [{ name: "id", type: "integer" }]
+      return []
+    }),
+  )
+  const request = vi.fn()
+  vi.stubGlobal("fetch", request)
+  await seedPreview("42", previewId, vi.fn())
+  expect(request).not.toHaveBeenCalled()
+  expect(batch).toHaveBeenLastCalledWith({ id: previewId }, [
+    expect.stringContaining("CREATE TABLE _preview_seed_state"),
+    expect.stringContaining("'preserved'"),
+  ])
 })

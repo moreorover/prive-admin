@@ -14,16 +14,16 @@ it.each(["", "0", "01", "-1", "prod", "42/../dev", undefined])("rejects invalid 
 
 it.each([databases.dev, databases.prod, "", undefined])(
   "refuses shared or missing IDs for migrations and deletion (%s)",
-  (id) => {
+  async (id) => {
     const cf = vi.fn((command: string) => (command === "d1" ? [{ name, uuid: id }] : undefined))
     const resources = previewResources("42", cf)
-    expect(resources.prepare).toThrow("dedicated")
+    await expect(resources.prepare(vi.fn())).rejects.toThrow("dedicated")
     expect(resources.cleanup).toThrow("dedicated")
     expect(cf).not.toHaveBeenCalledWith("d1", "delete", id, "--force")
   },
 )
 
-it("provisions once, then migrates the same PR database on every push", () => {
+it("provisions once, then migrates the same PR database on every push", async () => {
   let created = false
   let bucket = false
   const cf = vi.fn((...args: string[]) => {
@@ -40,8 +40,8 @@ it("provisions once, then migrates the same PR database on every push", () => {
   })
   const { prepare, pr } = previewResources("42", cf)
   expect(pr.origin).toBe("https://pr-42-prive-admin-web-dev.moreorover.workers.dev")
-  expect(prepare()).toBe(uuid)
-  expect(prepare()).toBe(uuid)
+  expect(await prepare(vi.fn())).toBe(uuid)
+  expect(await prepare(vi.fn())).toBe(uuid)
   expect(cf.mock.calls.filter((call) => call.includes("create"))).toEqual([
     ["d1", "create", "--name", name],
     ["r2", "buckets", "create", "--name", name],

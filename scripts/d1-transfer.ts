@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { type Database, batch, migrate, query } from "./d1-client.ts"
+import { preview, previewDatabase } from "../apps/web/preview.ts"
+import { type Database, batch, migrate, migrations, query, remote } from "./d1-client.ts"
 
 // cf 1.4 has no D1 bulk export/import commands. Use Cloudflare's polling API for SQL files.
 async function request(db: Database, operation: "export" | "import", body: object) {
@@ -144,7 +145,7 @@ export function deletionOrder(rows: ReturnType<typeof query>) {
   return [...ordered].reverse()
 }
 
-export async function copy(source: Database, target: Database, dryRun: boolean) {
+function compatibleTables(source: Database, target: Database) {
   if (source.local || (!target.local && source.id === target.id)) throw Error("Invalid copy direction")
   const { order: names, columns: sourceColumns } = tables(source)
   const { order, columns: targetColumns } = tables(target)
@@ -153,6 +154,11 @@ export async function copy(source: Database, target: Database, dryRun: boolean) 
   )
   if (!names.length || mismatches.length)
     throw Error("Align database schemas before copying. Incompatible tables: " + mismatches.join(", "))
+  return { names, order }
+}
+
+export async function copy(source: Database, target: Database, dryRun: boolean) {
+  const { names, order } = compatibleTables(source, target)
   console.log(
     `${dryRun ? "Dry run: " : ""}${names.length} tables from ${source.id} to ${target.local ? "local" : target.id}, ${order.length} target tables to reset`,
   )
@@ -163,4 +169,75 @@ export async function copy(source: Database, target: Database, dryRun: boolean) 
   if (target.local) importLocal(target, sql)
   else await upload(target, sql)
   if (query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations after copy")
+}
+
+// A PR can introduce migrations that change the shape of the dev data.
+// Replay only dev's applied prefix before importing, then let the normal preview migration step finish.
+function migrateToDev(source: Database, apply: (dir: string) => void) {
+  const applied = query(source, "SELECT name FROM cf_migrations ORDER BY id")
+  const files = readdirSync(migrations)
+    .filter((file) => file.endsWith(".sql"))
+    .sort()
+  if (!applied.length || applied.some((row, i) => row.name !== files[i]))
+    throw Error("Dev migration history diverges from this PR")
+  const dir = mkdtempSync(join(tmpdir(), "preview-migrations-"))
+  try {
+    for (const file of files.slice(0, applied.length)) copyFileSync(join(migrations, file), join(dir, file))
+    apply(dir)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function seeded(target: Database) {
+  if (!query(target, "SELECT name FROM sqlite_schema WHERE type='table' AND name='_preview_seed_state'").length)
+    return false
+  const rows = query(target, "SELECT status FROM _preview_seed_state")
+  if (rows.length !== 1 || !["dev", "preserved"].includes(String(rows[0]?.status)))
+    throw Error("Invalid preview seed state")
+  if (query(target, "PRAGMA foreign_key_check").length) throw Error("Preview foreign key violations")
+  return true
+}
+
+export async function seedPreview(number: string | undefined, id: string, apply: (dir: string) => void) {
+  const target = remote(preview(number).storage)
+  if (target.id !== previewDatabase(id)) throw Error("Preview database changed before seeding")
+  if (seeded(target)) {
+    console.log("Keeping existing preview data")
+    return
+  }
+  const source = remote("prive-admin-dev")
+  migrateToDev(source, apply)
+  const { order } = compatibleTables(source, target)
+  const marker =
+    "CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);"
+  // Never reset a populated preview that predates the seed marker.
+  const occupied = batch(
+    target,
+    order.map((name) => `SELECT 1 FROM "${name}" LIMIT 1`),
+  )
+  if (occupied.some((rows) => rows.length)) {
+    batch(target, [marker, "INSERT INTO _preview_seed_state(status) VALUES ('preserved')"])
+    console.log("Preserved existing unmarked preview data")
+    return
+  }
+  const excluded = new Set(["sessions", "verifications", "passkey", "two_factor"])
+  const dump = await download(
+    source,
+    order.toReversed().filter((name) => !excluded.has(name)),
+  )
+  // CREATE without IF NOT EXISTS guards against racing imports. No DELETE or schema reset.
+  await upload(
+    target,
+    [
+      "PRAGMA defer_foreign_keys=ON;",
+      marker,
+      dump,
+      "UPDATE accounts SET access_token=NULL, refresh_token=NULL, id_token=NULL;",
+      "INSERT INTO _preview_seed_state(status) VALUES ('dev');",
+      "",
+    ].join("\n"),
+  )
+  if (!seeded(target)) throw Error("Missing preview seed marker after import")
+  console.log("Seeded preview from dev")
 }

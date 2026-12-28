@@ -34,7 +34,7 @@ switch (process.argv[2]) {
     const secret = process.env.BETTER_AUTH_SECRET
     if (!secret) throw Error("Missing auth secret")
     delete process.env.BETTER_AUTH_SECRET
-    process.env.PREVIEW_DATABASE_ID = prepare()
+    process.env.PREVIEW_DATABASE_ID = await prepare()
     const dir = mkdtempSync(join(tmpdir(), "preview-"))
     try {
       const file = join(dir, "secrets.json")

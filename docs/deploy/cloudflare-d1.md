@@ -157,8 +157,18 @@ The Worker uses that origin for auth and a PR-specific secret derived from the d
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
-Each push reuses them and applies pending migrations against `cf_migrations`. No shared data or
-users are copied. Use synthetic fixtures for authenticated testing. Approve only trusted code.
+On first deployment the workflow migrates D1 through the dev migration prefix, checks table
+compatibility, imports application data from `prive-admin-dev`, then runs any PR-only migrations.
+Sign in with a dev email and password as of the first seed. Active sessions, verifications,
+passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
+requiring a second factor should use a separate test account with password login. R2 files
+are not copied, so existing attachment metadata can refer to unavailable files.
+
+The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
+and apply pending migrations against `cf_migrations` without refreshing data. An unmarked preview
+with existing rows is marked as preserved. A failed marker lookup stops deployment. For import
+timeouts, inspect D1 import status before retrying. Only approve trusted code because the preview
+contains dev application data and password hashes.
 
 Closing or merging runs `vp run preview:cleanup` from main with the event's `PR_NUMBER`.
 It removes the native preview first, then its database, R2 objects and bucket.

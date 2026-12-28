@@ -1,5 +1,6 @@
 import { preview, previewDatabase, worker } from "../apps/web/preview.ts"
 import { migrations } from "./d1-client.ts"
+import { seedPreview } from "./d1-transfer.ts"
 
 type Cli = (...args: string[]) => unknown
 type Resource = { name: string; uuid?: string }
@@ -25,14 +26,16 @@ export function previewResources(number: string | undefined, cf: Cli) {
     return exact(result.buckets, name)
   }
 
-  function prepare() {
+  async function prepare(seed = seedPreview) {
     let id = database()
     if (!id) {
       cf("d1", "create", "--name", name)
       id = database()
       if (!id) throw Error("Preview database missing after creation")
     }
-    cf("d1", "migrations", "apply", id, "--dir", migrations, "--table", "cf_migrations")
+    const apply = (dir: string) => cf("d1", "migrations", "apply", id, "--dir", dir, "--table", "cf_migrations")
+    await seed(number, id, apply)
+    apply(migrations)
     if (!bucket()) cf("r2", "buckets", "create", "--name", name)
     return id
   }

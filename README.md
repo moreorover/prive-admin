@@ -117,5 +117,6 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
   environment-specific items such as `prive-admin-cloudflare-dev`.
 - GitHub Actions loads 1Password values after the matching GitHub environment
   approval. Dev and PR previews use `cf` for migrations and deployment. Production uses Alchemy.
-- Approved same-repository PRs get a native Worker Preview with an empty migrated D1 database
-  and private R2 bucket. The PR deployment links to the preview. Closing the PR removes all three.
+- Approved same-repository PRs get a native Worker Preview with a private R2 bucket and a
+  dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
+  preserve preview data. Closing the PR removes the preview, database and bucket.

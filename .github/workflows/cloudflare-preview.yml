@@ -52,7 +52,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/api-token
           BETTER_AUTH_SECRET: op://prive-admin/prive-admin-cloudflare-dev/better-auth/BETTER_AUTH_SECRET
 
-      - name: Migrate isolated storage and deploy native preview
+      - name: Seed once from dev, migrate and deploy native preview
         id: deploy
         run: vp run preview:deploy
 
