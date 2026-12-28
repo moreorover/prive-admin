@@ -3,7 +3,7 @@ name: Cloudflare Worker Preview
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
 
 permissions:
   contents: read
@@ -12,60 +12,45 @@ env:
   PR_NUMBER: ${{ github.event.pull_request.number }}
 
 jobs:
-  approve:
-    name: Approve preview
-    if: github.event.action != 'closed' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions: {}
-    concurrency: &approval
-      group: cloudflare-preview-approval-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    environment:
-      name: cloudflare-preview
-      deployment: false
-    steps:
-      - run: echo "Approved preview for $GITHUB_SHA"
-
-  dismiss:
-    name: Supersede preview approval
-    if: github.event.action == 'closed' || github.event.action == 'converted_to_draft'
-    runs-on: ubuntu-latest
-    permissions: {}
-    concurrency: *approval
-    steps:
-      - run: echo "PR closed or returned to draft"
-
   deploy:
     name: Deploy Preview
-    needs: approve
+    if: >-
+      github.event.action != 'closed' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    # Closing a PR queues cleanup behind any active migration or upload.
+    environment:
+      name: cloudflare-worker-preview
+      url: ${{ steps.deploy.outputs.url }}
     concurrency: &writer
       group: cloudflare-preview-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
-      - uses: ./.github/actions/cloudflare-auth
-        with:
-          stage: dev
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          BETTER_AUTH_SECRET: op://prive-admin/prive-admin-cloudflare-dev/better-auth/BETTER_AUTH_SECRET
-
       - name: Seed once from dev, migrate, deploy and verify native preview
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
         run: vp run preview:deploy
 
   cleanup:
     name: Remove Preview and Storage
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner
     permissions:
       contents: read
       pull-requests: read
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment:
+      name: cloudflare-worker-preview
+      deployment: false
     concurrency: *writer
     steps:
       - name: Check that the PR is still closed
@@ -73,18 +58,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e '.state == "closed"'
 
-      - name: Checkout Code
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           ref: main
 
       - uses: ./.github/actions/setup
 
-      - uses: ./.github/actions/cloudflare-auth
-        with:
-          stage: dev
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-
       - name: Delete native preview, D1 database and R2 contents and bucket
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: vp run preview:cleanup

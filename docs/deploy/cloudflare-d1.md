@@ -22,7 +22,10 @@ The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive
 Both the client and API use `https://prive.salon`. Existing users may need to sign in again.
 Leave `prive-admin-server-prod` and `api.prive.salon` in place for cached clients and rollback.
 
-For subsequent releases, run **Cloudflare Production Worker** on main after the workflow lands.
+For a release with no pending SQL, run **Cloudflare Production Worker** on main.
+For a release with new SQL, run **Cloudflare Production D1 Migrations** first and verify success,
+then run **Cloudflare Production Worker** on that revision. The current Worker continues serving
+traffic during the migration, so the SQL must remain compatible with it.
 The manual job shares the production approval gate and concurrency group with D1 migrations.
 It rejects stale commits, checks the prebuilt artifact, audits D1 and stops on pending migrations.
 It uploads a tagged version with the existing Better Auth secret and checks the production bindings
@@ -66,7 +69,7 @@ ledger before allowing any apply. A blank CLI ledger can cause replay of all his
 
 ## Unified development deployment
 
-Use the GitHub `cloudflare-dev` environment for releases. The workflow serializes all releases against
+Every push to `main` deploys to `cloudflare-worker-dev`. The workflow serializes all releases against
 the shared database. It builds with `vp run build:worker:dev` and dry-runs the same Build Output
 before loading credentials. The dev job only needs the account ID, API token and Better Auth secret.
 The CLI uploads the secret from a temporary JSON file with the version. Keep the existing 1Password
@@ -121,10 +124,23 @@ and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 ## GitHub Actions
 
 The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
-to install the frozen lockfile once. Jobs retain their own triggers, approvals, concurrency and
-checkout refs. The Cloudflare auth action resolves the selected stage's account and token through
-[1Password](https://github.com/1Password/load-secrets-action). Only Worker uploads supply the
-additional Better Auth reference. Migration-only and cleanup jobs never request it.
+to install the frozen lockfile once. Dev and preview use GitHub environment secrets directly.
+The repository's existing 1Password service token remains repository-scoped. Only the production
+workflows in this branch reference it. Production still requires the protected `cloudflare-prod`
+environment and loads credentials through [1Password](https://github.com/1Password/load-secrets-action).
+
+### Environment secrets
+
+| Environment | Allowed refs | Credentials |
+| --- | --- | --- |
+| `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID, API token and dev auth secret |
+| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` for merged PR cleanup | Dev Cloudflare account ID and API token, independent preview auth secret |
+
+For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in both environments
+from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. Keep dev's
+`BETTER_AUTH_SECRET` aligned with 1Password. The preview environment has its own randomly generated
+`BETTER_AUTH_SECRET`. Changing it invalidates existing preview sessions. Only upload steps request it.
+Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 
 ### Deployment decisions (cf 1.4.0)
 
@@ -141,40 +157,24 @@ additional Better Auth reference. Migration-only and cleanup jobs never request 
 - Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
   the frozen hashes, original timestamps or schema against a local replay.
 
-### Approvals and concurrency
+### Triggers and concurrency
 
-Only the **Approve dev** and **Approve preview** jobs wait for reviewers. Each uses
-[GitHub environment protection with `deployment: false`](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments).
-Approval alone does not publish a deployment. Check the downstream job result in Actions for the
-actual release status. The 1Password service token is a repository secret. Moving it to an
-environment would require revisiting this split because secrets do not pass through `needs`.
-
-- [Job concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
-  replaces outstanding approvals per PR and destination. Dev pushes and manual runs share an
-  approval group per Git ref. Closing a PR or converting it to draft supersedes pending reviews.
-- Deployments use the approved run’s commit. A newer push can supersede a waiting approval,
-  but an already approved job can still deploy its revision. Choose the latest run when retrying.
-- Dev writes serialize across all refs. Preview deployments and cleanup serialize per PR.
-  A new job can replace a pending job without interrupting an active migration, upload or cleanup.
-  Cleanup checks that the PR is still closed before deleting its storage.
-- Production continues to use its own manual workflows and shared production group.
-
-### Triggers
-
-- Pull requests deploy to dev through `.github/workflows/cloudflare-dev-deploy.yml` after `cloudflare-dev`
-  approval.
-- Pushes to `main` deploy to dev after approval. Production D1 uses a separate manual workflow
-  in `.github/workflows/cloudflare-prod-migrations.yml`.
-- Pull requests also run `.github/workflows/cloudflare-preview.yml` with a separate `cloudflare-preview` approval.
+- Only pushes to `main` deploy shared dev. Its workflow applies pending migrations automatically.
+- Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+  per PR. A newer pending job can replace an older pending job. Active deployments and migrations
+  finish uninterrupted. Cleanup checks that the PR is still closed before deleting resources.
+- Production D1 and Worker releases remain separate manual workflows with a shared production group.
 
 ## Native PR previews
 
-For a non-draft PR from this repository, approve the latest **Approve preview** job.
-The approved workflow runs `vp run preview:deploy` with dev credentials.
+Opening, reopening, updating or marking a PR ready triggers a preview when the PR targets
+`main`, comes from this repository, is not a draft, and the repository owner is both author
+and event actor. Review code before pushing because the preview runs with dev Cloudflare access.
+Fork and bot PRs do not deploy. The workflow runs `vp run preview:deploy`.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
-unified Worker in preview mode. After verification the Actions summary links to
+unified Worker in preview mode. After verification the GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
-The Worker uses that origin for auth and a PR-specific secret derived from the dev secret.
+The Worker uses that origin for auth and a PR-specific secret derived from the preview environment secret.
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
@@ -188,8 +188,7 @@ are not copied, so existing attachment metadata can refer to unavailable files.
 The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
 and apply pending migrations against `cf_migrations` without refreshing data. An unmarked preview
 with existing rows is marked as preserved. A failed marker lookup stops deployment. For import
-timeouts, inspect D1 import status before retrying. Only approve trusted code because the preview
-contains dev application data and password hashes.
+timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
 
 Closing or merging runs `vp run preview:cleanup` from main with the event's `PR_NUMBER`.
 It removes the native preview first, then its database, R2 objects and bucket.

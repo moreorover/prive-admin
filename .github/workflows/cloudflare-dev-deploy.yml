@@ -1,68 +1,39 @@
 name: Cloudflare Dev Deploy
 
 on:
-  pull_request:
-    branches:
-      - main
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
   push:
-    branches:
-      - main
-  workflow_dispatch:
+    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: cloudflare-dev
+  cancel-in-progress: false
+
 jobs:
-  approve:
-    name: Approve dev
-    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && !github.event.pull_request.draft)
-    runs-on: ubuntu-latest
-    permissions: {}
-    concurrency: &approval
-      group: cloudflare-dev-approval-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
-    environment:
-      name: cloudflare-dev
-      deployment: false
-    steps:
-      - run: echo "Approved dev for $GITHUB_SHA"
-
-  dismiss:
-    name: Supersede dev approval
-    if: github.event.action == 'closed' || github.event.action == 'converted_to_draft'
-    runs-on: ubuntu-latest
-    permissions: {}
-    concurrency: *approval
-    steps:
-      - run: echo "PR closed or returned to draft"
-
   deploy:
     name: Deploy unified dev Worker with cf
-    needs: approve
     runs-on: ubuntu-latest
-    # All PRs and refs write the same dev database. Never cancel an active writer.
-    concurrency:
-      group: cloudflare-dev
-      cancel-in-progress: false
+    environment:
+      name: cloudflare-worker-dev
+      url: https://prive-admin-web-dev.moreorover.workers.dev
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
       - name: Build and dry-run the unified dev Worker
         run: vp run build:worker:dev
 
-      - uses: ./.github/actions/cloudflare-auth
-        with:
-          stage: dev
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          BETTER_AUTH_SECRET: op://prive-admin/prive-admin-cloudflare-dev/better-auth/BETTER_AUTH_SECRET
-
       - name: Apply dev D1 migrations with cf
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: vp run db:migrate:dev
 
       - name: Deploy validated dev build and verify the SPA and APIs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
         run: vpx ./scripts/dev-worker.ts

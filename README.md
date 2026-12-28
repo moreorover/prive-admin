@@ -114,14 +114,11 @@ prive-admin-tanstack/
 Deployments target Cloudflare Workers, D1, and R2. The authoritative deploy
 runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
-- Pull requests to `main` run source checks and the environment-gated
-  Cloudflare dev deployment.
-- Pushes to `main` run the environment-gated Cloudflare dev deployment. Production D1 migrations
-  and Worker releases use separate manual workflows on main with `cloudflare-prod` approval.
-- Runtime values live in the 1Password vault `prive-admin`, in
-  environment-specific items such as `prive-admin-cloudflare-dev`.
-- GitHub Actions loads 1Password values after the matching GitHub environment
-  approval. All environments use `cf` for migrations and deployment.
-- Approved same-repository PRs get a native Worker Preview with a private R2 bucket and a
+- Owner-authored, non-draft PRs from this repository get an automatic preview on owner pushes.
+  Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
+- Production stays manual on `main` with `cloudflare-prod` approval. Run **Cloudflare Production
+  D1 Migrations** first only when SQL is pending, then **Cloudflare Production Worker**.
+- Dev and preview use GitHub environment secrets. Production uses 1Password.
+- Each preview has a private R2 bucket and a
   dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
   preserve preview data. Closing the PR removes the preview, database and bucket.
