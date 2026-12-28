@@ -9,16 +9,13 @@ import { requireSession } from "./session"
 
 export const statementAttachmentRoutes = new Hono()
 
-statementAttachmentRoutes.post("/upload", async (c) => {
-  const session = await requireSession(c.req.raw)
-  if (!session) return c.json({ error: "Unauthorized" }, 401)
-
-  const formData = await c.req.raw.formData()
+statementAttachmentRoutes.post("/upload", requireSession, async (c) => {
+  const formData = await c.req.formData()
   const rawEntryId = formData.get("entryId")
   const entryId = typeof rawEntryId === "string" && rawEntryId.length > 0 ? rawEntryId : null
-  const file = formData.get("file") as globalThis.File | null
+  const file = formData.get("file")
 
-  if (!file) return c.json({ error: "No file provided" }, 400)
+  if (!file || typeof file === "string") return c.json({ error: "No file provided" }, 400)
 
   try {
     const row = await uploadBankStatementAttachment({
@@ -26,7 +23,7 @@ statementAttachmentRoutes.post("/upload", async (c) => {
       fileName: file.name,
       contentType: file.type || "application/octet-stream",
       size: file.size,
-      uploadedById: session.user.id,
+      uploadedById: c.var.session.user.id,
       body: new Uint8Array(await file.arrayBuffer()),
     })
     return c.json(row)
@@ -36,10 +33,7 @@ statementAttachmentRoutes.post("/upload", async (c) => {
   }
 })
 
-statementAttachmentRoutes.get("/preview", async (c) => {
-  const session = await requireSession(c.req.raw)
-  if (!session) return c.json({ error: "Unauthorized" }, 401)
-
+statementAttachmentRoutes.get("/preview", requireSession, async (c) => {
   const id = c.req.query("id")
   if (!id) return c.json({ error: "Missing id" }, 400)
 
@@ -50,10 +44,7 @@ statementAttachmentRoutes.get("/preview", async (c) => {
   }
 })
 
-statementAttachmentRoutes.get("/export", async (c) => {
-  const session = await requireSession(c.req.raw)
-  if (!session) return c.json({ error: "Unauthorized" }, 401)
-
+statementAttachmentRoutes.get("/export", requireSession, async (c) => {
   const year = Number(c.req.query("year"))
   const month = Number(c.req.query("month"))
   const bankAccountId = c.req.query("bankAccountId") || undefined
