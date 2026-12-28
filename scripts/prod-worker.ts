@@ -1,81 +1,50 @@
 import assert from "node:assert/strict"
 
-import { cf } from "./cf.ts"
+import {
+  legacyDomain,
+  legacyWorker,
+  productionDomain as domain,
+  productionOrigin as origin,
+  productionWorker as worker,
+} from "../apps/web/cloudflare.config.ts"
+import { activeVersion, cf, checkProductionVersion, uploadProductionVersion } from "./cf.ts"
 import { remote } from "./d1-client.ts"
 import { audit } from "./d1-history.ts"
-import { verifyWorker } from "./verify-worker.ts"
+import { reportDeployment, verifyWorker } from "./verify-worker.ts"
 
-const worker = "prive-admin-web-prod"
-const origin = "https://prive.salon"
-const legacy = "https://api.prive.salon"
-const versionPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
+const legacy = `https://${legacyDomain}`
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env
 assert(account && token, "Missing production credentials")
 
 type Domain = { service: string; hostname: string }
-type Deployments = { deployments: { versions: { version_id: string; percentage: number }[] }[] }
-type Version = {
-  id: string
-  annotations: Record<string, string>
-  resources: { bindings: Array<{ name: string; type: string; id?: string; bucket_name?: string; text?: string }> }
-}
-
-async function metadata<T>(path: string) {
+async function current(name: string, hostname: string) {
+  const path = "workers/domains?service=" + name
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(15000),
   })
-  const data = (await response.json()) as { success: boolean; result: T }
+  const data = (await response.json()) as { success: boolean; result: Domain[] }
   assert(response.ok && data.success, `Could not inspect ${path}`)
-  return data.result
+  assert(data.result.some((d) => d.service === name && d.hostname === hostname))
+  return activeVersion(name)
 }
 
-async function current(name: string, hostname: string) {
-  const domains = await metadata<Domain[]>("workers/domains?service=" + name)
-  assert(domains.some((d) => d.service === name && d.hostname === hostname))
-  const { deployments } = await metadata<Deployments>(`workers/scripts/${name}/deployments`)
-  const versions = deployments[0]?.versions
-  assert(versions?.length === 1 && versions[0]?.percentage === 100, "Refusing to replace a traffic split")
-  const id: string = versions[0].version_id
-  assert(versionPattern.test(id))
-  return id
-}
-
-async function checkVersion(id: string, db: string, tag?: string) {
-  const v = await metadata<Version>(`workers/scripts/${worker}/versions/${id}`)
-  assert.equal(v.id, id)
-  if (tag) assert.equal(v.annotations["workers/tag"], tag)
-  const bindings = Object.fromEntries(v.resources.bindings.map((b) => [b.name, b]))
-  assert(bindings.DB?.type === "d1" && bindings.DB.id === db)
-  assert(bindings.UPLOADS_BUCKET?.type === "r2_bucket" && bindings.UPLOADS_BUCKET.bucket_name === "prive-admin-prod")
-  assert.equal(bindings.BETTER_AUTH_SECRET?.type, "secret_text")
-  assert.equal(bindings.CORS_ORIGIN?.text, origin)
-  assert.equal(bindings.BETTER_AUTH_URL?.text, origin)
-  assert.equal(bindings.NODE_ENV?.text, "production")
-}
-
-async function release(db: string, previous: string, secret: string, sha: string) {
-  const tag = sha.slice(0, 12)
-  const { stdout, stderr } = cf(
-    ["workers", "versions", "create", "--prebuilt", "--mode", "prod", "--worker", worker, "--tag", tag],
-    secret,
-  )
-  const id = (stdout + "\n" + stderr).match(/Worker Version ID:\s*([a-f0-9-]+)/)?.[1]
-  assert(id && versionPattern.test(id), "Cannot identify uploaded version. Traffic was not promoted.")
-  await checkVersion(id, db, tag)
+async function release(db: string, previous: string, secret: string, tag: string) {
+  const id = uploadProductionVersion(tag, secret)
+  checkProductionVersion(id, db, tag)
   const args = [
     "workers",
     "deployments",
     "create",
-    "--worker",
-    worker,
+    "--mode",
+    "prod",
     "--strategy",
     "percentage",
     "--versions",
     JSON.stringify([{ version_id: id, percentage: 100 }]),
   ]
   cf([...args, "--dry-run"])
-  assert.equal(await current(worker, "prive.salon"), previous, "Live version changed during upload")
+  assert.equal(await current(worker, domain), previous, "Live version changed during upload")
   console.log(`Promoting ${id}. Previous web version ${previous}`)
   cf(args)
   return id
@@ -91,16 +60,19 @@ assert(
   report.legacy === 10 && !report.pending.length && !report.missing.length,
   "Production migrations must be current",
 )
-const previous = await current(worker, "prive.salon")
-const api = await current("prive-admin-server-prod", "api.prive.salon")
+const previous = await current(worker, domain)
+const api = await current(legacyWorker, legacyDomain)
 let expected = previous
+let tag: string | undefined
 if (action === "release") {
   const { GITHUB_REF, GITHUB_SHA, GITHUB_EVENT_NAME } = process.env
   assert(GITHUB_REF === "refs/heads/main" && GITHUB_EVENT_NAME === "workflow_dispatch" && GITHUB_SHA && secret)
-  expected = await release(db.id, previous, secret, GITHUB_SHA)
+  tag = GITHUB_SHA.slice(0, 12)
+  expected = await release(db.id, previous, secret, tag)
 }
 await verifyWorker(origin, legacy)
-assert.equal(await current(worker, "prive.salon"), expected)
-assert.equal(await current("prive-admin-server-prod", "api.prive.salon"), api)
-await checkVersion(expected, db.id)
+assert.equal(await current(worker, domain), expected)
+assert.equal(await current(legacyWorker, legacyDomain), api)
+checkProductionVersion(expected, db.id, tag)
+if (action === "release") reportDeployment(origin)
 console.log(`Verified unified Worker ${expected} and rollback API ${api}`)

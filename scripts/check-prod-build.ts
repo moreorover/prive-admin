@@ -4,6 +4,13 @@ import { randomBytes } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs"
 import { resolve } from "node:path"
 
+import {
+  legacyDevHost,
+  legacyDomain,
+  productionDomain,
+  productionOrigin as origin,
+  productionWorker,
+} from "../apps/web/cloudflare.config.ts"
 import databases from "../apps/web/d1.json" with { type: "json" }
 
 const output = resolve(import.meta.dirname, "../apps/web/.cloudflare/output/v1")
@@ -14,9 +21,8 @@ assert.deepEqual(root.buildContext, { mode: "prod", isPreview: false })
 assert.deepEqual(readdirSync(resolve(output, "workers")), ["default"])
 const dir = resolve(output, "workers/default")
 const worker = JSON.parse(readFileSync(resolve(dir, "worker.config.json"), "utf8"))
-const origin = "https://prive.salon"
-assert.equal(worker.name, "prive-admin-web-prod")
-assert.deepEqual(worker.domains, ["prive.salon"])
+assert.equal(worker.name, productionWorker)
+assert.deepEqual(worker.domains, [productionDomain])
 assert.equal(worker.compatibilityDate, "2026-08-01")
 assert.deepEqual(worker.compatibilityFlags, ["nodejs_compat"])
 assert.notEqual(databases.prod, databases.dev)
@@ -95,10 +101,7 @@ try {
   for (const file of readdirSync(assets, { recursive: true, encoding: "utf8" })) {
     if (file.endsWith(".js")) {
       const code = readFileSync(resolve(assets, file), "utf8")
-      assert.ok(
-        !/api\.prive\.salon|prive-admin-server-dev\.moreorover\.workers\.dev/.test(code),
-        `Unexpected split API origin in ${file}`,
-      )
+      assert.ok(!code.includes(legacyDomain) && !code.includes(legacyDevHost), `Unexpected split API origin in ${file}`)
     }
   }
   const health = await mf.dispatchFetch(origin + "/trpc/healthCheck")

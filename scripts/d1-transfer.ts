@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { preview, previewDatabase } from "../apps/web/preview.ts"
+import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
 import { type Database, batch, migrate, migrations, query, remote } from "./d1-client.ts"
 
 // cf 1.4 has no D1 bulk export/import commands. Use Cloudflare's polling API for SQL files.

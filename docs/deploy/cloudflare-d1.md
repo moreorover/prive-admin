@@ -16,6 +16,10 @@
 - Legacy production API: `https://api.prive.salon`
 - Production SPA and API: `https://prive.salon`
 
+GitHub links each deployment to the origin that passed verification. The production domain and
+Workers subdomain live in [cloudflare.config.ts](../../apps/web/cloudflare.config.ts). Preview deployments
+also check that Cloudflare returned the expected PR URL. No GitHub URL variables are required.
+
 ## Unified production releases
 
 The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive-admin-web-prod`.
@@ -87,8 +91,8 @@ fields for recovery.
 The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
 The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
 The workflow runs `vp run db:migrate:dev` and deploys the validated artifact with
-`--prebuilt --mode dev --worker prive-admin-web-dev --no-provision`. It runs the shared smoke checks
-on that same origin. Existing sessions on the former API hostname may require signing in again.
+`cf deploy --prebuilt --mode dev --no-provision`. A separate step runs the shared smoke checks
+without deployment credentials. Existing sessions on the former API hostname may require signing in again.
 
 Leave the old API Worker, D1 database, R2 bucket and legacy state in place. Do not approve
 a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
@@ -154,8 +158,8 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 ### Deployment decisions (cf 1.4.0)
 
 - [Build Output and deployment](https://developers.cloudflare.com/cf/projects/) support reusing
-  a checked build. Dev uses `cf deploy --prebuilt --no-provision`. Production uses
-  `cf workers versions create --prebuilt` and `cf workers deployments create` separately so the
+  a checked build. Dev uses `cf deploy --prebuilt --mode dev --no-provision`. Production uses
+  `cf workers versions create --prebuilt --mode prod` and `cf workers deployments create` separately so the
   release can inspect bindings and recheck traffic before promotion. It leaves triggers alone.
 - `scripts/cf.ts` runs the pinned workspace CLI. It passes a private, disposable JSON
   [secrets file](https://developers.cloudflare.com/api/tooling/workers/versions/create/)

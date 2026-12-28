@@ -1,7 +1,34 @@
 import { bindings, defineConfig } from "cf/config"
 
 import databases from "./d1.json" with { type: "json" }
-import { preview, previewDatabase, worker } from "./preview.ts"
+
+export const productionDomain = "prive.salon"
+export const productionOrigin = `https://${productionDomain}`
+export const legacyDomain = `api.${productionDomain}`
+export const productionWorker = "prive-admin-web-prod"
+export const legacyWorker = "prive-admin-server-prod"
+
+const workersDomain = "moreorover.workers.dev"
+export const legacyDevHost = `prive-admin-server-dev.${workersDomain}`
+export const devWorker = "prive-admin-web-dev"
+const devHost = `${devWorker}.${workersDomain}`
+export const devOrigin = `https://${devHost}`
+
+export function preview(pr: string | undefined) {
+  if (!pr || !/^[1-9]\d{0,14}$/.test(pr)) throw Error("Expected a positive PR number")
+  const name = `pr-${pr}`
+  return {
+    name,
+    storage: `prive-admin-preview-${name}`,
+    origin: `https://${name}-${devHost}`,
+  }
+}
+
+export function previewDatabase(id: string | undefined) {
+  if (!id || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) || Object.values(databases).includes(id))
+    throw Error("Expected a dedicated preview database ID")
+  return id
+}
 
 export default defineConfig(({ mode, isPreview }) => {
   if (Boolean(isPreview) !== (mode === "preview")) throw Error("Use cf previews deploy --mode preview")
@@ -10,15 +37,13 @@ export default defineConfig(({ mode, isPreview }) => {
     throw Error("Unknown Worker mode. Use development, dev, preview or prod")
   const prod = mode === "prod"
   const deployed = prod || mode === "dev" || !!pr
-  const origin = prod
-    ? "https://prive.salon"
-    : (pr?.origin ?? (deployed ? "https://prive-admin-web-dev.moreorover.workers.dev" : "http://localhost:3001"))
+  const origin = prod ? productionOrigin : (pr?.origin ?? (deployed ? devOrigin : "http://localhost:3001"))
 
   return {
     worker: {
-      name: prod ? "prive-admin-web-prod" : deployed ? worker : "prive-admin-local",
+      name: prod ? productionWorker : deployed ? devWorker : "prive-admin-local",
       entrypoint: prod ? "../server/src/production.ts" : "../server/src/index.ts",
-      domains: prod ? ["prive.salon"] : undefined,
+      domains: prod ? [productionDomain] : undefined,
       compatibilityDate: "2026-08-01",
       compatibilityFlags: ["nodejs_compat"],
       workersDev: deployed,

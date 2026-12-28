@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { appendFileSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
+import { devOrigin } from "../apps/web/cloudflare.config.ts"
 import { web } from "./cf.ts"
 
 async function get(url: string, status = 200) {
@@ -43,4 +44,14 @@ export async function verifyWorker(origin: string, legacy?: string) {
       await sleep(5000)
     }
   }
+}
+
+export function reportDeployment(origin: string) {
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${new URL(origin).origin}\n`)
+}
+
+if (import.meta.main) {
+  assert.equal(process.argv[2], "dev")
+  await verifyWorker(devOrigin)
+  reportDeployment(devOrigin)
 }

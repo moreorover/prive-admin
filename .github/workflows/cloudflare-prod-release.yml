@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: cloudflare-prod
-      url: https://prive.salon
+      url: ${{ steps.deploy.outputs.url }}
     permissions:
       contents: read
 
@@ -52,6 +52,7 @@ jobs:
         run: *check-main
 
       - name: Audit D1, publish web version and verify both origins
+        id: deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}

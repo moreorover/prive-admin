@@ -1,4 +1,4 @@
-import { preview, previewDatabase, worker } from "../apps/web/preview.ts"
+import { preview, previewDatabase, devWorker } from "../apps/web/cloudflare.config.ts"
 import { migrations } from "./d1-client.ts"
 import { seedPreview } from "./d1-transfer.ts"
 
@@ -29,9 +29,9 @@ export function previewResources(number: string | undefined, cf: Cli) {
   async function prepare(seed = seedPreview) {
     let id = database()
     if (!id) {
-      cf("d1", "create", "--name", name)
-      id = database()
-      if (!id) throw Error("Preview database missing after creation")
+      const created = cf("d1", "create", "--name", name) as Resource | undefined
+      if (created?.name !== name) throw Error("Unexpected preview database after creation")
+      id = previewDatabase(created.uuid)
     }
     const apply = (dir: string) => cf("d1", "migrations", "apply", id, "--dir", dir, "--table", "cf_migrations")
     await seed(number, id, apply)
@@ -41,7 +41,7 @@ export function previewResources(number: string | undefined, cf: Cli) {
   }
 
   function cleanup() {
-    cf("previews", "delete", pr.name, "--worker", worker, "--force")
+    cf("previews", "delete", pr.name, "--worker", devWorker, "--force")
     const id = database()
     if (id) cf("d1", "delete", id, "--force")
     if (!bucket()) return

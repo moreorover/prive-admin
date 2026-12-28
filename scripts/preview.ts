@@ -1,10 +1,8 @@
 import { createHmac } from "node:crypto"
-import { appendFileSync } from "node:fs"
 
-import { worker } from "../apps/web/preview.ts"
 import { cf, cfJson } from "./cf.ts"
 import { previewResources } from "./preview-resources.ts"
-import { verifyWorker } from "./verify-worker.ts"
+import { reportDeployment, verifyWorker } from "./verify-worker.ts"
 
 const { pr, prepare, cleanup } = previewResources(process.env.PR_NUMBER, cfJson)
 if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN)
@@ -16,16 +14,13 @@ switch (process.argv[2]) {
     delete process.env.BETTER_AUTH_SECRET
     process.env.PREVIEW_DATABASE_ID = await prepare()
     const key = createHmac("sha256", secret).update(`prive-admin:preview:${pr.name}`).digest("hex")
-    const { stdout } = cf(
-      ["previews", "deploy", "--mode", "preview", "--preview-name", pr.name, "--worker", worker],
-      key,
-    )
+    const { stdout } = cf(["previews", "deploy", "--mode", "preview", "--preview-name", pr.name], key)
     const result = JSON.parse(stdout)
     console.log(result)
     if (result?.preview_name !== pr.name || !result.preview_urls?.includes(pr.origin))
       throw Error("Unexpected preview name")
     await verifyWorker(pr.origin)
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${pr.origin}\n`)
+    reportDeployment(pr.origin)
     break
   }
   case "cleanup":
