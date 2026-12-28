@@ -4,58 +4,65 @@ import {
   uploadBankStatementAttachment,
 } from "@prive-admin-tanstack/application/services"
 import { Hono } from "hono"
+import { defineHandler } from "hono/handler"
 
 import { requireSession } from "./session"
+import { exportQuery, parseUpload, previewQuery } from "./validation"
 
 export const statementAttachmentRoutes = new Hono()
 
-statementAttachmentRoutes.post("/upload", requireSession, async (c) => {
-  const formData = await c.req.formData()
-  const rawEntryId = formData.get("entryId")
-  const entryId = typeof rawEntryId === "string" && rawEntryId.length > 0 ? rawEntryId : null
-  const file = formData.get("file")
+statementAttachmentRoutes.post(
+  "/upload",
+  defineHandler(requireSession, async (c) => {
+    const upload = parseUpload(await c.req.formData())
+    if (!upload.success) return c.json({ error: "No file provided" }, 400)
+    const { entryId, file } = upload.data
 
-  if (!file || typeof file === "string") return c.json({ error: "No file provided" }, 400)
+    try {
+      const row = await uploadBankStatementAttachment({
+        entryId,
+        fileName: file.name,
+        contentType: file.type || "application/octet-stream",
+        size: file.size,
+        uploadedById: c.var.session.user.id,
+        body: new Uint8Array(await file.arrayBuffer()),
+      })
+      return c.json(row)
+    } catch (error) {
+      console.error("[statement-attachment upload]", error)
+      return c.json({ error: "Upload failed" }, 500)
+    }
+  }),
+)
 
+const preview = defineHandler({
+  query(value, c) {
+    const result = previewQuery.safeParse(value)
+    return result.success ? result.data : c.json({ error: "Missing id" }, 400)
+  },
+})(requireSession, async (c, { query }) => {
   try {
-    const row = await uploadBankStatementAttachment({
-      entryId,
-      fileName: file.name,
-      contentType: file.type || "application/octet-stream",
-      size: file.size,
-      uploadedById: c.var.session.user.id,
-      body: new Uint8Array(await file.arrayBuffer()),
-    })
-    return c.json(row)
-  } catch (error) {
-    console.error("[statement-attachment upload]", error)
-    return c.json({ error: "Upload failed" }, 500)
-  }
-})
-
-statementAttachmentRoutes.get("/preview", requireSession, async (c) => {
-  const id = c.req.query("id")
-  if (!id) return c.json({ error: "Missing id" }, 400)
-
-  try {
-    return await getBankStatementAttachmentPreviewResponse(id)
+    return await getBankStatementAttachmentPreviewResponse(query.id)
   } catch {
     return c.json({ error: "Not found" }, 404)
   }
 })
 
-statementAttachmentRoutes.get("/export", requireSession, async (c) => {
-  const year = Number(c.req.query("year"))
-  const month = Number(c.req.query("month"))
-  const bankAccountId = c.req.query("bankAccountId") || undefined
-
-  if (!Number.isInteger(year) || year < 2000 || year > 9999) return c.json({ error: "Invalid year" }, 400)
-  if (!Number.isInteger(month) || month < 1 || month > 12) return c.json({ error: "Invalid month" }, 400)
-
+const exportAttachments = defineHandler({
+  query(value, c) {
+    const result = exportQuery.safeParse(value)
+    if (result.success) return result.data
+    const error = result.error.issues[0]?.path[0] === "year" ? "Invalid year" : "Invalid month"
+    return c.json({ error }, 400)
+  },
+})(requireSession, async (c, { query }) => {
   try {
-    return await exportBankStatementAttachmentsResponse({ year, month, bankAccountId })
+    return await exportBankStatementAttachmentsResponse(query)
   } catch (error) {
     console.error("[statement-attachment export]", error)
     return c.json({ error: "Export failed" }, 500)
   }
 })
+
+statementAttachmentRoutes.get("/preview", preview)
+statementAttachmentRoutes.get("/export", exportAttachments)
