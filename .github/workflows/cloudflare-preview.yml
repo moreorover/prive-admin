@@ -7,9 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: Closed PR number to clean up
+        description: PR number
         required: true
         type: number
+      approval:
+        description: Approved preview run ID (leave empty for cleanup)
+        type: string
 
 permissions:
   contents: read
@@ -18,8 +21,8 @@ env:
   PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
 
 jobs:
-  deploy:
-    name: Deploy Preview
+  approve:
+    name: Approve Preview
     if: >-
       github.event_name == 'pull_request' && github.event.action != 'closed' &&
       !github.event.pull_request.draft &&
@@ -27,26 +30,23 @@ jobs:
       github.event.pull_request.user.login == github.repository_owner &&
       github.actor == github.repository_owner
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    concurrency: &review
+      group: cloudflare-preview-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     environment:
       name: cloudflare-worker-preview
-      url: ${{ steps.deploy.outputs.url }}
-    concurrency: &writer
-      group: cloudflare-preview-${{ github.event.pull_request.number || inputs.pr }}
-      cancel-in-progress: false
+      deployment: false
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-
-      - name: Seed once from dev, migrate, deploy and verify native preview
-        id: deploy
+      - name: Request approved preview on main
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-        run: vp run preview:deploy
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cloudflare-preview.yml --repo "$GITHUB_REPOSITORY" --ref main -f pr="$PR_NUMBER" -f approval="$GITHUB_RUN_ID"
 
   # Unmerged closes run on a PR ref. Keep Cloudflare credentials restricted to main.
   request-cleanup:
+    concurrency: *review
     if: >-
       github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -60,9 +60,62 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run cloudflare-preview.yml --repo "$GITHUB_REPOSITORY" --ref main -f pr="$PR_NUMBER"
 
+  deploy:
+    name: Deploy Preview
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.actor == 'github-actions[bot]' && github.run_attempt == 1 && inputs.approval != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    environment:
+      name: cloudflare-worker-preview-deploy
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency: &writer
+      group: cloudflare-preview-${{ inputs.pr }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      # Dispatch inputs alone are not authorization. Check the approval and pin the reviewed revision.
+      - name: Verify the approved run and current open PR
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVAL: ${{ inputs.approval }}
+        shell: bash
+        run: |
+          [[ "$APPROVAL" =~ ^[1-9][0-9]*$ ]]
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$APPROVAL"
+          gh api "$run/approvals" |
+            jq -e 'any(.[]; .state == "approved" and any(.environments[]; .name == "cloudflare-worker-preview"))'
+          sha=$(gh api "$run" | jq -er '
+            select(.event == "pull_request" and .path == ".github/workflows/cloudflare-preview.yml"
+              and .head_repository.full_name == env.GITHUB_REPOSITORY
+              and any(.pull_requests[]; (.number | tostring) == env.PR_NUMBER)) | .head_sha')
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            jq -e --arg sha "$sha" '.state == "open" and (.draft | not) and .base.ref == "main" and
+              .head.repo.full_name == env.GITHUB_REPOSITORY and .user.login == env.GITHUB_REPOSITORY_OWNER and .head.sha == $sha'
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.review.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      - name: Seed once from dev, migrate, deploy and verify native preview
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+        run: vp run preview:deploy
+
   cleanup:
     name: Remove Preview and Storage
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approval == ''
     permissions:
       contents: read
       pull-requests: read
@@ -81,7 +134,6 @@ jobs:
               .head.repo.full_name == env.GITHUB_REPOSITORY and .user.login == env.GITHUB_REPOSITORY_OWNER'
 
       - uses: actions/checkout@v7
-
       - uses: ./.github/actions/setup
 
       - name: Delete native preview, D1 database and R2 contents and bucket
