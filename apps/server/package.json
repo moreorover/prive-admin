@@ -4,7 +4,10 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "hono:routes": "hono routes hono.routes.ts --verbose",
+    "hono:request": "cd ../web && hono request --runtime vite",
+    "hono:smoke": "cd ../web && hono batch ../server/hono.smoke.jsonl --runtime vite --compact | vpx ../server/check-hono-batch.mjs"
   },
   "dependencies": {
     "@hono/trpc-server": "catalog:",
@@ -15,6 +18,7 @@
     "hono": "catalog:"
   },
   "devDependencies": {
+    "@hono/cli": "catalog:",
     "@prive-admin-tanstack/config": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
