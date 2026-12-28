@@ -3,7 +3,6 @@
 ## Resources
 
 - Unified dev Worker: `prive-admin-web-dev`
-- Legacy dev API retained for rollback: `prive-admin-server-dev`
 - Dev D1 database: `prive-admin-dev`
 - Dev R2 uploads bucket: `prive-admin-dev`
 - Legacy production API retained for rollback: `prive-admin-server-prod`
@@ -11,7 +10,6 @@
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
-- Legacy dev API URL: `https://prive-admin-server-dev.moreorover.workers.dev`
 - Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
 - Legacy production API: `https://api.prive.salon`
 - Production SPA and API: `https://prive.salon`
@@ -96,10 +94,11 @@ The workflow runs `vp run db:migrate:dev` and deploys the validated artifact wit
 `cf deploy --prebuilt --mode dev --no-provision`. A separate step runs the shared smoke checks
 without deployment credentials. Existing sessions on the former API hostname may require signing in again.
 
-Leave the old API Worker, D1 database, R2 bucket and legacy state in place. Do not approve
-a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
-previous healthy unified version of `prive-admin-web-dev` under Workers deployments. The last split
-client used version `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` and requires the legacy API.
+The standalone dev Worker `prive-admin-server-dev` was retired on 2026-12-28. Preserve the shared
+D1 database, R2 bucket and legacy state. Do not approve a pre-cutover dev workflow or destroy
+the old stack. For rollback, select a healthy unified version of `prive-admin-web-dev` under
+Workers deployments. Split clients through `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` require
+the retired API and cannot serve as rollback targets.
 A Worker rollback does not revert database changes.
 
 ## Development D1 ownership
@@ -235,8 +234,8 @@ See the [cutover record](production-cutover-plan.md).
 
 ## Validation
 
-- On dev, open `/login` and verify `/trpc/healthCheck` returns JSON with `OK`. On the split API, open `/` and confirm `OK`.
-- Open server `/api/auth/get-session`.
+- On dev, open `/login` and verify `/trpc/healthCheck` returns JSON with `OK`.
+- Check `/api/auth/get-session` on the same dev origin.
 - Log in with an existing user.
 - Open `/dashboard`, `/customers`, `/calendar`, `/cash`, `/legal-entities`, and `/documents`.
 - Check Cloudflare D1 query metrics after smoke testing.
