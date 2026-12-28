@@ -22,14 +22,24 @@ The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive
 Both the client and API use `https://prive.salon`. Existing users may need to sign in again.
 Leave `prive-admin-server-prod` and `api.prive.salon` in place for cached clients and rollback.
 
-For a release with no pending SQL, run **Cloudflare Production Worker** on main.
-For a release with new SQL, run **Cloudflare Production D1 Migrations** first and verify success,
-then run **Cloudflare Production Worker** on that revision. The current Worker continues serving
-traffic during the migration, so the SQL must remain compatible with it.
-The manual job shares the production approval gate and concurrency group with D1 migrations.
-It rejects stale commits, checks the prebuilt artifact, audits D1 and stops on pending migrations.
-It uploads a tagged version with the existing Better Auth secret and checks the production bindings
-before routing all web traffic to it. It never deploys triggers or the legacy API. It does not apply SQL.
+After the workflow lands on `main`, open **Actions → Cloudflare Production Release → Run workflow**
+and select `main`. Review the selected commit and any pending SQL before granting the single
+`cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
+first. Both live Workers must remain compatible with the new schema while the release runs.
+
+The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
+
+1. Build, validate and dry-run the production artifact before loading credentials. Reject a stale revision.
+2. Audit the pinned D1 database, apply pending SQL and verify the resulting history. When there
+   is no pending SQL, the same step verifies the existing baseline and continues.
+3. Check `main` again. The release script independently audits D1 and refuses any pending migration.
+4. Upload the tagged web version, verify bindings and confirm the current traffic allocation
+   before promotion. Verify both origins after promotion. The job leaves triggers and the legacy API intact.
+
+If migration or verification fails before upload, no new Worker is published. SQL already applied
+remains in D1 even if a later step fails. Inspect the migration history and current traffic before
+retrying. If `main` advanced, dispatch a fresh release for the new revision. Never automatically
+revert D1 as part of a Worker rollback.
 
 The release log records the previous web version. Verify that both origins pass health, session
 and protected export checks, and confirm the new client assets. To repeat verification independently,
@@ -56,11 +66,10 @@ contains the ten original filenames and timestamps through 0009 in Alchemy ID or
 All five columns of `d1_migrations` remain intact. The post-change audit verified the schema,
 hashes, timestamps and foreign keys. Table counts matched, with no pending SQL or backfill replay.
 
-Run `vp run db:history --target prod` for a read-only audit. Use **Cloudflare Production D1 Migrations**
-on main after the workflow lands. It is manual, requires `cloudflare-prod` approval, rejects stale
-SHAs and uses only the production Cloudflare account ID and API token from 1Password.
-It runs `vp run db:migrate:prod --yes` with the pinned UUID, migration directory and `cf_migrations`
-table. It cannot build or release Workers. Never use bare remote migration commands.
+Run `vp run db:history --target prod` for a read-only audit. The release job runs
+`vp run db:migrate:prod --yes` with the pinned UUID, migration directory and `cf_migrations`
+table. The migration step receives only the Cloudflare account ID and API token. The Worker
+step also receives the Better Auth secret. Never use bare remote migration commands.
 
 Before approving future SQL, review the exact pending files, check compatibility with both live Workers,
 take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
@@ -126,7 +135,7 @@ and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
 to install the frozen lockfile once. Dev and preview use GitHub environment secrets directly.
 The repository's existing 1Password service token remains repository-scoped. Only the production
-workflows in this branch reference it. Production still requires the protected `cloudflare-prod`
+release workflow references it. Production still requires the protected `cloudflare-prod`
 environment and loads credentials through [1Password](https://github.com/1Password/load-secrets-action).
 
 ### Environment secrets
@@ -163,7 +172,7 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 - Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
   per PR. A newer pending job can replace an older pending job. Active deployments and migrations
   finish uninterrupted. Cleanup checks that the PR is still closed before deleting resources.
-- Production D1 and Worker releases remain separate manual workflows with a shared production group.
+- The manual production release applies pending SQL before publishing the Worker under one approval.
 
 ## Native PR previews
 
@@ -200,7 +209,7 @@ Legacy Alchemy stages have different names and require separate retirement.
 ## Deployment Ownership
 
 Cloudflare CLI owns dev, preview and production D1 migrations. Dev and previews deploy unified
-Workers. Production uses the manual `.github/workflows/cloudflare-prod-worker.yml` release job.
+Workers. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
 See the [cutover record](production-cutover-plan.md).
 
 ## Validation

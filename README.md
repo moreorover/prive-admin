@@ -116,8 +116,9 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
 - Owner-authored, non-draft PRs from this repository get an automatic preview on owner pushes.
   Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
-- Production stays manual on `main` with `cloudflare-prod` approval. Run **Cloudflare Production
-  D1 Migrations** first only when SQL is pending, then **Cloudflare Production Worker**.
+- Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
+  covers pending D1 migrations and the Worker release. Review SQL and verify recovery before
+  approving a schema change. A migration failure stops deployment.
 - Dev and preview use GitHub environment secrets. Production uses 1Password.
 - Each preview has a private R2 bucket and a
   dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
