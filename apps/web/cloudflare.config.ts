@@ -6,14 +6,19 @@ import { preview, previewDatabase, worker } from "./preview.ts"
 export default defineConfig(({ mode, isPreview }) => {
   if (Boolean(isPreview) !== (mode === "preview")) throw Error("Use cf previews deploy --mode preview")
   const pr = isPreview ? preview(process.env.PR_NUMBER) : undefined
-  const deployed = mode === "dev" || !!pr
-  const origin =
-    pr?.origin ?? (deployed ? "https://prive-admin-web-dev.moreorover.workers.dev" : "http://localhost:3001")
+  if (mode && !["development", "dev", "preview", "prod"].includes(mode))
+    throw Error("Unknown Worker mode. Use development, dev, preview or prod")
+  const prod = mode === "prod"
+  const deployed = prod || mode === "dev" || !!pr
+  const origin = prod
+    ? "https://prive.salon"
+    : (pr?.origin ?? (deployed ? "https://prive-admin-web-dev.moreorover.workers.dev" : "http://localhost:3001"))
 
   return {
     worker: {
-      name: deployed ? worker : "prive-admin-local",
-      entrypoint: "../server/src/index.ts",
+      name: prod ? "prive-admin-web-prod" : deployed ? worker : "prive-admin-local",
+      entrypoint: prod ? "../server/src/production.ts" : "../server/src/index.ts",
+      domains: prod ? ["prive.salon"] : undefined,
       compatibilityDate: "2026-08-01",
       compatibilityFlags: ["nodejs_compat"],
       workersDev: deployed,
@@ -30,8 +35,10 @@ export default defineConfig(({ mode, isPreview }) => {
         runWorkerFirst: ["/api", "/api/*", "/trpc", "/trpc/*"],
       },
       env: {
-        DB: bindings.d1({ id: pr ? previewDatabase(process.env.PREVIEW_DATABASE_ID) : databases.dev }),
-        UPLOADS_BUCKET: bindings.r2({ name: pr?.storage ?? "prive-admin-dev" }),
+        DB: bindings.d1({
+          id: prod ? databases.prod : pr ? previewDatabase(process.env.PREVIEW_DATABASE_ID) : databases.dev,
+        }),
+        UPLOADS_BUCKET: bindings.r2({ name: prod ? "prive-admin-prod" : (pr?.storage ?? "prive-admin-dev") }),
         BETTER_AUTH_SECRET: bindings.secret(),
         BETTER_AUTH_URL: bindings.text(origin),
         CORS_ORIGIN: bindings.text(origin),

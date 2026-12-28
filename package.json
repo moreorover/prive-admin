@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vp run --filter web dev",
     "build": "vp run -r build",
+    "build:worker:prod": "vp run --filter web build:worker:prod",
     "build:worker:dev": "vp run --filter web build:worker:dev",
     "build:worker": "vp run --filter web build:worker",
     "check:alchemy": "tsc --noEmit -p tsconfig.alchemy.json",
@@ -38,6 +39,7 @@
     "effect": "4.2.1",
     "happy-dom": "catalog:",
     "knip": "6.57.0",
+    "miniflare": "5.20261217.1",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

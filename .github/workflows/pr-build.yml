@@ -38,3 +38,8 @@ jobs:
 
       - name: Run Build
         run: vp run build
+
+      - name: Validate unified production Worker offline
+        env:
+          VITE_SERVER_URL: https://split.invalid
+        run: vp run build:worker:prod

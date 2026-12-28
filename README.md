@@ -38,7 +38,12 @@ Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`. The old Wrangler s
 The local copy scripts target the new state. They overwrite existing local data.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
-The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. Production keeps the standalone client build.
+The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. Production still deploys the standalone client through Alchemy in Vite's default `production` mode.
+
+Run `vp run build:worker:prod` for the unified production candidate in explicit `prod` mode.
+It validates the generated bindings and routes, runs the compiled Worker with local storage and
+a temporary secret, then dry-runs version upload and deployment. No Cloudflare credentials are needed.
+See the [production cutover plan](docs/deploy/production-cutover-plan.md).
 
 Schema changes are generated with:
 
