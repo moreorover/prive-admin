@@ -144,12 +144,7 @@ export function deletionOrder(rows: ReturnType<typeof query>) {
   return [...ordered].reverse()
 }
 
-export function seeded(db: Database) {
-  if (!query(db, "SELECT name FROM sqlite_schema WHERE name='_preview_seed_state'").length) return false
-  return query(db, "SELECT value FROM _preview_seed_state WHERE key='prod_copy_completed'")[0]?.value === "1"
-}
-
-export async function copy(source: Database, target: Database, preview: boolean, dryRun: boolean) {
+export async function copy(source: Database, target: Database, dryRun: boolean) {
   if (source.local || (!target.local && source.id === target.id)) throw Error("Invalid copy direction")
   const { order: names, columns: sourceColumns } = tables(source)
   const { order, columns: targetColumns } = tables(target)
@@ -164,19 +159,8 @@ export async function copy(source: Database, target: Database, preview: boolean,
   if (dryRun) return
   const dump = await download(source, names)
   const sql =
-    [
-      "PRAGMA defer_foreign_keys=ON;",
-      ...order.map((name) => `DELETE FROM "${name}";`),
-      dump,
-      ...(preview
-        ? [
-            "CREATE TABLE IF NOT EXISTS _preview_seed_state (key TEXT PRIMARY KEY, value TEXT NOT NULL, copied_at TEXT NOT NULL);",
-            "INSERT OR REPLACE INTO _preview_seed_state VALUES ('prod_copy_completed','1',CURRENT_TIMESTAMP);",
-          ]
-        : []),
-    ].join("\n") + "\n"
+    ["PRAGMA defer_foreign_keys=ON;", ...order.map((name) => `DELETE FROM "${name}";`), dump].join("\n") + "\n"
   if (target.local) importLocal(target, sql)
   else await upload(target, sql)
   if (query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations after copy")
-  if (preview && !seeded(target)) throw Error("Preview marker missing after import")
 }

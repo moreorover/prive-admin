@@ -38,7 +38,7 @@ Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`. The old Wrangler s
 The local copy scripts target the new state. They overwrite existing local data.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
-The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Production and PR previews keep the standalone client build.
+The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. Production keeps the standalone client build.
 
 Schema changes are generated with:
 
@@ -116,4 +116,6 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 - Runtime values live in the 1Password vault `prive-admin`, in
   environment-specific items such as `prive-admin-cloudflare-dev`.
 - GitHub Actions loads 1Password values after the matching GitHub environment
-  approval. Dev uses `cf` for migrations and deployment. Production and previews use Alchemy.
+  approval. Dev and PR previews use `cf` for migrations and deployment. Production uses Alchemy.
+- Approved same-repository PRs get a native Worker Preview with an empty migrated D1 database
+  and private R2 bucket. The PR deployment links to the preview. Closing the PR removes all three.

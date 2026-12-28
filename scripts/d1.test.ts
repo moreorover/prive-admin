@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vite-plus/test"
 
 import * as client from "./d1-client.ts"
 import { reconcile } from "./d1-history.ts"
-import { copy, deletionOrder, importLocal, seeded } from "./d1-transfer.ts"
+import { copy, deletionOrder, importLocal } from "./d1-transfer.ts"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -54,14 +54,7 @@ it("imports a local SQL file without altering D1 history and rolls back a failed
   }
 }, 30000)
 
-it("does not interpret a failed marker query as permission to reseed", () => {
-  vi.spyOn(client, "query").mockImplementation(() => {
-    throw Error("unavailable")
-  })
-  expect(() => seeded({ id: "preview" })).toThrow("unavailable")
-})
-
-it("uses data-only exports and includes the preview marker in the same import", async () => {
+it("uses data-only exports without copying migration history", async () => {
   vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "test")
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "test")
   vi.spyOn(client, "batch").mockReturnValue([[{ name: "id", type: "integer" }], []])
@@ -82,7 +75,7 @@ it("uses data-only exports and includes the preview marker in the same import", 
     if (url === "https://test/upload") {
       const sql = String(options?.body)
       expect(sql).toContain('DELETE FROM "users"')
-      expect(sql).toContain("prod_copy_completed")
+      expect(sql).not.toContain("prod_copy_completed")
       expect(sql).not.toContain("migrations")
       return new Response(null, { headers: { etag: createHash("md5").update(sql).digest("hex") } })
     }
@@ -93,7 +86,7 @@ it("uses data-only exports and includes the preview marker in the same import", 
     })
   })
   vi.stubGlobal("fetch", fetchMock)
-  await copy({ id: "source" }, { id: "preview" }, true, false)
+  await copy({ id: "source" }, { id: "target" }, false)
   expect(fetchMock).toHaveBeenCalledTimes(5)
 })
 
@@ -110,7 +103,7 @@ it("stops a mismatched copy before downloading or clearing data", async () => {
     .mockReturnValueOnce([[{ name: "id", type: "text" }], []])
   const request = vi.fn()
   vi.stubGlobal("fetch", request)
-  await expect(copy({ id: "prod" }, { id: "dev" }, false, false)).rejects.toThrow("bank_statement_entry")
+  await expect(copy({ id: "prod" }, { id: "dev" }, false)).rejects.toThrow("bank_statement_entry")
   expect(request).not.toHaveBeenCalled()
 })
 

@@ -1,0 +1,110 @@
+name: Cloudflare Worker Preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+
+jobs:
+  deploy:
+    name: Deploy Preview
+    if: github.event.action != 'closed' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency: cloudflare-preview-${{ github.event.pull_request.number }}
+    environment:
+      name: cloudflare-preview
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Reject stale approvals
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+            jq -e '.state == "open" and (.draft | not) and .head.sha == env.HEAD_SHA'
+
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: "26"
+          cache: true
+
+      - name: Install Dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Load Cloudflare Dev Secrets
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/account-id
+          CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/api-token
+          BETTER_AUTH_SECRET: op://prive-admin/prive-admin-cloudflare-dev/better-auth/BETTER_AUTH_SECRET
+
+      - name: Migrate isolated storage and deploy native preview
+        id: deploy
+        run: vp run preview:deploy
+
+      - name: Verify the preview SPA and APIs
+        env:
+          ORIGIN: ${{ steps.deploy.outputs.url }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 10 "$ORIGIN/trpc/healthCheck" | jq -e '.result.data == "OK"' &&
+               curl -fsS --max-time 10 "$ORIGIN/api/auth/get-session" | jq -e 'type == "null"' &&
+               curl -fsS --max-time 10 "$ORIGIN/login" | grep -q '<title>Privé</title>'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+
+  cleanup:
+    name: Remove Preview and Storage
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: cloudflare-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Check that the PR is still closed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e '.state == "closed"'
+
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: "26"
+          cache: true
+
+      - name: Install Dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Load Cloudflare Dev Secrets
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/account-id
+          CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/api-token
+
+      - name: Delete native preview, D1 database and R2 contents and bucket
+        run: vp run preview:cleanup

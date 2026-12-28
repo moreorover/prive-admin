@@ -16,7 +16,7 @@ describe("deployment API origin", () => {
     vi.resetModules()
   })
 
-  it.each(["dev", "development", "production"])("selects the correct server in %s mode", async (mode) => {
+  it.each(["dev", "preview", "development", "production"])("selects the correct server in %s mode", async (mode) => {
     vi.stubEnv("MODE", mode)
     vi.stubEnv("VITE_SERVER_URL", "https://server.example")
     vi.resetModules()

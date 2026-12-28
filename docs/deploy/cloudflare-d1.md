@@ -64,7 +64,7 @@ Use the GitHub `cloudflare-dev` environment for releases. The workflow serialize
 the shared database. It builds with `vp run build:worker:dev` and dry-runs the same Build Output
 before loading credentials. The dev job only needs the account ID, API token and Better Auth secret.
 The CLI uploads the secret from a temporary JSON file with the version. Keep the existing 1Password
-fields for previews and recovery.
+fields for recovery.
 
 The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
 The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
@@ -143,16 +143,37 @@ See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com
 - Pushes to `main` deploy to both dev through `.github/workflows/cloudflare-dev-deploy.yml` after
   `cloudflare-dev` approval and production through `.github/workflows/cloudflare-prod-deploy.yml` after
   `cloudflare-prod` approval.
-- Pull requests also create isolated preview stages through `.github/workflows/cloudflare-alchemy-preview.yml`.
+- Pull requests also run `.github/workflows/cloudflare-preview.yml` with a separate `cloudflare-preview` approval.
 - Dev runs Cloudflare CLI migrations first. Production retains Alchemy migrations.
+
+## Native PR previews
+
+For a non-draft PR from this repository, approve the latest **Deploy Preview** job.
+It checks the current PR head and runs `vp run preview:deploy` with dev credentials.
+[`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
+unified Worker in preview mode. The deployment link points to
+`https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
+The Worker uses that origin for auth and a PR-specific secret derived from the dev secret.
+
+[Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
+for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
+Each push reuses them and applies pending migrations against `cf_migrations`. No shared data or
+users are copied. Use synthetic fixtures for authenticated testing. Approve only trusted code.
+
+Closing or merging runs `vp run preview:cleanup` from main with the event's `PR_NUMBER`.
+It removes the native preview first, then its database, R2 objects and bucket.
+Re-run the closed job if interrupted. Reopening after cleanup starts fresh.
+Until this workflow lands on main, if this migration PR closes unmerged, run
+`PR_NUMBER=502 vp run preview:cleanup` from this branch with dev Cloudflare credentials.
+Legacy Alchemy stages have different names and require separate retirement.
 
 ## Deployment Ownership
 
-The Cloudflare CLI deploys the unified dev Worker and binds existing dev resources. Alchemy continues to manage production and PR preview infrastructure:
+The Cloudflare CLI deploys the unified dev Worker and binds existing dev resources. Alchemy continues to manage production infrastructure:
 
 - Server Worker code and bindings.
 - Web Worker code and static assets.
-- D1 databases and bindings. Alchemy runs migrations only for production and preview stages.
+- D1 databases and bindings. Alchemy runs migrations only for production.
 - R2 uploads buckets and Worker bindings.
 
 Local development and D1 queries use the project-local `cf` CLI.
@@ -180,16 +201,14 @@ A real copy overwrites application rows. The target schema and migration ledgers
 Stop local development before refreshing local data. Run local migrations first for a fresh dry run.
 Incompatible columns block the copy. A real local copy runs local migrations before checking compatibility.
 
-The scripts resolve names to UUIDs with `cf d1 list` and query schema and markers with `cf d1 raw`.
+The scripts resolve names to UUIDs with `cf d1 list` and query schema with `cf d1 raw`.
 Cloudflare CLI 1.4 lacks bulk D1 export and import commands. For those operations the scripts use
 [Cloudflare's documented polling API](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
 Exports are held in memory. A local import runs a private temporary SQL file as one CLI migration with
 a unique disposable tracking table. Remote imports send the reset and data together and verify the upload ETag.
-Preview seeding keeps the existing production data policy, restricts targets to numbered PR databases,
-and writes the one-time marker in the same import. A failed marker lookup stops the operation.
 
 Use `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` or the matching 1Password item.
-Copies use the source environment credentials, except previews which use the dev credentials.
+Copies use the source environment credentials.
 The token needs access to both databases for remote copies. Use approved credentials and handle
 production exports as sensitive data. If a remote import times out, check its status before retrying.
 
