@@ -172,8 +172,9 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 - In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
   reviewer and allow self-review. The review applies directly to the deployment job.
 - Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
-  per PR. A newer pending job can replace an older pending job. Active deployments and migrations
-  finish uninterrupted. Cleanup checks that the PR is still closed before deleting resources.
+  per PR with `cancel-in-progress: true`. A new preview or cleanup cancels the previous job,
+  including a pending approval or an active preview migration or deployment. Cleanup checks
+  that the PR is still closed before deleting resources.
 - The manual production release applies pending SQL before publishing the Worker under one approval.
 
 ## Native PR previews
@@ -183,7 +184,7 @@ Opening, reopening, updating or marking a PR ready requests approval when the PR
 and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
 check the revision and use **Review deployments** to approve the run. Each update needs its
 own approval before `vp run preview:deploy` can access credentials or change preview data.
-Reject any obsolete waiting run to let the next update or cleanup proceed.
+
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. After verification the GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.

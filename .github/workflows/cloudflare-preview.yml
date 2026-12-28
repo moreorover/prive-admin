@@ -32,7 +32,7 @@ jobs:
       url: ${{ steps.deploy.outputs.url }}
     concurrency: &writer
       group: cloudflare-preview-${{ github.event.pull_request.number || inputs.pr }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
