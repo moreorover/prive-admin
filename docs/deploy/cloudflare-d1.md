@@ -172,8 +172,9 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 - In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
   reviewer and allow self-review. The review applies directly to the deployment job.
 - Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
-  per PR. A newer pending job can replace an older pending job. Active deployments and migrations
-  finish uninterrupted. Cleanup checks that the PR is still closed before deleting resources.
+  per PR with `cancel-in-progress: true`. A new preview or cleanup cancels the previous job,
+  including a pending approval or an active preview migration or deployment. Cleanup checks
+  that the PR is still closed before deleting resources.
 - The manual production release applies pending SQL before publishing the Worker under one approval.
 
 ## Native PR previews
@@ -183,7 +184,7 @@ Opening, reopening, updating or marking a PR ready requests approval when the PR
 and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
 check the revision and use **Review deployments** to approve the run. Each update needs its
 own approval before `vp run preview:deploy` can access credentials or change preview data.
-Reject any obsolete waiting run to let the next update or cleanup proceed.
+
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. After verification the GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
@@ -203,13 +204,17 @@ and apply pending migrations against `cf_migrations` without refreshing data. An
 with existing rows is marked as preserved. A failed marker lookup stops deployment. For import
 timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
 
-Closing or merging triggers `vp run preview:cleanup` via `pull_request_target` on `main`.
-Cleanup uses the main-only `cloudflare-worker-dev` environment without creating a deployment.
-It uses only the PR number and trusted main code, never the PR checkout. No approval is needed.
-It removes the native preview first, then its database, R2 objects and bucket.
-Re-run the closed job if interrupted. Reopening after cleanup starts fresh.
-Until this workflow lands on main, if this migration PR closes unmerged, run
-`PR_NUMBER=502 vp run preview:cleanup` from this branch with dev Cloudflare credentials.
+Closing or merging an eligible PR triggers a `pull_request.closed` job. It uses only
+`actions: write` to dispatch **Cloudflare Worker Preview** on `main` with the PR number.
+This works for unmerged PR refs without enabling `pull_request_target`. The request job
+does not check out code or use an environment.
+
+The dispatched run shares the preview's concurrency group and uses the main-only
+`cloudflare-worker-dev` environment without creating a deployment. It checks that the PR
+is still closed, targets `main`, and came from the owner in this repository. Then
+`vp run preview:cleanup` removes the native preview, its database, R2 objects and bucket.
+No cleanup approval is needed. To retry, use **Actions → Cloudflare Worker Preview →
+Run workflow** on `main` with the closed PR number. Reopening after cleanup starts fresh.
 Legacy Alchemy stages have different names and require separate retirement.
 
 ## Deployment Ownership
