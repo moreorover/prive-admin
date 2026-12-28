@@ -77,11 +77,12 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const stage = yield* Stage
+    if (stage === "dev")
+      throw new Error("Dev is managed by the Cloudflare CLI workflow. Do not deploy or destroy its Alchemy stack.")
     const names = cloudflareResourceNames(stage)
 
     const db = yield* Cloudflare.D1.Database("database", {
-      // Dev keeps its D1 resource and binding here. The dev workflow runs cf migrations first.
-      ...(stage === "dev" ? {} : { migrations: syncAlchemyMigrations() }),
+      migrations: syncAlchemyMigrations(),
       name: names.database,
     })
 

@@ -8,6 +8,7 @@
     "serve": "vp preview",
     "dev": "vp run db:migrate:local && cf dev",
     "db:migrate:local": "vpx ../../scripts/d1.ts migrate",
+    "build:worker:dev": "cf build --mode dev && cf deploy --prebuilt --mode dev --worker prive-admin-web-dev --dry-run --no-provision",
     "build:worker": "cf build --mode development && cf deploy --prebuilt --dry-run --no-provision"
   },
   "dependencies": {

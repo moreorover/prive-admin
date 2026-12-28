@@ -2,8 +2,8 @@
 
 ## Resources
 
-- Dev server Worker: `prive-admin-server-dev`
-- Dev web Worker/assets: `prive-admin-web-dev`
+- Unified dev Worker: `prive-admin-web-dev`
+- Legacy dev API retained for rollback: `prive-admin-server-dev`
 - Dev D1 database: `prive-admin-dev`
 - Dev R2 uploads bucket: `prive-admin-dev`
 - Production server Worker: `prive-admin-server-prod`
@@ -11,8 +11,8 @@
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
-- Generated dev server URL: `https://prive-admin-server-dev.moreorover.workers.dev`
-- Generated dev web URL: `https://prive-admin-web-dev.moreorover.workers.dev`
+- Legacy dev API URL: `https://prive-admin-server-dev.moreorover.workers.dev`
+- Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
 - Generated production server URL: `https://prive-admin-server-prod.mselvenis.workers.dev`
 - Generated production web URL: `https://prive-admin-web-prod.mselvenis.workers.dev`
 
@@ -45,12 +45,11 @@ variables such as `BETTER_AUTH_URL`, `CORS_ORIGIN`, `NODE_ENV`, and `VITE_SERVER
    - `better-auth/BETTER_AUTH_URL`
    - `web/VITE_SERVER_URL`
 
-## First Alchemy Deploy
+## First Alchemy Deploy for production
 
-1. Adopt the existing dev and production Cloudflare resources into Alchemy state:
+1. Adopt the existing production Cloudflare resources into Alchemy state:
 
    ```bash
-   vp run deploy:alchemy --stage dev --adopt --yes
    vp run deploy:alchemy --stage prod --adopt --yes
    ```
 
@@ -59,11 +58,28 @@ variables such as `BETTER_AUTH_URL`, `CORS_ORIGIN`, `NODE_ENV`, and `VITE_SERVER
    CI deploys load runtime values from 1Password. Avoid local deploy shortcuts for normal releases so GitHub
    environment approvals and build-before-deploy ordering are preserved.
 
-## Development D1 ownership
+## Unified development deployment
 
-The dev workflow serializes all releases against the shared database. After environment approval
-it runs `vp run db:migrate:dev` before Alchemy deploys the Workers. Alchemy still manages the dev D1
-resource and binding. Production and PR preview stages retain their Alchemy migration configuration.
+Use the GitHub `cloudflare-dev` environment for releases. The workflow serializes all releases against
+the shared database. It builds with `vp run build:worker:dev` and dry-runs the same Build Output
+before loading credentials. The dev job only needs the account ID, API token and Better Auth secret.
+The CLI uploads the secret from a temporary JSON file with the version. Keep the existing 1Password
+fields for previews and recovery.
+
+The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
+The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
+The workflow runs `vp run db:migrate:dev` and deploys the validated artifact with
+`--prebuilt --mode dev --worker prive-admin-web-dev --no-provision`. It checks the login page,
+session endpoint and tRPC health response on that same origin. Existing sessions on the former API
+hostname may require signing in again.
+
+Leave the old API Worker, D1 database, R2 bucket and Alchemy state in place. Do not approve
+a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
+previous healthy version of `prive-admin-web-dev` under Workers deployments. The last split
+client used version `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` and requires the legacy API.
+A Worker rollback does not revert database changes.
+
+## Development D1 ownership
 
 On 2026-12-28 the [final Alchemy dev migration run](https://github.com/moreorover/prive-admin/actions/runs/51991323512)
 applied `0009_blushing_robin_chapel.sql`. The backfill matched the migration predicate and the
@@ -132,7 +148,7 @@ See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com
 
 ## Deployment Ownership
 
-Alchemy owns Cloudflare app infrastructure for dev, production, and PR preview stages:
+The Cloudflare CLI deploys the unified dev Worker and binds existing dev resources. Alchemy continues to manage production and PR preview infrastructure:
 
 - Server Worker code and bindings.
 - Web Worker code and static assets.
@@ -143,7 +159,7 @@ Local development and D1 queries use the project-local `cf` CLI.
 
 ## Validation
 
-- Open server `/` and confirm `OK`.
+- On dev, open `/login` and verify `/trpc/healthCheck` returns JSON with `OK`. On the split API, open `/` and confirm `OK`.
 - Open server `/api/auth/get-session`.
 - Log in with an existing user.
 - Open `/dashboard`, `/customers`, `/calendar`, `/cash`, `/legal-entities`, and `/documents`.

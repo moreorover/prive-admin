@@ -6,7 +6,7 @@ import { defineConfig, lazyPlugins } from "vite-plus"
 export default defineConfig(({ mode }) => ({
   plugins: lazyPlugins(() => [
     // Alchemy still builds the standalone client in production mode.
-    ...(mode === "development" ? [cloudflare()] : []),
+    ...(mode === "development" || mode === "dev" ? [cloudflare()] : []),
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
