@@ -24,8 +24,9 @@ switch (process.argv[2]) {
     console.log(result)
     if (result?.preview_name !== pr.name || !result.preview_urls?.includes(pr.origin))
       throw Error("Unexpected preview name")
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${pr.origin}\n`)
     await verifyWorker(pr.origin)
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `[Open verified preview](${pr.origin})\n`)
     break
   }
   case "cleanup":

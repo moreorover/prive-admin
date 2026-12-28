@@ -4,30 +4,48 @@ on:
   pull_request:
     branches:
       - main
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
   push:
     branches:
       - main
   workflow_dispatch:
 
-concurrency:
-  group: cloudflare-dev
-  cancel-in-progress: false
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
-  deploy:
-    name: Deploy unified dev Worker with cf
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+  approve:
+    name: Approve dev
+    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
+    permissions: {}
+    concurrency: &approval
+      group: cloudflare-dev-approval-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     environment:
       name: cloudflare-dev
-    permissions:
-      contents: read
+      deployment: false
+    steps:
+      - run: echo "Approved dev for $GITHUB_SHA"
 
+  dismiss:
+    name: Supersede dev approval
+    if: github.event.action == 'closed' || github.event.action == 'converted_to_draft'
+    runs-on: ubuntu-latest
+    permissions: {}
+    concurrency: *approval
+    steps:
+      - run: echo "PR closed or returned to draft"
+
+  deploy:
+    name: Deploy unified dev Worker with cf
+    needs: approve
+    runs-on: ubuntu-latest
+    # All PRs and refs write the same dev database. Never cancel an active writer.
+    concurrency:
+      group: cloudflare-dev
+      cancel-in-progress: false
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -36,6 +54,19 @@ jobs:
 
       - name: Build and dry-run the unified dev Worker
         run: vp run build:worker:dev
+
+      - name: Reject stale approvals
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+              jq -e '.state == "open" and (.draft | not) and .head.sha == env.HEAD_SHA'
+          else
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$GITHUB_SHA"
+          fi
 
       - uses: ./.github/actions/cloudflare-auth
         with:
