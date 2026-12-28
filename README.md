@@ -114,7 +114,7 @@ prive-admin-tanstack/
 Deployments target Cloudflare Workers, D1, and R2. The authoritative deploy
 runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
-- Owner-authored, non-draft PRs from this repository get an automatic preview on owner pushes.
+- Each preview deployment requires owner approval in GitHub Actions, including updates to an existing preview.
   Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
 - Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
   covers pending D1 migrations and the Worker release. Review SQL and verify recovery before

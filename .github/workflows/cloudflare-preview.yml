@@ -3,7 +3,11 @@ name: Cloudflare Worker Preview
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, closed]
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Cleanup runs only from the default branch, including for unmerged PRs.
+  pull_request_target:
+    branches: [main]
+    types: [closed]
 
 permissions:
   contents: read
@@ -15,7 +19,7 @@ jobs:
   deploy:
     name: Deploy Preview
     if: >-
-      github.event.action != 'closed' && !github.event.pull_request.draft &&
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == github.repository_owner &&
       github.actor == github.repository_owner
@@ -41,7 +45,7 @@ jobs:
   cleanup:
     name: Remove Preview and Storage
     if: >-
-      github.event.action == 'closed' &&
+      github.event_name == 'pull_request_target' && github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == github.repository_owner
     permissions:
@@ -49,7 +53,7 @@ jobs:
       pull-requests: read
     runs-on: ubuntu-latest
     environment:
-      name: cloudflare-worker-preview
+      name: cloudflare-worker-dev
       deployment: false
     concurrency: *writer
     steps:

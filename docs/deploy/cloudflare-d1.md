@@ -143,7 +143,7 @@ environment and loads credentials through [1Password](https://github.com/1Passwo
 | Environment | Allowed refs | Credentials |
 | --- | --- | --- |
 | `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID, API token and dev auth secret |
-| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` for merged PR cleanup | Dev Cloudflare account ID and API token, independent preview auth secret |
+| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` | Dev Cloudflare account ID and API token, independent preview auth secret |
 
 For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in both environments
 from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. Keep dev's
@@ -169,6 +169,8 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 ### Triggers and concurrency
 
 - Only pushes to `main` deploy shared dev. Its workflow applies pending migrations automatically.
+- In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
+  reviewer and allow self-review. The review applies directly to the deployment job.
 - Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
   per PR. A newer pending job can replace an older pending job. Active deployments and migrations
   finish uninterrupted. Cleanup checks that the PR is still closed before deleting resources.
@@ -176,10 +178,12 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
 
 ## Native PR previews
 
-Opening, reopening, updating or marking a PR ready triggers a preview when the PR targets
+Opening, reopening, updating or marking a PR ready requests approval when the PR targets
 `main`, comes from this repository, is not a draft, and the repository owner is both author
-and event actor. Review code before pushing because the preview runs with dev Cloudflare access.
-Fork and bot PRs do not deploy. The workflow runs `vp run preview:deploy`.
+and event actor. Fork and bot PRs do not deploy. In **Actions → Cloudflare Worker Preview**,
+check the revision and use **Review deployments** to approve the run. Each update needs its
+own approval before `vp run preview:deploy` can access credentials or change preview data.
+Reject any obsolete waiting run to let the next update or cleanup proceed.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. After verification the GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
@@ -199,7 +203,9 @@ and apply pending migrations against `cf_migrations` without refreshing data. An
 with existing rows is marked as preserved. A failed marker lookup stops deployment. For import
 timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
 
-Closing or merging runs `vp run preview:cleanup` from main with the event's `PR_NUMBER`.
+Closing or merging triggers `vp run preview:cleanup` via `pull_request_target` on `main`.
+Cleanup uses the main-only `cloudflare-worker-dev` environment without creating a deployment.
+It uses only the PR number and trusted main code, never the PR checkout. No approval is needed.
 It removes the native preview first, then its database, R2 objects and bucket.
 Re-run the closed job if interrupted. Reopening after cleanup starts fresh.
 Until this workflow lands on main, if this migration PR closes unmerged, run
