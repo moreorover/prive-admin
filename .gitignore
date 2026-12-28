@@ -62,3 +62,4 @@ backups/*.csv
 tmp
 temp
 .vitest/
+.cloudflare/

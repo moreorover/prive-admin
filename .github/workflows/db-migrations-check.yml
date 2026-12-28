@@ -5,6 +5,8 @@ on:
     branches:
       - main
     paths:
+      - "scripts/d1*.ts"
+      - "apps/web/d1.json"
       - "packages/db/src/schema/**"
       - "packages/db/src/migrations/**"
       - "packages/db/drizzle.config.ts"
@@ -30,6 +32,12 @@ jobs:
 
       - name: Install Dependencies
         run: vp install --frozen-lockfile
+
+      - name: Check D1 tools
+        run: |
+          vp run check:db-tools
+          vp test run scripts/d1.test.ts
+          vp run db:history:rehearse
 
       - name: Generate migrations
         run: vp run db:generate

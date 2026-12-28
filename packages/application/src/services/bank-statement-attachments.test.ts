@@ -1,7 +1,9 @@
+import { ZipReader, Uint8ArrayReader, Uint8ArrayWriter } from "@zip.js/zip.js/lib/zip-core-native.js"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   assignBankStatementAttachment,
+  exportBankStatementAttachmentsResponse,
   listBankStatementAttachments,
   uploadBankStatementAttachment,
 } from "./bank-statement-attachments"
@@ -109,5 +111,48 @@ describe("bank statement attachment service", () => {
     expect(r2Mock.get).not.toHaveBeenCalled()
     expect(r2Mock.put).not.toHaveBeenCalled()
     expect(r2Mock.delete).not.toHaveBeenCalled()
+  })
+
+  it("streams a monthly ZIP with distinct, flat names and skips missing R2 objects", async () => {
+    dbMock.listBankStatementAttachmentExportRows.mockResolvedValue(
+      ["a", "missing", "b"].map((r2Key) => ({
+        attachment: { r2Key, originalName: "folder/receipt.pdf" },
+        entry: { date: "2024-02-29", counterpartyName: "Coffee House" },
+      })),
+    )
+    r2Mock.get
+      .mockResolvedValueOnce(new Response("first"))
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(new Response("second"))
+    const response = await exportBankStatementAttachmentsResponse({ year: 2024, month: 2, bankAccountId: "bank" })
+    expect(dbMock.listBankStatementAttachmentExportRows).toHaveBeenCalledWith(undefined, {
+      start: "2024-02-01",
+      end: "2024-02-29",
+      bankAccountId: "bank",
+    })
+    expect(response.headers.get("content-type")).toBe("application/zip")
+    expect(response.headers.get("content-disposition")).toContain("bank-statements-2024-02.zip")
+    const zip = new ZipReader(new Uint8ArrayReader(new Uint8Array(await response.arrayBuffer())), {
+      useWebWorkers: false,
+    })
+    const entries = await zip.getEntries()
+    expect(entries.map((entry) => entry.filename)).toEqual([
+      "2024-02-29_Coffee_House_folder_receipt.pdf",
+      "2_2024-02-29_Coffee_House_folder_receipt.pdf",
+    ])
+    const contents = []
+    for (const entry of entries) {
+      if (!entry.directory)
+        contents.push(new TextDecoder().decode(await entry.getData(new Uint8ArrayWriter(), { checkSignature: true })))
+    }
+    await zip.close()
+    expect(contents).toEqual(["first", "second"])
+  })
+
+  it("propagates R2 failures to the ZIP reader", async () => {
+    dbMock.listBankStatementAttachmentExportRows.mockResolvedValue([{ attachment: { r2Key: "broken" } }])
+    r2Mock.get.mockRejectedValue(new Error("R2 unavailable"))
+    const response = await exportBankStatementAttachmentsResponse({ year: 2024, month: 2 })
+    await expect(response.arrayBuffer()).rejects.toThrow("R2 unavailable")
   })
 })

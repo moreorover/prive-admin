@@ -21,27 +21,24 @@ vp install
 
 ## Local Development
 
-This project uses Cloudflare Workers with D1 and Wrangler for local and remote runtime behavior.
+One Cloudflare Worker serves the React SPA, Hono API and tRPC at `http://localhost:3001`.
+Use `localhost` for Better Auth and passkeys. The development server ignores `VITE_SERVER_URL`.
 
-1. Create local Worker secrets:
-
-   ```bash
-   cp apps/server/.dev.vars.example apps/server/.dev.vars
-   ```
-
-2. Start the local apps:
+1. Set a private local secret in `apps/web/.dev.vars`. Move your existing `BETTER_AUTH_SECRET` from
+   `apps/server/.dev.vars` or create a new file if you do not have one.
 
    ```bash
-   vp run dev
+   (set -C; umask 077; printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > apps/web/.dev.vars)
    ```
 
-Open the local web URL printed by Vite+ in your browser:
+2. Run `vp run dev`. This applies pending SQL migrations to local D1 and starts `cf dev` with
+   Cloudflare Vite plugin v2. Press `e` in the dev server to open the local explorer.
 
-- Web app: `http://localhost:3001`
-- Worker API: `http://localhost:3000`
-- Wrangler local explorer: `http://localhost:3000/cdn-cgi/local/explorer/`
-
-The local explorer shows local D1 and R2 contents while `vp run dev` is running.
+Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`. The old Wrangler state is separate.
+The local copy scripts target the new state. They overwrite existing local data.
+Use `vp run db:migrate:local` to apply migrations without starting the server.
+Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
+Remote deployments continue to use Alchemy and the standalone production client build.
 
 Schema changes are generated with:
 
@@ -93,17 +90,18 @@ prive-admin-tanstack/
 
 ## Available Scripts
 
-- `vp run dev`: Start all applications in development mode
+- `vp run dev`: Start the unified local Worker
 - `vp run build`: Build all applications
-- `vp run dev:web`: Start only the web application
-- `vp run dev:server`: Start only the server Worker with Wrangler
+- `vp run build:worker`: Build and validate the unified local Worker
 - `vp run check-types`: Check TypeScript types across all apps
 - `vp run db:generate`: Generate D1-compatible Drizzle migrations
-- `vp run db:migrate`: Run database migrations through Drizzle tooling
+- `vp run db:migrate`: Apply local D1 migrations with the pinned Cloudflare CLI
+- `vp run db:migrate:dev`: Apply dev migrations using the dedicated `cf_migrations` table in the approved dev workflow
 - `vp run db:copy:prod-to-dev`: Refresh remote dev D1 from remote production D1
 - `vp run db:copy:dev-to-local`: Refresh local D1 from remote dev D1
 - `vp run db:copy:prod-to-local`: Refresh local D1 from remote production D1
-- `vp run db:studio`: Open database studio UI
+- `vp run db:history --target dev` or `--target prod`: Audit remote history against local SQL and a fresh schema replay
+- `vp run db:history:rehearse`: Test the handover in an isolated local database
 - `vp run check`: Run Oxlint and Oxfmt
 
 ## Deployment
@@ -118,4 +116,4 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 - Runtime values live in the 1Password vault `prive-admin`, in
   environment-specific items such as `prive-admin-cloudflare-dev`.
 - GitHub Actions loads 1Password values after the matching GitHub environment
-  approval and deploys through `cloudflare/wrangler-action`.
+  approval. Dev runs `cf` migrations before Alchemy deploys the Workers. Production and previews retain Alchemy migrations.

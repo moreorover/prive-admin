@@ -11,8 +11,8 @@
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
-- Generated dev server URL: `https://prive-admin-server-dev.mselvenis.workers.dev`
-- Generated dev web URL: `https://prive-admin-web-dev.mselvenis.workers.dev`
+- Generated dev server URL: `https://prive-admin-server-dev.moreorover.workers.dev`
+- Generated dev web URL: `https://prive-admin-web-dev.moreorover.workers.dev`
 - Generated production server URL: `https://prive-admin-server-prod.mselvenis.workers.dev`
 - Generated production web URL: `https://prive-admin-web-prod.mselvenis.workers.dev`
 
@@ -24,21 +24,16 @@ separate Alchemy password or state token needs to be stored in 1Password. Runtim
 GitHub Actions loads 1Password values after the matching GitHub environment is approved. The Alchemy stack passes Worker
 variables such as `BETTER_AUTH_URL`, `CORS_ORIGIN`, `NODE_ENV`, and `VITE_SERVER_URL`.
 
-1. Create the remote D1 databases:
+1. For a new environment only, provision through Alchemy or create resources from `apps/web` before adoption.
+   Never recreate the existing databases or buckets.
 
    ```bash
-   pnpm --dir apps/server exec wrangler d1 create prive-admin-dev
-   pnpm --dir apps/server exec wrangler d1 create prive-admin-prod
+   vp exec cf d1 create --name "$DATABASE_NAME"
+   vp exec cf r2 buckets create --name "$BUCKET_NAME"
    ```
 
-2. Keep the returned `database_id` values in `apps/server/wrangler.jsonc` for local Wrangler tooling.
-3. Create the remote R2 buckets:
-
-   ```bash
-   pnpm --dir apps/server exec wrangler r2 bucket create prive-admin-dev
-   pnpm --dir apps/server exec wrangler r2 bucket create prive-admin-prod
-   ```
-
+2. Check the database UUID and account before recording it in `apps/web/d1.json`.
+3. Use `vp run db:migrate:local` for the local simulation. Drizzle generates SQL with `vp run db:generate`.
 4. Confirm the matching GitHub environment has required reviewers.
 5. Confirm the matching 1Password item contains:
 
@@ -64,15 +59,66 @@ variables such as `BETTER_AUTH_URL`, `CORS_ORIGIN`, `NODE_ENV`, and `VITE_SERVER
    CI deploys load runtime values from 1Password. Avoid local deploy shortcuts for normal releases so GitHub
    environment approvals and build-before-deploy ordering are preserved.
 
-## Manual Migration Fallback
+## Development D1 ownership
 
-Remote D1 migrations normally run through the Alchemy stack. If an operator needs to apply migrations manually while
-recovering a failed deployment, use Wrangler directly:
+The dev workflow serializes all releases against the shared database. After environment approval
+it runs `vp run db:migrate:dev` before Alchemy deploys the Workers. Alchemy still manages the dev D1
+resource and binding. Production and PR preview stages retain their Alchemy migration configuration.
 
-   ```bash
-   pnpm --dir apps/server exec wrangler d1 migrations apply prive-admin-dev --remote --env dev
-   pnpm --dir apps/server exec wrangler d1 migrations apply prive-admin-prod --remote --env prod
-   ```
+On 2026-12-28 the [final Alchemy dev migration run](https://github.com/moreorover/prive-admin/actions/runs/51991323512)
+applied `0009_blushing_robin_chapel.sql`. The backfill matched the migration predicate and the
+bank statement row count matched the pre-deployment backup. A separate `cf_migrations` table
+received all ten verified filenames and original application timestamps. The existing
+`d1_migrations` table remains frozen with its required Alchemy hash column.
+
+Use the dev workflow for subsequent releases. Avoid approving older workflow revisions or rerunning
+pre-handover deployments. Do not write to the legacy table or run a bare remote migration command.
+The dev command pins the UUID, directory and `--table cf_migrations`. It rejects missing baseline
+rows, altered Alchemy hashes, timestamp mismatches, schema drift and out-of-order migrations.
+Treat applied SQL as immutable. Later CLI entries record names and timestamps only.
+
+Run these from the workspace root at the exact revision being considered for handover.
+
+```bash
+vp run db:history --target dev
+vp run db:history --target prod
+vp run db:history:rehearse
+```
+
+The audit checks pinned database IDs, ordered filenames, Alchemy SQL SHA-256 hashes, baseline timestamps,
+schema and foreign keys. It replays the applied prefix in a disposable local D1 instance.
+`missing` lists applied Alchemy names absent from the CLI ledger. This is expected for stages still
+managed by Alchemy. `pending` lists unapplied SQL. The remote audit uses read-only queries because
+even listing migrations through the CLI can create a tracking table.
+
+The rehearsal simulates the legacy layout, copies the verified prefix into a separate CLI ledger,
+applies only the last file, repeats the apply to check idempotence and compares the original history.
+All writes in this rehearsal are local.
+
+### Reference checklist for any future handover
+
+1. Rehearse on an isolated restore first. Schedule a migration freeze and pause concurrent deployments.
+   Recheck the target independently. Record the account, UUID, revision, full export and
+   D1 Time Travel bookmark. Verify recovery before continuing.
+2. Require an exact schema and hash match with no pending SQL for the baseline release.
+   Investigate missing data backfills independently. Schema and history checks cannot prove row contents.
+3. Disable Alchemy migration execution for that stage while retaining the D1 resource and bindings.
+   Preserve the old table and Alchemy state. Never run two migration writers.
+4. Use the pinned CLI with `--table cf_migrations` to initialize a new empty ledger through
+   `d1 migrations list`. Confirm its columns and emptiness. In a reviewed, one-time operation, copy
+   only verified names and application timestamps in legacy ID order, as in `scripts/d1-history.ts`.
+   Stop if the snapshot or ledger changed. Do not copy a ledger from a different environment.
+5. Rerun the audit and require both lists to be empty. Confirm that `cf d1 migrations list` with
+   the same UUID, `--table cf_migrations` and `--dir ../../packages/db/src/migrations` from `apps/web`
+   reports no pending files. Pin that table on every subsequent remote list and apply.
+6. Smoke-test dev before repeating the entire procedure for production. Ship new schema changes
+   separately. Before any new SQL runs, rollback can restore the old writer using its untouched ledger.
+   After new SQL runs, freeze both writers and reconcile or restore from the verified backup after
+   assessing intervening writes. A Worker rollback alone cannot restore D1.
+
+See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com/cf/projects/#local-resource-data),
+[command mapping](https://developers.cloudflare.com/cf/wrangler/reference/) and
+[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
 
 ## GitHub Actions
 
@@ -82,7 +128,7 @@ recovering a failed deployment, use Wrangler directly:
   `cloudflare-dev` approval and production through `.github/workflows/cloudflare-prod-deploy.yml` after
   `cloudflare-prod` approval.
 - Pull requests also create isolated preview stages through `.github/workflows/cloudflare-alchemy-preview.yml`.
-- Stable dev and production deployments run through Alchemy, including D1 migrations and Worker deployments.
+- Dev runs Cloudflare CLI migrations first. Production retains Alchemy migrations.
 
 ## Deployment Ownership
 
@@ -90,15 +136,15 @@ Alchemy owns Cloudflare app infrastructure for dev, production, and PR preview s
 
 - Server Worker code and bindings.
 - Web Worker code and static assets.
-- D1 databases and migrations.
+- D1 databases and bindings. Alchemy runs migrations only for production and preview stages.
 - R2 uploads buckets and Worker bindings.
 
-Wrangler remains local tooling for development, D1 copy operations, and manual migration fallback commands.
+Local development and D1 queries use the project-local `cf` CLI.
 
 ## Validation
 
 - Open server `/` and confirm `OK`.
-- Open server `/api/auth/session`.
+- Open server `/api/auth/get-session`.
 - Log in with an existing user.
 - Open `/dashboard`, `/customers`, `/calendar`, `/cash`, `/legal-entities`, and `/documents`.
 - Check Cloudflare D1 query metrics after smoke testing.
@@ -113,12 +159,23 @@ vp run db:copy:dev-to-local
 vp run db:copy:prod-to-local
 ```
 
-The shared script exports the selected remote source, drops all non-internal tables from the selected target, and imports
-the export into that target. Use `vp run db:copy:prod-to-dev` to refresh remote dev from production,
-`vp run db:copy:dev-to-local` to seed local D1 from dev, or `vp run db:copy:prod-to-local` to seed local D1 directly
-from production. When `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are not already set, the script reads them from
-the matching 1Password item: `prive-admin-cloudflare-prod` for production source copies and `prive-admin-cloudflare-dev`
-for dev source copies.
+Append `--dry-run` to inspect table compatibility without exporting data or modifying the target.
+A real copy overwrites application rows. The target schema and migration ledgers stay in place.
+Stop local development before refreshing local data. Run local migrations first for a fresh dry run.
+Incompatible columns block the copy. A real local copy runs local migrations before checking compatibility.
+
+The scripts resolve names to UUIDs with `cf d1 list` and query schema and markers with `cf d1 raw`.
+Cloudflare CLI 1.4 lacks bulk D1 export and import commands. For those operations the scripts use
+[Cloudflare's documented polling API](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
+Exports are held in memory. A local import runs a private temporary SQL file as one CLI migration with
+a unique disposable tracking table. Remote imports send the reset and data together and verify the upload ETag.
+Preview seeding keeps the existing production data policy, restricts targets to numbered PR databases,
+and writes the one-time marker in the same import. A failed marker lookup stops the operation.
+
+Use `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` or the matching 1Password item.
+Copies use the source environment credentials, except previews which use the dev credentials.
+The token needs access to both databases for remote copies. Use approved credentials and handle
+production exports as sensitive data. If a remote import times out, check its status before retrying.
 
 ## Follow-Up
 

@@ -15,8 +15,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cloudflare-dev-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: cloudflare-dev
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -58,6 +58,9 @@ jobs:
 
       - name: Check Alchemy Stack
         run: vp run check:alchemy
+
+      - name: Apply dev D1 migrations with cf
+        run: vp run db:migrate:dev
 
       - name: Deploy Dev Alchemy Stack
         run: vp run deploy:alchemy --stage dev --yes

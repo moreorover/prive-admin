@@ -5,6 +5,6 @@ import { createAuthClient } from "better-auth/react"
 import { serverUrl } from "@/utils/server-url"
 
 export const authClient = createAuthClient({
-  baseURL: `${serverUrl}/api/auth`,
+  baseURL: serverUrl ? `${serverUrl}/api/auth` : undefined,
   plugins: [adminClient(), passkeyClient(), twoFactorClient({ twoFactorPage: "/two-factor" })],
 })

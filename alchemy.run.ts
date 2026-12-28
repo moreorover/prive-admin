@@ -78,10 +78,10 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const stage = yield* Stage
     const names = cloudflareResourceNames(stage)
-    const migrations = syncAlchemyMigrations()
 
     const db = yield* Cloudflare.D1.Database("database", {
-      migrations,
+      // Dev keeps its D1 resource and binding here. The dev workflow runs cf migrations first.
+      ...(stage === "dev" ? {} : { migrations: syncAlchemyMigrations() }),
       name: names.database,
     })
 

@@ -5,8 +5,7 @@
   "main": "src/index.ts",
   "scripts": {
     "build": "vp pack",
-    "check-types": "tsc --noEmit",
-    "dev": "wrangler d1 migrations apply prive-admin-dev --local && wrangler dev"
+    "check-types": "tsc --noEmit"
   },
   "dependencies": {
     "@hono/trpc-server": "catalog:",
@@ -19,7 +18,6 @@
   "devDependencies": {
     "@prive-admin-tanstack/config": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
-    "wrangler": "4.176.0"
+    "typescript": "catalog:"
   }
 }
