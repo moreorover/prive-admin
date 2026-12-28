@@ -37,11 +37,4 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-        run: |
-          : "${BETTER_AUTH_SECRET:?Missing auth secret}"
-          file=$(mktemp)
-          trap 'rm -f "$file"' EXIT
-          jq -n '{BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET}' > "$file"
-          unset BETTER_AUTH_SECRET
-          vp exec cf deploy --prebuilt --mode dev --no-provision --tag "${GITHUB_SHA:0:12}" --secrets-file "$file"
+        run: vp exec cf deploy --prebuilt --mode dev --no-provision --tag "${GITHUB_SHA:0:12}"

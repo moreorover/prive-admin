@@ -34,7 +34,7 @@ The `cloudflare-prod` concurrency group serializes releases without interrupting
 2. Audit the pinned D1 database, apply pending SQL and verify the resulting history. When there
    is no pending SQL, the same step verifies the existing baseline and continues.
 3. Check `main` again after migrations.
-4. Run `cf deploy --prebuilt --mode prod --no-provision` with the commit tag and Worker secret.
+4. Run `cf deploy --prebuilt --mode prod --no-provision` with the commit tag.
    This publishes the checked build directly, including the configured domain and triggers.
 
 A failed migration stops deployment. Applied SQL remains in D1 if a later step fails.
@@ -67,8 +67,8 @@ hashes, timestamps and foreign keys. Table counts matched, with no pending SQL o
 
 Run `vp run db:history --target prod` for a read-only audit. The release job runs
 `vp run db:migrate:prod --yes` with the pinned UUID, migration directory and `cf_migrations`
-table. The migration step receives only the Cloudflare account ID and API token. The Worker
-step also receives the Better Auth secret. Never use bare remote migration commands.
+table. The migration and deployment steps receive only the Cloudflare account ID and API token.
+Never use bare remote migration commands.
 
 Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
 take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
@@ -79,9 +79,7 @@ ledger before allowing any apply. A blank CLI ledger can cause replay of all his
 
 Every push to `main` deploys to `cloudflare-worker-dev`. The workflow serializes all releases against
 the shared database. It builds with `vp run build:worker:dev` and dry-runs the same Build Output
-before loading credentials. The dev job only needs the account ID, API token and Better Auth secret.
-The CLI uploads the secret from a temporary JSON file with the version. Keep the existing 1Password
-fields for recovery.
+before loading credentials. The dev job only needs the Cloudflare account ID and API token.
 
 The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
 The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
@@ -141,13 +139,19 @@ environment and loads credentials through [1Password](https://github.com/1Passwo
 
 | Environment | Allowed refs | Credentials |
 | --- | --- | --- |
-| `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID, API token and dev auth secret |
+| `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID and API token |
 | `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` | Dev Cloudflare account ID and API token, independent preview auth secret |
 
 For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in both environments
-from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. Keep dev's
-`BETTER_AUTH_SECRET` aligned with 1Password. The preview environment has its own randomly generated
-`BETTER_AUTH_SECRET`. Changing it invalidates existing preview sessions. Only upload steps request it.
+from `prive-admin-cloudflare-dev`. These credentials are copied manually.
+
+Dev and production deployments reuse the `BETTER_AUTH_SECRET` already stored on each Worker.
+Manage initial setup and rotation separately in Cloudflare. Keep each environment’s recovery
+copy in 1Password up to date. Changing the 1Password value alone does not rotate the Worker secret.
+
+The preview environment has its own randomly generated `BETTER_AUTH_SECRET`. Changing it
+invalidates existing preview sessions. Only the preview deployment step requests it.
+
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
 can recreate the split Workers and replace the unified client. Keep these jobs unapproved.
@@ -161,9 +165,8 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 - Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for dev and production.
   Build once, dry-run without credentials, then deploy the same output with the matching mode.
   Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
-- Each deployment step passes a temporary JSON file to `--secrets-file`. This preserves literal
-  dollar signs and keeps the auth secret out of the CLI environment. Previews derive a separate
-  key per PR before calling `cf previews deploy`.
+- Only previews use `--secrets-file`. The workflow derives a key per PR, writes it to a temporary
+  JSON file and unsets the source secret before calling `cf previews deploy`.
 - Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
   the frozen hashes, original timestamps or schema against a local replay.
 
