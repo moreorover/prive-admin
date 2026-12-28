@@ -1,9 +1,11 @@
+import { cloudflare } from "@cloudflare/vite-plugin"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import viteReact from "@vitejs/plugin-react"
 import { defineConfig, lazyPlugins } from "vite-plus"
 
 export default defineConfig({
   plugins: lazyPlugins(() => [
+    cloudflare(),
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
@@ -13,19 +15,9 @@ export default defineConfig({
     }),
   ]),
   server: {
-    host: "0.0.0.0",
+    host: "localhost",
     port: 3001,
     strictPort: true,
-    proxy: {
-      "/api": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
-      },
-      "/trpc": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
-      },
-    },
   },
   resolve: {
     tsconfigPaths: true,

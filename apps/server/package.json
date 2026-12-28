@@ -4,12 +4,10 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "build": "vp pack",
     "check-types": "tsc --noEmit",
     "hono:routes": "hono routes hono.routes.ts --verbose",
-    "hono:request": "hono request --runtime workerd",
-    "hono:smoke": "hono batch hono.smoke.jsonl --runtime workerd --compact | vpx ./check-hono-batch.mjs",
-    "dev": "wrangler d1 migrations apply prive-admin-dev --local && wrangler dev"
+    "hono:request": "cd ../web && hono request --runtime vite",
+    "hono:smoke": "cd ../web && hono batch ../server/hono.smoke.jsonl --runtime vite --compact | vpx ../server/check-hono-batch.mjs"
   },
   "dependencies": {
     "@hono/trpc-server": "catalog:",
@@ -23,7 +21,6 @@
     "@hono/cli": "catalog:",
     "@prive-admin-tanstack/config": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:",
-    "wrangler": "4.176.1"
+    "typescript": "catalog:"
   }
 }

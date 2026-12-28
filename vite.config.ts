@@ -76,7 +76,7 @@ export default defineConfig({
     alias: {
       "cloudflare:workers": new URL("./packages/db/src/test/cloudflare-workers.ts", import.meta.url).pathname,
     },
-    include: ["{apps,packages}/**/src/**/*.test.{ts,tsx}"],
+    include: ["scripts/*.test.ts", "{apps,packages}/**/src/**/*.test.{ts,tsx}"],
     exclude: ["**/dist/**", "**/node_modules/**", ".worktrees/**"],
   },
 })

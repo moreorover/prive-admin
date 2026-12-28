@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { readFileSync } from "node:fs"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it, vi } from "vite-plus/test"
+import { describe, expect, it } from "vite-plus/test"
 
 describe("appointment detail data", () => {
   it("loads master options only while the change master dialog is open", () => {
@@ -14,8 +14,6 @@ describe("appointment detail data", () => {
     expect(source).not.toContain('appointmentMasterOptionsQueryOptions("")')
   })
 })
-
-vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000" }))
 
 it.each([
   ["appointmentMasterOptionsQueryOptions", { type: "master", activeOnly: true }],

@@ -21,7 +21,6 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 vi.mock("@mantine/notifications", () => ({
   notifications: { show: vi.fn<() => void>() },
 }))
-vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000" }))
 
 describe("appointment transaction actions", () => {
   beforeEach(() => {

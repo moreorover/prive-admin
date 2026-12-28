@@ -1,5 +1,3 @@
-import type { ReadableStream as NodeReadableStream } from "node:stream/web"
-
 import {
   createBankStatementAttachment as insertBankStatementAttachment,
   assignBankStatementAttachment as patchAssignBankStatementAttachment,
@@ -11,9 +9,8 @@ import {
   listBankStatementAttachments as fetchBankStatementAttachments,
   unassignBankStatementAttachment as patchUnassignBankStatementAttachment,
 } from "@prive-admin-tanstack/db"
-import * as archiverPkg from "archiver"
+import { ZipWriter } from "@zip.js/zip.js/lib/zip-core-native.js"
 import { randomUUID } from "node:crypto"
-import { Readable } from "node:stream"
 
 import { notFound, unexpectedError } from "../errors"
 import { r2 } from "../r2"
@@ -28,20 +25,6 @@ const INLINE_SAFE_TYPES = new Set([
   "text/plain",
   "text/csv",
 ])
-
-const ZipArchive = (
-  archiverPkg as unknown as {
-    ZipArchive: new (opts?: unknown) => Readable & {
-      append: (src: Readable | Buffer, opts: { name: string }) => void
-      finalize: () => void
-      on: (ev: string, cb: (err: Error) => void) => void
-    }
-  }
-).ZipArchive
-
-function readableFromR2Object(object: R2ObjectBody) {
-  return Readable.fromWeb(object.body as unknown as NodeReadableStream)
-}
 
 export async function listBankStatementAttachments(input: {
   assignmentStatus?: "assigned" | "unassigned" | "all"
@@ -182,23 +165,25 @@ export async function listBankStatementAttachmentExportRows(input: {
   return fetchBankStatementAttachmentExportRows(undefined, input)
 }
 
-export async function listBankStatementAttachmentExportFiles(input: {
-  start: string
-  end: string
-  bankAccountId?: string
-}) {
-  const rows = await listBankStatementAttachmentExportRows(input)
-  const files: Array<{ name: string; body: Readable | Buffer }> = []
+async function writeAttachmentZip(
+  rows: Awaited<ReturnType<typeof listBankStatementAttachmentExportRows>>,
+  output: WritableStream<Uint8Array>,
+) {
+  const zip = new ZipWriter(output, { useWebWorkers: false, bufferedWrite: false })
+  const names = new Set<string>()
+  // Finish each entry before opening the next R2 body to bound memory and open connections.
   for (const { attachment, entry } of rows) {
     const object = await r2.get(attachment.r2Key)
     if (!object) continue
+
     const counterparty = (entry.counterpartyName ?? "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "unknown"
-    files.push({
-      name: `${entry.date}_${counterparty}_${attachment.originalName}`,
-      body: readableFromR2Object(object),
-    })
+    const base = `${entry.date}_${counterparty}_${attachment.originalName}`.replace(/[\\/]/g, "_")
+    let name = base
+    for (let i = 2; names.has(name); i++) name = `${i}_${base}`
+    names.add(name)
+    await zip.add(name, object.body)
   }
-  return files
+  await zip.close()
 }
 
 function pad2(n: number) {
@@ -216,22 +201,12 @@ export async function exportBankStatementAttachmentsResponse(input: {
 }) {
   const start = `${input.year}-${pad2(input.month)}-01`
   const end = `${input.year}-${pad2(input.month)}-${pad2(lastDay(input.year, input.month))}`
-  const files = await listBankStatementAttachmentExportFiles({ start, end, bankAccountId: input.bankAccountId })
-
-  const archive = new ZipArchive({ zlib: { level: 9 } })
-  archive.on("warning", (err: Error) => console.warn("[zip warning]", err))
-  archive.on("error", (err: Error) => console.error("[zip error]", err))
-
-  for (const file of files) {
-    archive.append(file.body as Readable, { name: file.name })
-  }
-
-  archive.finalize()
-
-  const webStream = Readable.toWeb(archive) as unknown as ReadableStream
+  const rows = await listBankStatementAttachmentExportRows({ start, end, bankAccountId: input.bankAccountId })
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+  void writeAttachmentZip(rows, writable).catch((error) => writable.abort(error))
   const filename = `bank-statements-${input.year}-${pad2(input.month)}.zip`
 
-  return new Response(webStream, {
+  return new Response(readable, {
     headers: {
       "Content-Type": "application/zip",
       "Content-Disposition": `attachment; filename="${filename}"`,

@@ -5,6 +5,9 @@ on:
     branches:
       - main
     paths:
+      - "scripts/d1*.ts"
+      - "scripts/cf.ts"
+      - "apps/web/d1.json"
       - "packages/db/src/schema/**"
       - "packages/db/src/migrations/**"
       - "packages/db/drizzle.config.ts"
@@ -22,14 +25,12 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.23.1
-        with:
-          node-version: "26"
-          cache: true
+      - uses: ./.github/actions/setup
 
-      - name: Install Dependencies
-        run: vp install --frozen-lockfile
+      - name: Check D1 tools
+        run: |
+          vp run check:db-tools
+          vp test run scripts/d1.test.ts
 
       - name: Generate migrations
         run: vp run db:generate

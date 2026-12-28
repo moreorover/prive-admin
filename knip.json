@@ -3,14 +3,23 @@
   "tags": ["-lintignore"],
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts"]
+      "ignoreBinaries": ["op"],
+      "entry": [
+        "scripts/*.test.ts",
+        "scripts/d1.ts",
+        "scripts/preview.ts",
+        "scripts/check-prod-build.ts",
+        "scripts/dev-worker.ts",
+        "scripts/prod-worker.ts"
+      ]
     },
     "apps/web": {
       "entry": ["src/routes/**/*.{ts,tsx}!", "react-doctor.config.json"],
-      "ignoreDependencies": ["@mantine/charts", "wrangler"],
+      "ignoreDependencies": ["@mantine/charts"],
       "project": ["src/**/*.{ts,tsx}!"]
     },
     "apps/server": {
+      "entry": ["src/production.ts!"],
       "project": ["src/**/*.ts!"]
     },
     "packages/auth": {
@@ -21,7 +30,6 @@
       "project": ["src/**/*.ts!"]
     },
     "packages/env": {
-      "ignoreDependencies": ["cloudflare"],
       "project": ["src/**/*.ts!"]
     },
     "packages/ui": {

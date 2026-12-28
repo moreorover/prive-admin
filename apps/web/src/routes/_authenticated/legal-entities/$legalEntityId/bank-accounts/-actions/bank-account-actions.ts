@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { type Currency } from "@/lib/currency"
 import { bankTransactionsOptionsQueryOptions } from "@/routes/_authenticated/-data/bank-transactions-data"
-import { apiUrl } from "@/utils/server-url"
 import { trpc } from "@/utils/trpc"
 
 export type BankAccountFormValues = {
@@ -127,7 +126,7 @@ export function useBankEntryAttachmentActions() {
     const fd = new FormData()
     fd.append("entryId", entryId)
     fd.append("file", file)
-    const res = await fetch(apiUrl("/api/statement-attachments/upload"), {
+    const res = await fetch("/api/statement-attachments/upload", {
       method: "POST",
       body: fd,
       credentials: "include",

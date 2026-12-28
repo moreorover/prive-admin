@@ -1,8 +1,8 @@
-{"path":"/","expect":{"status":200,"body":"OK"}}
+{"path":"/","expect":{"status":200}}
 {"path":"/trpc/healthCheck","expect":{"status":200,"body":{"result":{"data":"OK"}}}}
 {"method":"OPTIONS","path":"/trpc/healthCheck","headers":{"Origin":"http://localhost:3001","Access-Control-Request-Method":"POST"},"expect":{"status":204}}
 {"method":"POST","path":"/api/upload","expect":{"status":401,"body":{"error":"Unauthorized"}}}
 {"path":"/api/statement-attachments/preview","expect":{"status":401,"body":{"error":"Unauthorized"}}}
 {"path":"/api/statement-attachments/export","expect":{"status":401,"body":{"error":"Unauthorized"}}}
 {"method":"POST","path":"/api/statement-attachments/upload","expect":{"status":401,"body":{"error":"Unauthorized"}}}
-{"path":"/trpcfoo","expect":{"status":404}}
+{"path":"/api/unknown","expect":{"status":404}}
