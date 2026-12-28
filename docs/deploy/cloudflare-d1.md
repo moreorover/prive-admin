@@ -61,7 +61,7 @@ Do not change D1 or R2 as part of a web rollback.
 ## Production D1 ownership
 
 On 2026-12-28 at 11:59 UTC, production D1 transferred to Cloudflare CLI 1.4.0.
-Keep the old workflow disabled and preserve its remote state. Never rerun historical deployments
+Keep the old Alchemy workflow disabled. Never rerun historical deployments
 or destroy the old stacks. The unified Workers still use the same databases and buckets.
 
 The fresh private backup was restored and checked before handover. The CLI ledger `cf_migrations`
@@ -94,7 +94,7 @@ The workflow runs `vp run db:migrate:dev` and deploys the validated artifact wit
 without deployment credentials. Existing sessions on the former API hostname may require signing in again.
 
 The standalone dev Worker `prive-admin-server-dev` was retired on 2026-12-28. Preserve the shared
-D1 database, R2 bucket and legacy state. Do not approve a pre-cutover dev workflow or destroy
+D1 database and R2 bucket. Do not approve a pre-cutover dev workflow or destroy
 the old stack. For rollback, select a healthy unified version of `prive-admin-web-dev` under
 Workers deployments. Split clients through `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` require
 the retired API and cannot serve as rollback targets.
@@ -156,10 +156,10 @@ from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. K
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
 can recreate the split Workers and replace the unified client. Keep these jobs unapproved.
-The current workflows do not read Alchemy state. Preserve `alchemy-state-store` for historical
-Privé Admin state. Its records can reference deleted resources, including the split Workers and
-the legacy D1 databases and R2 buckets for merged PRs #219 and #442. Check Cloudflare directly
-before acting on any of those records.
+The current workflows do not read Alchemy state. On 2026-12-28 the two populated Durable
+Objects for `alchemy-state-store` were exported and checked for SQLite integrity before the
+Worker and its namespace were deleted. The archive references retired split Workers and
+deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory.
 
 ### Deployment decisions (cf 1.4.0)
 
