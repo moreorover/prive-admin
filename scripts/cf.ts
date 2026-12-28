@@ -48,9 +48,8 @@ export function cfJson(...args: string[]) {
 
 type Deployments = { deployments: { versions: { version_id: string; percentage: number }[] }[] }
 
-export function activeVersion(name: string) {
-  const target = name === productionWorker ? ["--mode", "prod"] : ["--worker", name]
-  const { deployments } = cfJson("workers", "deployments", "list", ...target, "--per-page", "1") as Deployments
+export function activeVersion() {
+  const { deployments } = cfJson("workers", "deployments", "list", "--mode", "prod", "--per-page", "1") as Deployments
   const versions = deployments[0]?.versions
   assert(versions?.length === 1 && versions[0]?.percentage === 100, "Refusing to replace a traffic split")
   return versionId(versions[0].version_id)

@@ -1,7 +1,9 @@
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempDisposableSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { afterEach, expect, it, vi } from "vite-plus/test"
 
-import { legacyWorker, productionOrigin, productionWorker } from "../apps/web/cloudflare.config.ts"
+import { productionOrigin, productionWorker } from "../apps/web/cloudflare.config.ts"
 import { activeVersion, cf, cfJson, checkProductionVersion, uploadProductionVersion } from "./cf.ts"
 import { verifyWorker } from "./verify-worker.ts"
 
@@ -76,26 +78,11 @@ it("checks only the latest deployment and refuses split or incomplete traffic", 
   const version = { version_id: id, percentage: 100 }
   for (const versions of [[], [{ ...version, percentage: 50 }], [version, { ...version, version_id: "other" }]]) {
     spawn.mockReturnValueOnce({ status: 0, stdout: JSON.stringify({ deployments: [{ versions }] }) })
-    expect(() => activeVersion(productionWorker)).toThrow("traffic split")
+    expect(() => activeVersion()).toThrow("traffic split")
   }
   spawn.mockReturnValueOnce({ status: 0, stdout: JSON.stringify({ deployments: [{ versions: [version] }] }) })
-  expect(activeVersion(productionWorker)).toBe(id)
+  expect(activeVersion()).toBe(id)
   expect(spawn.mock.lastCall?.[1]).toEqual(["workers", "deployments", "list", "--mode", "prod", "--per-page", "1"])
-})
-
-it("targets the rollback API explicitly because it has no build mode", () => {
-  const versions = [{ version_id: id, percentage: 100 }]
-  spawn.mockReturnValueOnce({ status: 0, stdout: JSON.stringify({ deployments: [{ versions }] }) })
-  expect(activeVersion(legacyWorker)).toBe(id)
-  expect(spawn.mock.lastCall?.[1]).toEqual([
-    "workers",
-    "deployments",
-    "list",
-    "--worker",
-    legacyWorker,
-    "--per-page",
-    "1",
-  ])
 })
 
 const upload = { type: "version-upload", version: 1, worker_name: productionWorker, version_id: id }
@@ -117,7 +104,7 @@ it.each([
   undefined,
   "invalid",
   JSON.stringify(upload) + "\n" + JSON.stringify(upload),
-  JSON.stringify({ ...upload, worker_name: legacyWorker }),
+  JSON.stringify({ ...upload, worker_name: "other-worker" }),
   JSON.stringify({ ...upload, version_id: null }),
   JSON.stringify({ ...upload, type: "deploy" }),
   JSON.stringify({ ...upload, version_id: "invalid" }),
@@ -155,4 +142,30 @@ it.each([
 ])("rejects unexpected version metadata %#", (override) => {
   spawn.mockReturnValueOnce({ status: 0, stdout: JSON.stringify({ ...version, ...override }) })
   expect(() => checkProductionVersion(id, "pinned", tag)).toThrow()
+})
+
+it("checks production assets and API responses on the same origin and rejects stale bytes", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "worker-assets-"))
+  const html = '<title>Privé</title><script src="/assets/app.js"></script><link href="/assets/app.css">'
+  mkdirSync(join(dir.path, "assets"))
+  writeFileSync(join(dir.path, "index.html"), html)
+  writeFileSync(join(dir.path, "assets/app.js"), "js")
+  writeFileSync(join(dir.path, "assets/app.css"), "css")
+  const origin = "https://example.test"
+  const request = vi.fn(async (url: string) => {
+    const { origin: host, pathname } = new URL(url)
+    expect(host).toBe(origin)
+    if (pathname === "/login") return new Response(html)
+    if (pathname === "/assets/app.js") return new Response("js")
+    if (pathname === "/assets/app.css") return new Response("css")
+    if (pathname === "/trpc/healthCheck") return Response.json({ result: { data: "OK" } })
+    if (pathname === "/api/auth/get-session") return Response.json(null)
+    if (pathname === "/api/statement-attachments/export") return new Response(null, { status: 401 })
+    throw Error("Unexpected request")
+  })
+  vi.stubGlobal("fetch", request)
+  await verifyWorker(origin, dir.path)
+  expect(request).toHaveBeenCalledTimes(6)
+  writeFileSync(join(dir.path, "assets/app.css"), "new css")
+  await expect(verifyWorker(origin, dir.path)).rejects.toThrow("Asset mismatch")
 })

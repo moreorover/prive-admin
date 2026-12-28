@@ -51,7 +51,7 @@ jobs:
         env: *github
         run: *check-main
 
-      - name: Audit D1, publish web version and verify both origins
+      - name: Audit D1, publish and verify the unified production Worker
         id: deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}

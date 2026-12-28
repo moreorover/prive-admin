@@ -38,14 +38,15 @@ The `cloudflare-prod` concurrency group serializes releases without interrupting
    is no pending SQL, the same step verifies the existing baseline and continues.
 3. Check `main` again. The release script independently audits D1 and refuses any pending migration.
 4. Upload the tagged web version, verify bindings and confirm the current traffic allocation
-   before promotion. Verify both origins after promotion. The job leaves triggers and the legacy API intact.
+   before promotion. Verify the deployed assets and APIs on `https://prive.salon` after promotion.
+   The job leaves triggers intact and does not query or deploy the legacy API.
 
 If migration or verification fails before upload, no new Worker is published. SQL already applied
 remains in D1 even if a later step fails. Inspect the migration history and current traffic before
 retrying. If `main` advanced, dispatch a fresh release for the new revision. Never automatically
 revert D1 as part of a Worker rollback.
 
-The release log records the previous web version. Verify that both origins pass health, session
+The release log records the previous web version. Verify that `https://prive.salon` passes health, session
 and protected export checks, and confirm the new client assets. To repeat verification independently,
 build the deployed revision with `vp run build:worker:prod` and use
 `vpx ./scripts/prod-worker.ts verify` with the production Cloudflare account ID and API token.
@@ -54,10 +55,11 @@ The verification path does not require the auth secret. Check signed-in flows se
 ### Rollback
 
 A smoke check can fail after traffic moves. Inspect current web traffic first. To roll back, select the
-previous healthy web version under Workers deployments, verify its D1 compatibility and promote it
-to 100%. The last split web version is `9b516a6f-3b37-4270-80ff-8d1f02555cc1` and requires
-the existing API. Recheck login, client assets and API health after propagation. Hard-refresh stale
-tabs. Do not change D1, R2 or the legacy Worker as part of a web rollback.
+previous healthy unified web version under Workers deployments, verify its D1 compatibility and promote it
+to 100%. For a rollback across the original cutover, first verify the legacy API separately.
+The last split web version `9b516a6f-3b37-4270-80ff-8d1f02555cc1` requires it.
+Recheck login, client assets and API health after propagation. Hard-refresh stale tabs.
+Do not change D1, R2 or the legacy Worker as part of a web rollback.
 
 ## Production D1 ownership
 
@@ -96,7 +98,7 @@ without deployment credentials. Existing sessions on the former API hostname may
 
 Leave the old API Worker, D1 database, R2 bucket and legacy state in place. Do not approve
 a dev workflow from a pre-cutover revision or destroy the old stack. For rollback, select the
-previous healthy version of `prive-admin-web-dev` under Workers deployments. The last split
+previous healthy unified version of `prive-admin-web-dev` under Workers deployments. The last split
 client used version `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` and requires the legacy API.
 A Worker rollback does not revert database changes.
 
@@ -154,6 +156,10 @@ from `prive-admin-cloudflare-dev`. These secrets are copied, not synchronized. K
 `BETTER_AUTH_SECRET` aligned with 1Password. The preview environment has its own randomly generated
 `BETTER_AUTH_SECRET`. Changing it invalidates existing preview sessions. Only upload steps request it.
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
+Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
+can recreate the split Workers and replace the unified client. Keep these jobs unapproved.
+The current dev, preview and production workflows do not read either Alchemy state Worker.
+Preserve both Durable Object namespaces until their state has been inventoried and backed up.
 
 ### Deployment decisions (cf 1.4.0)
 
@@ -166,7 +172,7 @@ Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protec
   to uploads. JSON keeps dollar signs literal and lets us remove the auth secret from the child
   environment, including during preview builds.
 - `scripts/verify-worker.ts` retries the login, health, signed-out session and protected export
-  checks on each deployment. Production also compares entry assets and checks the rollback API.
+  checks on each deployment. Production also compares the deployed JS and CSS against the local build byte for byte.
 - Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
   the frozen hashes, original timestamps or schema against a local replay.
 

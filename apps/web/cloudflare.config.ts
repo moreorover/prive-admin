@@ -6,7 +6,6 @@ export const productionDomain = "prive.salon"
 export const productionOrigin = `https://${productionDomain}`
 export const legacyDomain = `api.${productionDomain}`
 export const productionWorker = "prive-admin-web-prod"
-export const legacyWorker = "prive-admin-server-prod"
 
 const workersDomain = "moreorover.workers.dev"
 export const legacyDevHost = `prive-admin-server-dev.${workersDomain}`
