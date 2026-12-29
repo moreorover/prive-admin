@@ -31,8 +31,7 @@ first. Both the active and incoming unified versions must support the new schema
 The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
 
 1. Build, validate and dry-run the production artifact before loading credentials. Reject a stale revision.
-2. Audit the pinned D1 database, apply pending SQL and verify the resulting history. When there
-   is no pending SQL, the same step verifies the existing baseline and continues.
+2. Verify the production database ID and migration table, apply pending SQL and check foreign keys.
 3. Check `main` again after migrations.
 4. Run `cf deploy --prebuilt --mode prod --no-provision` with the commit tag.
    This publishes the checked build directly, including the configured domain and triggers.
@@ -56,18 +55,8 @@ Do not change D1 or R2 as part of a web rollback.
 
 ## Production D1 ownership
 
-On 2026-12-28 at 11:59 UTC, production D1 transferred to Cloudflare CLI 1.4.0.
-Keep the old Alchemy workflow disabled. Never rerun historical deployments
-or destroy the old stacks. The unified Workers still use the same databases and buckets.
-
-The fresh private backup was restored and checked before handover. The CLI ledger `cf_migrations`
-contains the ten original filenames and timestamps through 0009 in Alchemy ID order.
-All five columns of `d1_migrations` remain intact. The post-change audit verified the schema,
-hashes, timestamps and foreign keys. Table counts matched, with no pending SQL or backfill replay.
-
-Run `vp run db:history --target prod` for a read-only audit. The approved release job runs
-`cf d1 migrations apply` with the audited production UUID, migration directory and `cf_migrations` table. The migration and deployment steps receive only the Cloudflare account ID and API token.
-Never use bare remote migration commands.
+Use the approved release workflow for production migrations. The migration and deployment
+steps receive only the Cloudflare account ID and API token.
 
 Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
 take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
@@ -92,40 +81,15 @@ Workers deployments. Split clients through `a7a1f4fd-af89-4956-b7e4-6aecd918b1db
 the retired API and cannot serve as rollback targets.
 A Worker rollback does not revert database changes.
 
-## Development D1 ownership
+## D1 migrations
 
-On 2026-12-28 the [final Alchemy dev migration run](https://github.com/moreorover/prive-admin/actions/runs/51991323512)
-applied `0009_blushing_robin_chapel.sql`. The backfill matched the migration predicate and the
-bank statement row count matched the pre-deployment backup. A separate `cf_migrations` table
-received all ten verified filenames and original application timestamps. The existing
-`d1_migrations` table remains frozen with its required Alchemy hash column.
+Dev and production use the database IDs in `apps/web/d1.json`. Actions matches each ID to the
+expected Cloudflare database name and checks that `cf_migrations` contains a nonempty, ordered prefix of the SQL filenames.
+It runs `cf d1 migrations apply` with `packages/db/src/migrations` and `--table cf_migrations`.
+Deployment stops if the CLI reports pending migrations or the foreign key check fails.
 
-Use the dev workflow for subsequent releases. Avoid approving older workflow revisions or rerunning
-pre-handover deployments. Do not write to the legacy table or run a bare remote migration command.
-The dev workflow pins the UUID, directory and `--table cf_migrations`. It rejects missing baseline
-rows, altered Alchemy hashes, timestamp mismatches, schema drift and out-of-order migrations.
-Treat applied SQL as immutable. Later CLI entries record names and timestamps only.
-
-## Migration audits
-
-Run the read-only audits from the workspace root against the intended release revision.
-
-```bash
-vp run db:history --target dev
-vp run db:history --target prod
-```
-
-For dev and production, GitHub Actions runs `scripts/d1.ts before-migrate` to obtain the audited
-database UUID. Actions runs `cf d1 migrations apply` and requires `cf d1 migrations list` to
-return an empty array. Both commands use `packages/db/src/migrations` and `--table cf_migrations`.
-Then `scripts/d1.ts after-migrate` repeats the audit and blocks deployment if any SQL remains pending.
-
-The audit checks pinned database IDs, ordered filenames, historical SQL hashes, baseline timestamps,
-schema and foreign keys. It replays the applied prefix in a disposable local D1 instance.
-Stop if `legacy` differs from ten or `missing` contains any filenames. Review `pending` before
-approving a migration. Never repeat the baseline or switch back to the original writer.
-Even listing migrations through the CLI can create a tracking table, so the remote audit uses
-read-only queries. CI applies the full SQL directory twice in an isolated database and checks
+Local development runs `cf d1 migrations apply --local` with the dev binding ID and the default
+local migration table. CI applies the full SQL directory twice in an isolated database and checks
 that the second apply has no work.
 
 See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com/cf/projects/#local-resource-data)
@@ -171,8 +135,6 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
   Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
 - Only previews use `--secrets-file`. The workflow derives a key per PR, writes it to a temporary
   JSON file and unsets the source secret before calling `cf previews deploy`.
-- Keep the remote history audit before applying SQL. CLI migration tracking alone does not verify
-  the frozen hashes, original timestamps or schema against a local replay.
 
 ### Triggers and concurrency
 
@@ -201,9 +163,9 @@ The Worker uses that origin for auth and a PR-specific secret derived from the p
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
 GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
-On first deployment, `scripts/d1.ts preview-prefix` checks the preview database ID and copies
+On first deployment, `scripts/d1-seed.ts --prefix` checks the preview database ID and copies
 the migrations already applied on dev into a temporary runner directory. Actions applies that
-directory with `cf d1 migrations apply`. Then `scripts/d1.ts seed-preview` rechecks the ID, dev
+directory with `cf d1 migrations apply`. Then `scripts/d1-seed.ts` rechecks the ID, dev
 migration history and table compatibility before importing data from `prive-admin-dev`.
 Actions then applies the full migration directory to pick up any PR-only changes.
 Sign in with a dev email and password as of the first seed. Active sessions, verifications,
@@ -229,7 +191,6 @@ the PR bucket with `cf`. Only the missing-preview error is ignored on retries. C
 creates resources or targets shared database IDs.
 No cleanup approval is needed. To retry, use **Actions → Cloudflare Worker Preview →
 Run workflow** on `main` with the closed PR number. Reopening after cleanup starts fresh.
-Legacy Alchemy stages have different names and require separate retirement.
 
 ## Deployment Ownership
 

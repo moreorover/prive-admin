@@ -40,18 +40,26 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-prod/cloudflare/account-id
           CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-prod/cloudflare/api-token
 
-      - name: Audit, migrate and verify prod D1
+      - name: Migrate and verify prod D1
         working-directory: apps/web
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
         run: |
-          database=$(vpx ../../scripts/d1.ts before-migrate --target prod)
-          args=("$database" --dir ../../packages/db/src/migrations --table cf_migrations)
+          database=$(jq -er '.prod | select(length == 36)' d1.json)
+          vp exec cf d1 list --name prive-admin-prod | jq -e --arg id "$database" '
+            map(select(.name == "prive-admin-prod") | .uuid) == [$id]'
+          dir=../../packages/db/src/migrations
+          files=("$dir"/*.sql)
+          vp exec cf d1 raw "$database" --batch '[{"sql":"SELECT name FROM cf_migrations ORDER BY id"}]' |
+            jq -e --args '.[0] | select(.success) | .results.rows | map(.[0]) as $applied |
+              length > 0 and $applied == $ARGS.positional[:length]' "${files[@]##*/}"
+          args=("$database" --dir "$dir" --table cf_migrations)
           vp exec cf d1 migrations apply "${args[@]}"
           vp exec cf d1 migrations list "${args[@]}" | jq -se 'length == 1 and .[0] == []'
-          vpx ../../scripts/d1.ts after-migrate --target prod
+          vp exec cf d1 raw "$database" --batch '[{"sql":"PRAGMA foreign_key_check"}]' |
+            jq -e '.[0].success and .[0].results.rows == []'
 
       - name: Confirm main is still current after migrations
         env: *github

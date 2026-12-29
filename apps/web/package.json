@@ -6,7 +6,7 @@
     "build": "vp run build:worker:prod",
     "check-types": "tsc --noEmit",
     "dev": "vp run db:migrate:local && cf dev",
-    "db:migrate:local": "vpx ../../scripts/d1.ts migrate",
+    "db:migrate:local": "cf d1 migrations apply \"$(node -p \"require('./d1.json').dev\")\" --local --dir ../../packages/db/src/migrations",
     "build:worker:prod": "cf build --mode prod && cf deploy --prebuilt --mode prod --no-provision --dry-run",
     "build:worker:dev": "cf build --mode dev && cf deploy --prebuilt --dry-run --no-provision",
     "build:worker": "cf build --mode development && cf deploy --prebuilt --dry-run --no-provision"

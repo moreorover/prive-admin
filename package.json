@@ -13,12 +13,11 @@
     "db:generate": "vp run --filter @prive-admin-tanstack/db db:generate",
     "db:migrate": "vp run db:migrate:local",
     "db:migrate:local": "vp run --filter web db:migrate:local",
-    "db:copy:prod-to-dev": "vpx ./scripts/d1.ts copy --source prod --target dev --yes",
-    "db:copy:dev-to-local": "vpx ./scripts/d1.ts copy --source dev --target local --yes",
-    "db:copy:prod-to-local": "vpx ./scripts/d1.ts copy --source prod --target local --yes",
+    "db:copy:prod-to-dev": "vpx ./scripts/d1-transfer.ts --source prod --target dev --yes",
+    "db:copy:dev-to-local": "vpx ./scripts/d1-transfer.ts --source dev --target local --yes",
+    "db:copy:prod-to-local": "vpx ./scripts/d1-transfer.ts --source prod --target local --yes",
     "check": "vp lint && vp fmt --write",
     "prepare": "vp config",
-    "db:history": "vpx ./scripts/d1.ts audit",
     "check:db-tools": "tsc --noEmit -p scripts/tsconfig.json"
   },
   "devDependencies": {

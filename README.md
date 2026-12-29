@@ -104,7 +104,6 @@ prive-admin-tanstack/
 - `vp run db:copy:prod-to-dev`: Refresh remote dev D1 from remote production D1
 - `vp run db:copy:dev-to-local`: Refresh local D1 from remote dev D1
 - `vp run db:copy:prod-to-local`: Refresh local D1 from remote production D1
-- `vp run db:history --target dev` or `--target prod`: Audit remote history against local SQL and a fresh schema replay
 - `vp run check`: Run Oxlint and Oxfmt
 
 ## Deployment

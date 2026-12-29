@@ -1,11 +1,81 @@
+import { execFileSync, spawnSync } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
-import { copyFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
+import { parseArgs } from "node:util"
 
-import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
-import { type Database, batch, migrateLocal, migrations, query, remote } from "./d1-client.ts"
+import ids from "../apps/web/d1.json" with { type: "json" }
+
+const web = resolve(import.meta.dirname, "../apps/web")
+
+export const migrations = resolve(web, "../../packages/db/src/migrations")
+export type Database = { id: string; local?: true; state?: string }
+const local: Database = { id: ids.dev, local: true }
+
+// Reject missing or invalid JSON even when cf exits successfully.
+function cf(...args: string[]) {
+  const result = spawnSync(resolve(web, "node_modules/.bin/cf"), ["d1", ...args], {
+    cwd: web,
+    env: { ...process.env, BETTER_AUTH_SECRET: undefined, NO_COLOR: "1" },
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw Error(result.stderr || "Cloudflare D1 command failed")
+  return JSON.parse(result.stdout)
+}
+
+function credentials(stage: "dev" | "prod") {
+  const read = (field: string) =>
+    execFileSync("op", ["read", `op://prive-admin/prive-admin-cloudflare-${stage}/cloudflare/${field}`], {
+      encoding: "utf8",
+    }).trim()
+  process.env.CLOUDFLARE_ACCOUNT_ID ||= read("account-id")
+  process.env.CLOUDFLARE_API_TOKEN ||= read("api-token")
+}
+
+function remote(name: string): Database {
+  const matches = cf("list", "--name", name).filter((row: { name: string }) => row.name === name)
+  const id = matches[0]?.uuid
+  if (matches.length !== 1 || typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id))
+    throw Error(`Cannot resolve ${name}`)
+  for (const stage of ["dev", "prod"] as const) {
+    if ((name === `prive-admin-${stage}`) !== (id === ids[stage])) throw Error(`Unexpected database ID for ${name}`)
+  }
+  return { id }
+}
+
+function flags(db: Database) {
+  return db.local ? ["--local", ...(db.state ? ["--persist-to", db.state] : [])] : []
+}
+
+type Row = Record<string, string | number | null>
+
+function batch(db: Database, statements: string[]): Row[][] {
+  const response = cf("raw", db.id, ...flags(db), "--batch", JSON.stringify(statements.map((sql) => ({ sql }))))
+  if (!Array.isArray(response) || response.length !== statements.length) throw Error("Incomplete cf d1 raw response")
+  return response.map((statement) => {
+    const result = statement.results
+    if (!statement.success || !Array.isArray(result?.rows) || !Array.isArray(result.columns))
+      throw Error("Unexpected cf d1 raw response")
+    return result.rows.map((row: unknown[]) =>
+      Object.fromEntries(result.columns.map((key: string, i: number) => [key, row[i]])),
+    )
+  })
+}
+
+function query(db: Database, sql: string): Row[] {
+  return batch(db, [sql])[0]!
+}
+
+export function migrateLocal(db: Database, dir = migrations, table = "d1_migrations") {
+  if (!db.local) throw Error("Local migrations require --local")
+  return cf("migrations", "apply", db.id, ...flags(db), "--dir", dir, "--table", table)
+}
+
+export const d1 = { remote, query, batch }
 
 // cf 1.4 has no D1 bulk export/import commands. Use Cloudflare's polling API for SQL files.
 async function request(db: Database, operation: "export" | "import", body: object) {
@@ -55,7 +125,7 @@ async function complete(db: Database, operation: "export" | "import", initial: o
   return result.result
 }
 
-async function download(db: Database, tables: string[]) {
+export async function download(db: Database, tables: string[]) {
   if (!tables.length) throw Error("No application tables to export")
   const result = await complete(db, "export", { output_format: "polling", dump_options: { no_schema: true, tables } })
   if (!result?.signed_url) throw Error("Missing D1 export URL")
@@ -66,7 +136,7 @@ async function download(db: Database, tables: string[]) {
   return sql
 }
 
-async function upload(db: Database, sql: string) {
+export async function upload(db: Database, sql: string) {
   const body = Buffer.from(sql)
   const etag = createHash("md5").update(body).digest("hex")
   const { upload_url, filename } = await request(db, "import", { action: "init", etag })
@@ -89,27 +159,29 @@ export function importLocal(db: Database, sql: string) {
     migrateLocal(db, dir, table)
   } finally {
     rmSync(dir, { recursive: true, force: true })
-    query(db, `DROP TABLE IF EXISTS "${table}"`)
+    d1.query(db, `DROP TABLE IF EXISTS "${table}"`)
   }
 }
 
 // D1 authorizes PRAGMA statements but denies joins against pragma_foreign_key_list.
 function tables(db: Database) {
-  const names = query(
-    db,
-    `SELECT name FROM sqlite_schema WHERE type='table'
+  const names = d1
+    .query(
+      db,
+      `SELECT name FROM sqlite_schema WHERE type='table'
     AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' AND name NOT GLOB '_copy_*'
-    AND name NOT IN ('__alchemy_migrations','d1_migrations','cf_migrations','__drizzle_migrations','_preview_seed_state')
+    AND name NOT IN ('d1_migrations','cf_migrations','__drizzle_migrations','_preview_seed_state')
     ORDER BY name`,
-  ).map(({ name }) => {
-    if (typeof name !== "string" || !/^\w+$/.test(name)) throw Error("Unexpected table name")
-    return name
-  })
-  const dependencies: ReturnType<typeof query> = []
+    )
+    .map(({ name }) => {
+      if (typeof name !== "string" || !/^\w+$/.test(name)) throw Error("Unexpected table name")
+      return name
+    })
+  const dependencies: Row[] = []
   const columns = new Map<string, string>()
   for (let i = 0; i < names.length; i += 20) {
     const group = names.slice(i, i + 20)
-    const result = batch(
+    const result = d1.batch(
       db,
       group.flatMap((name) => [`PRAGMA table_info('${name}')`, `PRAGMA foreign_key_list('${name}')`]),
     )
@@ -124,7 +196,7 @@ function tables(db: Database) {
   return { order: deletionOrder(dependencies), columns }
 }
 
-export function deletionOrder(rows: ReturnType<typeof query>) {
+export function deletionOrder(rows: Row[]) {
   const parents = new Map<string, Set<string>>()
   for (const { name, parent } of rows) {
     if (typeof name !== "string" || !/^\w+$/.test(name)) throw Error("Unexpected application table")
@@ -145,7 +217,7 @@ export function deletionOrder(rows: ReturnType<typeof query>) {
   return [...ordered].reverse()
 }
 
-function compatibleTables(source: Database, target: Database) {
+export function compatibleTables(source: Database, target: Database) {
   if (source.local || (!target.local && source.id === target.id)) throw Error("Invalid copy direction")
   const { order: names, columns: sourceColumns } = tables(source)
   const { order, columns: targetColumns } = tables(target)
@@ -168,84 +240,25 @@ export async function copy(source: Database, target: Database, dryRun: boolean) 
     ["PRAGMA defer_foreign_keys=ON;", ...order.map((name) => `DELETE FROM "${name}";`), dump].join("\n") + "\n"
   if (target.local) importLocal(target, sql)
   else await upload(target, sql)
-  if (query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations after copy")
+  if (d1.query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations after copy")
 }
 
-// A PR can introduce migrations that change the shape of the dev data.
-// Replay only dev's applied prefix before importing, then let the normal preview migration step finish.
-export function previewPrefix(number: string | undefined, id: string) {
-  const target = previewTarget(number, id)
-  if (seeded(target)) return
-  const source = remote("prive-admin-dev")
-  const applied = query(source, "SELECT name FROM cf_migrations ORDER BY id")
-  const files = readdirSync(migrations)
-    .filter((file) => file.endsWith(".sql"))
-    .sort()
-  if (!applied.length || applied.some((row, i) => row.name !== files[i]))
-    throw Error("Dev migration history diverges from this PR")
-  const dir = mkdtempSync(join(process.env.RUNNER_TEMP || tmpdir(), "preview-migrations-"))
-  for (const file of files.slice(0, applied.length)) copyFileSync(join(migrations, file), join(dir, file))
-  return dir
-}
-
-function previewTarget(number: string | undefined, id: string) {
-  const target = remote(preview(number).storage)
-  if (target.id !== previewDatabase(id)) throw Error("Preview database changed before seeding")
-  return target
-}
-
-function seeded(target: Database) {
-  if (!query(target, "SELECT name FROM sqlite_schema WHERE type='table' AND name='_preview_seed_state'").length)
-    return false
-  const rows = query(target, "SELECT status FROM _preview_seed_state")
-  if (rows.length !== 1 || !["dev", "preserved"].includes(String(rows[0]?.status)))
-    throw Error("Invalid preview seed state")
-  if (query(target, "PRAGMA foreign_key_check").length) throw Error("Preview foreign key violations")
-  return true
-}
-
-export async function seedPreview(number: string | undefined, id: string) {
-  const target = previewTarget(number, id)
-  if (seeded(target)) {
-    console.log("Keeping existing preview data")
-    return
+if (import.meta.main) {
+  const {
+    values: { source, target, yes, "dry-run": dryRun = false },
+  } = parseArgs({
+    options: {
+      source: { type: "string" },
+      target: { type: "string" },
+      yes: { type: "boolean" },
+      "dry-run": { type: "boolean" },
+    },
+  })
+  if (!yes && !dryRun) throw Error("Use --yes to overwrite target data")
+  if ((source !== "prod" && source !== "dev") || (target !== "local" && !(source === "prod" && target === "dev"))) {
+    throw Error("Allowed copies are prod to dev, prod to local, or dev to local")
   }
-  const source = remote("prive-admin-dev")
-  const ledger = "SELECT name FROM cf_migrations ORDER BY id"
-  const dev = query(source, ledger)
-  const applied = query(target, ledger)
-  if (!dev.length || dev.some((row, i) => row.name !== applied[i]?.name))
-    throw Error("Preview is missing the current dev migration prefix")
-  const { order } = compatibleTables(source, target)
-  const marker =
-    "CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);"
-  // Never reset a populated preview that predates the seed marker.
-  const occupied = batch(
-    target,
-    order.map((name) => `SELECT 1 FROM "${name}" LIMIT 1`),
-  )
-  if (occupied.some((rows) => rows.length)) {
-    batch(target, [marker, "INSERT INTO _preview_seed_state(status) VALUES ('preserved')"])
-    console.log("Preserved existing unmarked preview data")
-    return
-  }
-  const excluded = new Set(["sessions", "verifications", "passkey", "two_factor"])
-  const dump = await download(
-    source,
-    order.toReversed().filter((name) => !excluded.has(name)),
-  )
-  // CREATE without IF NOT EXISTS guards against racing imports. No DELETE or schema reset.
-  await upload(
-    target,
-    [
-      "PRAGMA defer_foreign_keys=ON;",
-      marker,
-      dump,
-      "UPDATE accounts SET access_token=NULL, refresh_token=NULL, id_token=NULL;",
-      "INSERT INTO _preview_seed_state(status) VALUES ('dev');",
-      "",
-    ].join("\n"),
-  )
-  if (!seeded(target)) throw Error("Missing preview seed marker after import")
-  console.log("Seeded preview from dev")
+  credentials(source)
+  if (target === "local" && !dryRun) migrateLocal(local)
+  await copy(remote("prive-admin-" + source), target === "local" ? local : remote("prive-admin-dev"), dryRun)
 }

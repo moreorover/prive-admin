@@ -4,7 +4,7 @@
   "workspaces": {
     ".": {
       "ignoreBinaries": ["op"],
-      "entry": ["scripts/*.test.ts", "scripts/d1.ts"]
+      "entry": ["scripts/*.test.ts", "scripts/d1-transfer.ts", "scripts/d1-seed.ts"]
     },
     "apps/web": {
       "entry": ["src/routes/**/*.{ts,tsx}!", "react-doctor.config.json"],
