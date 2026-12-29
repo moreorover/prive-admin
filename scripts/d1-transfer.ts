@@ -6,13 +6,12 @@ import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { parseArgs } from "node:util"
 
-import ids from "../apps/web/d1.json" with { type: "json" }
+import { databaseId, setting } from "../apps/web/cloudflare.config.ts"
 
 const web = resolve(import.meta.dirname, "../apps/web")
 
 export const migrations = resolve(web, "../../packages/db/src/migrations")
 export type Database = { id: string; local?: true; state?: string }
-const local: Database = { id: ids.dev, local: true }
 
 // Reject missing or invalid JSON even when cf exits successfully.
 function cf(...args: string[]) {
@@ -42,7 +41,8 @@ function remote(name: string): Database {
   if (matches.length !== 1 || typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id))
     throw Error(`Cannot resolve ${name}`)
   for (const stage of ["dev", "prod"] as const) {
-    if ((name === `prive-admin-${stage}`) !== (id === ids[stage])) throw Error(`Unexpected database ID for ${name}`)
+    if ((name === setting("D1_DATABASE_NAME_" + stage.toUpperCase())) !== (id === databaseId(stage)))
+      throw Error(`Unexpected database ID for ${name}`)
   }
   return { id }
 }
@@ -258,7 +258,12 @@ if (import.meta.main) {
   if ((source !== "prod" && source !== "dev") || (target !== "local" && !(source === "prod" && target === "dev"))) {
     throw Error("Allowed copies are prod to dev, prod to local, or dev to local")
   }
+  const local: Database = { id: databaseId("dev"), local: true }
   credentials(source)
   if (target === "local" && !dryRun) migrateLocal(local)
-  await copy(remote("prive-admin-" + source), target === "local" ? local : remote("prive-admin-dev"), dryRun)
+  await copy(
+    remote(setting("D1_DATABASE_NAME_" + source.toUpperCase())),
+    target === "local" ? local : remote(setting("D1_DATABASE_NAME_DEV")),
+    dryRun,
+  )
 }

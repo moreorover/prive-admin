@@ -15,6 +15,15 @@ permissions:
   contents: read
 
 env:
+  CLOUDFLARE_WORKER_DEV: ${{ vars.CLOUDFLARE_WORKER_DEV }}
+  CLOUDFLARE_WORKERS_DOMAIN: ${{ vars.CLOUDFLARE_WORKERS_DOMAIN }}
+  D1_DATABASE_ID_DEV: ${{ vars.D1_DATABASE_ID_DEV }}
+  R2_BUCKET_DEV: ${{ vars.R2_BUCKET_DEV }}
+  D1_DATABASE_ID_PROD: ${{ vars.D1_DATABASE_ID_PROD }}
+  R2_BUCKET_PROD: ${{ vars.R2_BUCKET_PROD }}
+  D1_DATABASE_NAME_DEV: ${{ vars.D1_DATABASE_NAME_DEV }}
+  D1_DATABASE_NAME_PROD: ${{ vars.D1_DATABASE_NAME_PROD }}
+  PREVIEW_STORAGE_PREFIX: ${{ vars.PREVIEW_STORAGE_PREFIX }}
   PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
 
 jobs:
@@ -37,18 +46,32 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
 
+      - &credentials
+        name: Load dev Cloudflare credentials
+        id: credentials
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/account-id
+          CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/api-token
+
       - &storage
         name: Resolve PR storage and provision only on deployment
         id: prepare
         working-directory: apps/web
         shell: bash
         env: &cloudflare
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
         run: |
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,14}$ ]] || exit 1
           name="pr-$PR_NUMBER"
-          storage="prive-admin-preview-$name"
+          storage="${PREVIEW_STORAGE_PREFIX:?}-$name"
+          [[ "$storage" != "${R2_BUCKET_DEV:?}" && "$storage" != "${R2_BUCKET_PROD:?}" ]] || exit 1
+          [[ "$storage" != "${D1_DATABASE_NAME_DEV:?}" && "$storage" != "${D1_DATABASE_NAME_PROD:?}" ]] || exit 1
+          : "${D1_DATABASE_ID_DEV:?}" "${D1_DATABASE_ID_PROD:?}" "${CLOUDFLARE_WORKER_DEV:?}" "${CLOUDFLARE_WORKERS_DOMAIN:?}"
           db=$(vp exec cf d1 list --name "$storage" | jq -ce --arg name "$storage" '
             select(type == "array" and all(.[]; .name | type == "string")) |
             map(select(.name == $name)) |
@@ -58,10 +81,10 @@ jobs:
           fi
           id=""
           if [[ "$db" != '{}' || "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            id=$(jq -er --arg name "$storage" --slurpfile shared d1.json '
+            id=$(jq -er --arg name "$storage" '
               select(.name == $name) | .uuid | select(type == "string") | ascii_downcase |
               select(test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$")) |
-              select(. != $shared[0].dev and . != $shared[0].prod)' <<< "$db")
+              select(. != env.D1_DATABASE_ID_DEV and . != env.D1_DATABASE_ID_PROD)' <<< "$db")
           fi
           bucket=$(vp exec cf r2 buckets list --name-contains "$storage" --order name --direction asc |
             jq -er --arg name "$storage" '.buckets | select(type == "array" and all(.[]; .name | type == "string")) |
@@ -72,14 +95,14 @@ jobs:
           echo "database=$id" >> "$GITHUB_OUTPUT"
           echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "url=https://$name-prive-admin-web-dev.moreorover.workers.dev" >> "$GITHUB_OUTPUT"
+          echo "url=https://$name-$CLOUDFLARE_WORKER_DEV.$CLOUDFLARE_WORKERS_DOMAIN" >> "$GITHUB_OUTPUT"
 
       - name: Seed once from dev and apply PR migrations
         working-directory: apps/web
         shell: bash
         env: &database
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
           PREVIEW_DATABASE_ID: ${{ steps.prepare.outputs.database }}
         run: |
           vpx ../../scripts/d1-seed.ts
@@ -89,8 +112,8 @@ jobs:
         working-directory: apps/web
         shell: bash
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           PREVIEW_DATABASE_ID: ${{ steps.prepare.outputs.database }}
           PREVIEW_NAME: ${{ steps.prepare.outputs.name }}
@@ -149,6 +172,7 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      - *credentials
       - *storage
 
       - name: Delete native preview
@@ -158,7 +182,7 @@ jobs:
         run: |
           errors=$(mktemp)
           trap 'rm -f "$errors"' EXIT
-          if ! vp exec cf previews delete "pr-$PR_NUMBER" --worker prive-admin-web-dev --force 2>"$errors"; then
+          if ! vp exec cf previews delete "pr-$PR_NUMBER" --worker "$CLOUDFLARE_WORKER_DEV" --force 2>"$errors"; then
             # A retry may find the preview already deleted. Other errors must stop storage cleanup.
             jq -se 'length == 1 and .[0].error.status == 404 and .[0].error.errors[0].code == 10025' "$errors" ||
               { cat "$errors" >&2; exit 1; }
@@ -176,7 +200,7 @@ jobs:
         shell: bash
         env: *cloudflare
         run: |
-          storage="prive-admin-preview-pr-$PR_NUMBER"
+          storage="${PREVIEW_STORAGE_PREFIX:?}-pr-$PR_NUMBER"
           previous=""
           # Always drain page one. Deleting while advancing a cursor can skip objects.
           while true; do

@@ -24,14 +24,16 @@ vp install
 One Cloudflare Worker serves the React SPA, Hono API and tRPC at `http://localhost:3001`.
 Use `localhost` for Better Auth and passkeys.
 
-1. Set a private local secret in `apps/web/.dev.vars`. Move your existing `BETTER_AUTH_SECRET` from
+1. Run `vp run cloudflare:config` with the GitHub CLI signed in. This saves the public repository
+   variables in the ignored `apps/web/.env.cloudflare.local`. Repeat after deployment settings change.
+2. Set a private local secret in `apps/web/.dev.vars`. Move your existing `BETTER_AUTH_SECRET` from
    `apps/server/.dev.vars` or create a new file if you do not have one.
 
    ```bash
    (set -C; umask 077; printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > apps/web/.dev.vars)
    ```
 
-2. Run `vp run dev`. This applies pending SQL migrations to local D1 and starts `cf dev` with
+3. Run `vp run dev`. This applies pending SQL migrations to local D1 and starts `cf dev` with
    Cloudflare Vite plugin v2. Press `e` in the dev server to open the local explorer.
 
 Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
@@ -117,7 +119,8 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 - Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
   covers pending D1 migrations and the Worker release. Review SQL and verify recovery before
   approving a schema change. A migration failure stops deployment.
-- Dev and preview use GitHub environment secrets. Production uses 1Password.
+- Actions reads public settings from GitHub Variables and Cloudflare credentials from 1Password.
+  The preview environment has an independent auth secret.
 - Each preview has a private R2 bucket and a
   dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
   preserve preview data. Closing the PR removes the preview, database and bucket.

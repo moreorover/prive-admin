@@ -83,7 +83,7 @@ A Worker rollback does not revert database changes.
 
 ## D1 migrations
 
-Dev and production read their database IDs from `apps/web/d1.json`. GitHub Actions runs
+Dev and production use `D1_DATABASE_ID_DEV` and `D1_DATABASE_ID_PROD`. GitHub Actions runs
 `cf d1 migrations apply` with `packages/db/src/migrations` and `--table cf_migrations`.
 A failed command stops deployment. PR checks still detect Drizzle migration drift.
 
@@ -97,20 +97,29 @@ and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 ## GitHub Actions
 
 The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
-to install the frozen lockfile once. Dev and preview use GitHub environment secrets directly.
-The repository's existing 1Password service token remains repository-scoped. Only the production
-release workflow references it. Production still requires the protected `cloudflare-prod`
-environment and loads credentials through [1Password](https://github.com/1Password/load-secrets-action).
+to install the frozen lockfile once. Public deployment settings live in GitHub repository variables.
+Run `vp run cloudflare:config` with an authenticated GitHub CLI to refresh the ignored local file
+`apps/web/.env.cloudflare.local`. CI uses repository variables directly. Local D1 uses the dev UUID
+with `--local`, so changing that UUID selects a different local database.
 
-### Environment secrets
+| Setting | Repository variables |
+| --- | --- |
+| Worker names | `CLOUDFLARE_WORKER_DEV`, `CLOUDFLARE_WORKER_PROD` |
+| Hostnames without a scheme | `CLOUDFLARE_WORKERS_DOMAIN`, `PRODUCTION_DOMAIN` |
+| D1 databases | `D1_DATABASE_NAME_DEV`, `D1_DATABASE_ID_DEV`, `D1_DATABASE_NAME_PROD`, `D1_DATABASE_ID_PROD` |
+| R2 buckets | `R2_BUCKET_DEV`, `R2_BUCKET_PROD` |
+| Per-PR D1 and R2 naming | `PREVIEW_STORAGE_PREFIX` followed by `-pr-<number>` |
 
-| Environment | Allowed refs | Credentials |
-| --- | --- | --- |
-| `cloudflare-worker-dev` | `main` | Dev Cloudflare account ID and API token |
-| `cloudflare-worker-preview` | `refs/pull/*/merge` and `main` | Dev Cloudflare account ID and API token, independent preview auth secret |
+Keep the prefix stable until existing previews have been cleaned up. Update the public settings
+in the corresponding 1Password items when changing GitHub Variables.
 
-For rotations, update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in both environments
-from `prive-admin-cloudflare-dev`. These credentials are copied manually.
+### Credentials
+
+Deployments use [1Password](https://github.com/1Password/load-secrets-action) with the GitHub
+repository secret `OP_SERVICE_ACCOUNT_TOKEN`. Dev, preview and cleanup read `cloudflare/account-id`
+and `cloudflare/api-token` from `prive-admin-cloudflare-dev`. Production uses the corresponding
+fields in `prive-admin-cloudflare-prod`. The source build check requires no credentials.
+Production still requires the protected `cloudflare-prod` environment.
 
 Dev and production deployments reuse the `BETTER_AUTH_SECRET` already stored on each Worker.
 Manage initial setup and rotation separately in Cloudflare. Keep each environment’s recovery

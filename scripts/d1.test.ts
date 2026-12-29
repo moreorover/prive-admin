@@ -4,12 +4,22 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
-import { afterEach, expect, it, vi } from "vite-plus/test"
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test"
 import { parse } from "yaml"
 
-import ids from "../apps/web/d1.json" with { type: "json" }
 import { seedPreview } from "./d1-seed.ts"
 import { copy, deletionOrder, importLocal, d1, migrateLocal, migrations } from "./d1-transfer.ts"
+
+const ids = { dev: "22222222-2222-4333-8444-555555555555", prod: "33333333-2222-4333-8444-555555555555" }
+beforeEach(() => {
+  vi.stubEnv("D1_DATABASE_ID_DEV", ids.dev)
+  vi.stubEnv("D1_DATABASE_ID_PROD", ids.prod)
+  vi.stubEnv("D1_DATABASE_NAME_DEV", "sample-dev")
+  vi.stubEnv("R2_BUCKET_DEV", "sample-bucket")
+  vi.stubEnv("PREVIEW_STORAGE_PREFIX", "sample-preview")
+  vi.stubEnv("CLOUDFLARE_WORKER_DEV", "sample")
+  vi.stubEnv("CLOUDFLARE_WORKERS_DOMAIN", "test.workers.dev")
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -138,8 +148,8 @@ function previewFixture() {
     INSERT INTO cf_migrations VALUES(1,'first.sql','2026-01-01');
   `)
   vi.spyOn(d1, "remote").mockImplementation((name) => {
-    if (name === "prive-admin-preview-pr-42") return { id: previewId }
-    if (name === "prive-admin-dev") return { id: "dev" }
+    if (name === "sample-preview-pr-42") return { id: previewId }
+    if (name === "sample-dev") return { id: "dev" }
     throw Error("Unexpected database")
   })
   vi.spyOn(d1, "query").mockImplementation((db, sql) => {
@@ -227,7 +237,7 @@ it("stops on an unreadable or changed PR database before accessing dev", async (
   })
   await expect(seedPreview("42", previewId)).rejects.toThrow("unavailable")
   await expect(seedPreview("42", randomUUID())).rejects.toThrow("changed")
-  expect(resolve).not.toHaveBeenCalledWith("prive-admin-dev")
+  expect(resolve).not.toHaveBeenCalledWith("sample-dev")
 })
 
 it("preserves existing previews and refuses unknown databases", async () => {
@@ -274,6 +284,8 @@ function workflow(file: string, env: NodeJS.ProcessEnv = {}) {
     env: {
       PATH: process.env.PATH,
       PREVIEW_DATABASE_ID: "preview",
+      D1_DATABASE_ID_DEV: ids.dev,
+      D1_DATABASE_ID_PROD: ids.prod,
       ...env,
     },
   })
@@ -284,7 +296,7 @@ it.each(["dev", "prod"] as const)("applies %s migrations once and propagates CLI
   const result = workflow(file)
   expect(result.status).toBe(0)
   expect(result.stderr.trim()).toBe(
-    `exec cf d1 migrations apply ${ids[stage]} --dir ../../packages/db/src/migrations --table cf_migrations`,
+    `exec cf d1 migrations apply ${ids[stage]} --mode ${stage} --dir ../../packages/db/src/migrations --table cf_migrations`,
   )
   expect(workflow(file, { FAIL: "apply" }).status).toBe(1)
 })

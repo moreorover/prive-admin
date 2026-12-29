@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 
-import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
+import { preview, previewDatabase, setting } from "../apps/web/cloudflare.config.ts"
 import { type Database, d1, download, upload } from "./d1-transfer.ts"
 
 const marker = "CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);"
@@ -60,7 +60,7 @@ export async function seedPreview(number: string | undefined, id: string) {
   )
   if (!existing.length) {
     // Creating the marker in the same import also prevents two initial seeds racing.
-    const sql = await seedSql(d1.remote("prive-admin-dev"))
+    const sql = await seedSql(d1.remote(setting("D1_DATABASE_NAME_DEV")))
     await upload(target, sql)
   } else if (!existing.some((row) => row.name === "_preview_seed_state")) {
     // Unmarked previews predate the seed workflow. Never overwrite an existing schema.

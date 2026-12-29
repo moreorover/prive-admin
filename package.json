@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "cloudflare:config": "gh variable list --json name,value --jq '.[] | select(.name | test(\"^(CLOUDFLARE_WORKER(S_DOMAIN|_DEV|_PROD)|PRODUCTION_DOMAIN|D1_DATABASE_(NAME|ID)_(DEV|PROD)|R2_BUCKET_(DEV|PROD)|PREVIEW_STORAGE_PREFIX)$\")) | \"\\(.name)=\\(.value)\"' > apps/web/.env.cloudflare.local",
     "dev": "vp run --filter web dev",
     "build": "vp run -r build",
     "build:worker:prod": "vp run --filter web build:worker:prod",

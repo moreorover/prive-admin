@@ -11,13 +11,19 @@ concurrency:
   group: cloudflare-dev
   cancel-in-progress: false
 
+env:
+  CLOUDFLARE_WORKER_DEV: ${{ vars.CLOUDFLARE_WORKER_DEV }}
+  CLOUDFLARE_WORKERS_DOMAIN: ${{ vars.CLOUDFLARE_WORKERS_DOMAIN }}
+  D1_DATABASE_ID_DEV: ${{ vars.D1_DATABASE_ID_DEV }}
+  R2_BUCKET_DEV: ${{ vars.R2_BUCKET_DEV }}
+
 jobs:
   deploy:
     name: Deploy unified dev Worker with cf
     runs-on: ubuntu-latest
     environment:
       name: cloudflare-worker-dev
-      url: https://prive-admin-web-dev.moreorover.workers.dev
+      url: https://${{ vars.CLOUDFLARE_WORKER_DEV }}.${{ vars.CLOUDFLARE_WORKERS_DOMAIN }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -25,20 +31,28 @@ jobs:
       - name: Build and dry-run the unified dev Worker
         run: vp run build:worker:dev
 
+      - name: Load dev Cloudflare credentials
+        id: credentials
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/account-id
+          CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-dev/cloudflare/api-token
+
       - name: Apply dev D1 migrations
         working-directory: apps/web
         shell: bash
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          database=$(jq -er .dev d1.json)
-          vp exec cf d1 migrations apply "$database" --dir ../../packages/db/src/migrations --table cf_migrations
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
+        run: vp exec cf d1 migrations apply "$D1_DATABASE_ID_DEV" --mode dev --dir ../../packages/db/src/migrations --table cf_migrations
 
       - name: Deploy validated dev build
         working-directory: apps/web
         shell: bash
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
         run: vp exec cf deploy --prebuilt --mode dev --no-provision --tag "${GITHUB_SHA:0:12}"

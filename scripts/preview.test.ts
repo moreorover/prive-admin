@@ -2,13 +2,26 @@ import { spawnSync } from "node:child_process"
 import { mkdtempDisposableSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { expect, it } from "vite-plus/test"
+import { afterAll, expect, it, vi } from "vite-plus/test"
 import { parse } from "yaml"
 
 import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
-import databases from "../apps/web/d1.json" with { type: "json" }
 
 const { jobs } = parse(readFileSync(new URL("../.github/workflows/cloudflare-preview.yml", import.meta.url), "utf8"))
+const databases = { dev: "22222222-2222-4333-8444-555555555555", prod: "33333333-2222-4333-8444-555555555555" }
+const settings = {
+  PREVIEW_STORAGE_PREFIX: "test-preview",
+  CLOUDFLARE_WORKER_DEV: "web-test",
+  CLOUDFLARE_WORKERS_DOMAIN: "test.workers.dev",
+  D1_DATABASE_ID_DEV: databases.dev,
+  D1_DATABASE_ID_PROD: databases.prod,
+  D1_DATABASE_NAME_DEV: "database-dev",
+  D1_DATABASE_NAME_PROD: "database-prod",
+  R2_BUCKET_DEV: "bucket-dev",
+  R2_BUCKET_PROD: "bucket-prod",
+}
+for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value)
+afterAll(() => vi.unstubAllEnvs())
 const pr = preview("42")
 const uuid = "11111111-2222-4333-8444-555555555555"
 const database = { name: pr.storage, uuid }
@@ -37,6 +50,7 @@ function run(step: string, env: NodeJS.ProcessEnv = {}) {
   const result = spawnSync("bash", ["-eo", "pipefail", "-c", stub + step], {
     cwd: new URL("../apps/web/", import.meta.url),
     env: {
+      ...settings,
       PATH: process.env.PATH,
       PR_NUMBER: "42",
       GITHUB_OUTPUT: output,
@@ -85,6 +99,21 @@ it.each([databases.dev, databases.prod, "", undefined])("rejects unsafe D1 IDs o
   const row = { name: pr.storage, uuid: id }
   expect(run(prepare, { CREATED: JSON.stringify(row) }).status).not.toBe(0)
   expect(run(prepare, { GITHUB_EVENT_NAME: "workflow_dispatch", DATABASES: JSON.stringify([row]) }).status).not.toBe(0)
+})
+
+it("stops before provisioning or deleting shared or unconfigured storage", () => {
+  for (const env of [
+    { R2_BUCKET_DEV: pr.storage },
+    { R2_BUCKET_PROD: pr.storage },
+    { D1_DATABASE_NAME_DEV: pr.storage },
+    { D1_DATABASE_NAME_PROD: pr.storage },
+    { PREVIEW_STORAGE_PREFIX: "" },
+    { D1_DATABASE_ID_PROD: "" },
+  ]) {
+    const result = run(prepare, { ...env, GITHUB_EVENT_NAME: "workflow_dispatch" })
+    expect(result.status).not.toBe(0)
+    expect(result.calls).not.toContain("exec cf")
+  }
 })
 
 it("rejects malformed, ambiguous or mismatched resource responses", () => {
