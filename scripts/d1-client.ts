@@ -1,7 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 
-import { previewDatabase } from "../apps/web/cloudflare.config.ts"
 import ids from "../apps/web/d1.json" with { type: "json" }
 
 const web = resolve(import.meta.dirname, "../apps/web")
@@ -10,7 +9,7 @@ export const migrations = resolve(web, "../../packages/db/src/migrations")
 export type Database = { id: string; local?: true; state?: string }
 export const local: Database = { id: ids.dev, local: true }
 
-// A missing CLI response must never be treated as an empty migration list.
+// Reject missing or invalid JSON even when cf exits successfully.
 function d1(...args: string[]) {
   const result = spawnSync(resolve(web, "node_modules/.bin/cf"), ["d1", ...args], {
     cwd: web,
@@ -21,10 +20,6 @@ function d1(...args: string[]) {
   if (result.error) throw result.error
   if (result.status !== 0) throw Error(result.stderr || "Cloudflare D1 command failed")
   return JSON.parse(result.stdout)
-}
-
-export function applyPreviewPrefix(id: string, dir: string) {
-  d1("migrations", "apply", previewDatabase(id), "--dir", dir, "--table", "cf_migrations")
 }
 
 export function credentials(stage: "dev" | "prod") {
@@ -70,15 +65,7 @@ export function query(db: Database, sql: string): Row[] {
   return batch(db, [sql])[0]!
 }
 
-export function migrate(db: Database, command: "apply" | "list" = "apply", dir = migrations, table = "d1_migrations") {
-  if (!db.local && (db.id !== ids.dev || table !== "cf_migrations" || dir !== migrations)) {
-    throw Error("Remote migrations require the pinned dev database, migration directory and cf_migrations table")
-  }
-  return d1("migrations", command, db.id, ...flags(db), "--dir", dir, "--table", table)
-}
-
-// Production always uses the pinned database and the CLI ledger. No target, table or SQL overrides.
-export function productionMigrations(db: Database, command: "apply" | "list") {
-  if (db.local || db.id !== ids.prod) throw Error("Expected the pinned production D1 database")
-  return d1("migrations", command, ids.prod, "--dir", migrations, "--table", "cf_migrations")
+export function migrateLocal(db: Database, dir = migrations, table = "d1_migrations") {
+  if (!db.local) throw Error("Local migrations require --local")
+  return d1("migrations", "apply", db.id, ...flags(db), "--dir", dir, "--table", table)
 }

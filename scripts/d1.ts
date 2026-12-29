@@ -1,9 +1,9 @@
 import { parseArgs } from "node:util"
 
 import { previewDatabase } from "../apps/web/cloudflare.config.ts"
-import { applyPreviewPrefix, credentials, local, migrate, remote } from "./d1-client.ts"
-import { applyStage, audit } from "./d1-history.ts"
-import { copy, seedPreview } from "./d1-transfer.ts"
+import { credentials, local, migrateLocal, remote } from "./d1-client.ts"
+import { audit, checkStage } from "./d1-history.ts"
+import { copy, previewPrefix, seedPreview } from "./d1-transfer.ts"
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -19,27 +19,30 @@ const { source, target, "dry-run": dryRun = false } = values
 if (positionals.length !== 1) throw Error("Expected one database command")
 
 switch (command) {
+  case "preview-prefix":
   case "seed-preview": {
     if (Object.keys(values).length) throw Error("Preview seeding does not accept overrides")
     if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN)
       throw Error("Missing Cloudflare credentials")
     const id = previewDatabase(process.env.PREVIEW_DATABASE_ID)
-    await seedPreview(process.env.PR_NUMBER, id, (dir) => applyPreviewPrefix(id, dir))
+    if (command === "preview-prefix") console.log(previewPrefix(process.env.PR_NUMBER, id) ?? "")
+    else await seedPreview(process.env.PR_NUMBER, id)
     break
   }
-  case "migrate-dev":
-    if (Object.keys(values).length) throw Error("Dev migrations do not accept target overrides")
-    credentials("dev")
-    console.log(applyStage("dev"))
+  case "before-migrate":
+  case "after-migrate": {
+    if ((target !== "dev" && target !== "prod") || Object.keys(values).length !== 1)
+      throw Error("Expected only --target dev or --target prod")
+    if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN)
+      throw Error("Missing Cloudflare credentials")
+    const before = command === "before-migrate"
+    const report = checkStage(target, before ? "before" : "after")
+    // Actions captures only the audited database UUID before running cf.
+    console.log(before ? report.databaseId : report)
     break
-  case "migrate-prod":
-    if (!values.yes || Object.keys(values).length !== 1)
-      throw Error("Production migrations require --yes and no overrides")
-    credentials("prod")
-    console.log(applyStage("prod"))
-    break
+  }
   case "migrate":
-    console.log(migrate(local))
+    console.log(migrateLocal(local))
     break
   case "audit":
     if (target !== "dev" && target !== "prod") throw Error("Specify --target dev or --target prod")
@@ -52,7 +55,7 @@ switch (command) {
       throw Error("Allowed copies are prod to dev, prod to local, or dev to local")
     }
     credentials(source)
-    if (target === "local" && !dryRun) migrate(local)
+    if (target === "local" && !dryRun) migrateLocal(local)
     await copy(remote("prive-admin-" + source), target === "local" ? local : remote("prive-admin-dev"), dryRun)
     break
   default:

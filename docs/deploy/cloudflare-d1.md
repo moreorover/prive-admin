@@ -65,9 +65,8 @@ contains the ten original filenames and timestamps through 0009 in Alchemy ID or
 All five columns of `d1_migrations` remain intact. The post-change audit verified the schema,
 hashes, timestamps and foreign keys. Table counts matched, with no pending SQL or backfill replay.
 
-Run `vp run db:history --target prod` for a read-only audit. The release job runs
-`vp run db:migrate:prod --yes` with the pinned UUID, migration directory and `cf_migrations`
-table. The migration and deployment steps receive only the Cloudflare account ID and API token.
+Run `vp run db:history --target prod` for a read-only audit. The approved release job runs
+`cf d1 migrations apply` with the audited production UUID, migration directory and `cf_migrations` table. The migration and deployment steps receive only the Cloudflare account ID and API token.
 Never use bare remote migration commands.
 
 Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
@@ -83,7 +82,7 @@ before loading credentials. The dev job only needs the Cloudflare account ID and
 
 The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
 The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
-The workflow runs `vp run db:migrate:dev` and deploys the validated artifact with
+The workflow applies pending dev SQL with `cf d1 migrations apply` and deploys the validated artifact with
 `cf deploy --prebuilt --mode dev --no-provision`. Existing sessions on the former API hostname may require signing in again.
 
 The standalone dev Worker `prive-admin-server-dev` was retired on 2026-12-28. Preserve the shared
@@ -103,7 +102,7 @@ received all ten verified filenames and original application timestamps. The exi
 
 Use the dev workflow for subsequent releases. Avoid approving older workflow revisions or rerunning
 pre-handover deployments. Do not write to the legacy table or run a bare remote migration command.
-The dev command pins the UUID, directory and `--table cf_migrations`. It rejects missing baseline
+The dev workflow pins the UUID, directory and `--table cf_migrations`. It rejects missing baseline
 rows, altered Alchemy hashes, timestamp mismatches, schema drift and out-of-order migrations.
 Treat applied SQL as immutable. Later CLI entries record names and timestamps only.
 
@@ -115,6 +114,11 @@ Run the read-only audits from the workspace root against the intended release re
 vp run db:history --target dev
 vp run db:history --target prod
 ```
+
+For dev and production, GitHub Actions runs `scripts/d1.ts before-migrate` to obtain the audited
+database UUID. Actions runs `cf d1 migrations apply` and requires `cf d1 migrations list` to
+return an empty array. Both commands use `packages/db/src/migrations` and `--table cf_migrations`.
+Then `scripts/d1.ts after-migrate` repeats the audit and blocks deployment if any SQL remains pending.
 
 The audit checks pinned database IDs, ordered filenames, historical SQL hashes, baseline timestamps,
 schema and foreign keys. It replays the applied prefix in a disposable local D1 instance.
@@ -197,9 +201,11 @@ The Worker uses that origin for auth and a PR-specific secret derived from the p
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
 GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
-On first deployment, `vpx ../../scripts/d1.ts seed-preview` from `apps/web` checks the database ID,
-applies the dev migration prefix, checks table compatibility and imports data from `prive-admin-dev`.
-Actions then runs `cf d1 migrations apply` for any PR-only migrations.
+On first deployment, `scripts/d1.ts preview-prefix` checks the preview database ID and copies
+the migrations already applied on dev into a temporary runner directory. Actions applies that
+directory with `cf d1 migrations apply`. Then `scripts/d1.ts seed-preview` rechecks the ID, dev
+migration history and table compatibility before importing data from `prive-admin-dev`.
+Actions then applies the full migration directory to pick up any PR-only changes.
 Sign in with a dev email and password as of the first seed. Active sessions, verifications,
 passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
 requiring a second factor should use a separate test account with password login. R2 files

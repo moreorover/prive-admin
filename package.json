@@ -12,8 +12,6 @@
     "check-types": "vp run -r check-types",
     "db:generate": "vp run --filter @prive-admin-tanstack/db db:generate",
     "db:migrate": "vp run db:migrate:local",
-    "db:migrate:prod": "vpx ./scripts/d1.ts migrate-prod",
-    "db:migrate:dev": "vpx ./scripts/d1.ts migrate-dev",
     "db:migrate:local": "vp run --filter web db:migrate:local",
     "db:copy:prod-to-dev": "vpx ./scripts/d1.ts copy --source prod --target dev --yes",
     "db:copy:dev-to-local": "vpx ./scripts/d1.ts copy --source dev --target local --yes",

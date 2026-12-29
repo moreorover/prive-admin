@@ -101,7 +101,6 @@ prive-admin-tanstack/
 - `vp run check-types`: Check TypeScript types across all apps
 - `vp run db:generate`: Generate D1-compatible Drizzle migrations
 - `vp run db:migrate`: Apply local D1 migrations with the pinned Cloudflare CLI
-- `vp run db:migrate:dev`: Apply dev migrations using the dedicated `cf_migrations` table in the approved dev workflow
 - `vp run db:copy:prod-to-dev`: Refresh remote dev D1 from remote production D1
 - `vp run db:copy:dev-to-local`: Refresh local D1 from remote dev D1
 - `vp run db:copy:prod-to-local`: Refresh local D1 from remote production D1
@@ -114,6 +113,7 @@ Deployments target Cloudflare Workers, D1, and R2. The authoritative deploy
 runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
 - Each preview deployment requires owner approval in GitHub Actions, including updates to an existing preview.
+  GitHub Actions runs remote migrations directly with `cf d1 migrations apply`.
   Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
 - Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
   covers pending D1 migrations and the Worker release. Review SQL and verify recovery before

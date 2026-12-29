@@ -82,7 +82,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PREVIEW_DATABASE_ID: ${{ steps.prepare.outputs.database }}
         run: |
-          vpx ../../scripts/d1.ts seed-preview
+          prefix=$(vpx ../../scripts/d1.ts preview-prefix)
+          if [[ -n "$prefix" ]]; then
+            vp exec cf d1 migrations apply "$PREVIEW_DATABASE_ID" --dir "$prefix" --table cf_migrations
+            vpx ../../scripts/d1.ts seed-preview
+          fi
           vp exec cf d1 migrations apply "$PREVIEW_DATABASE_ID" --dir ../../packages/db/src/migrations --table cf_migrations
 
       - name: Deploy native preview

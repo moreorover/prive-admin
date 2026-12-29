@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 
-import { type Database, migrate, migrations, productionMigrations, query, remote } from "./d1-client.ts"
+import { type Database, migrateLocal, migrations, query, remote } from "./d1-client.ts"
 
 const files = readdirSync(migrations)
   .filter((name) => name.endsWith(".sql"))
@@ -42,7 +42,7 @@ function schema(db: Database) {
 }
 
 // These deployments have Alchemy's five-column layout under the legacy D1 name.
-// Never run even migrations list on a remote target: it can create a tracking table.
+// Use read-only queries during audits. Even migrations list can create a tracking table.
 function history(db: Database) {
   const ledgers = query(
     db,
@@ -77,7 +77,7 @@ export function audit(target: Database) {
     const prefix = files.slice(0, report.verified)
     for (const file of prefix) copyFileSync(join(migrations, file.name), join(state, file.name))
     console.error(`Replaying ${prefix.length} migrations in a temporary local database`)
-    migrate(scratch, "apply", state, "_copy_replay")
+    migrateLocal(scratch, state, "_copy_replay")
     if (!isDeepStrictEqual(schema(target), schema(scratch))) throw Error("Schema differs from replay of applied files")
     if (query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations found")
     return { databaseId: target.id, ...report }
@@ -86,22 +86,11 @@ export function audit(target: Database) {
   }
 }
 
-export function applyStage(stage: "dev" | "prod") {
-  const db = remote("prive-admin-" + stage)
-  const run = (command: "apply" | "list") =>
-    stage === "prod" ? productionMigrations(db, command) : migrate(db, command, migrations, "cf_migrations")
-  const report = audit(db)
+export function checkStage(stage: "dev" | "prod", phase: "before" | "after") {
+  const report = audit(remote("prive-admin-" + stage))
   if (report.legacy !== 10 || report.missing.length) {
     throw Error(`${stage} requires a verified 0000–0009 Alchemy baseline in cf_migrations`)
   }
-  const applied = run("apply")
-  if (run("list").length) throw Error(`Pending ${stage} migrations after apply`)
-  const after = history(db)
-  if (after.legacy !== 10 || after.missing.length || after.pending.length)
-    throw Error("Unexpected migration history after apply")
-  if (applied.length) {
-    const verified = audit(db)
-    if (verified.pending.length) throw Error(`${stage} migration verification failed`)
-  }
-  return { applied, verified: after.verified }
+  if (phase === "after" && report.pending.length) throw Error(`Pending ${stage} migrations after apply`)
+  return report
 }

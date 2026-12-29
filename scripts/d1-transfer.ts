@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
 import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
-import { type Database, batch, migrate, migrations, query, remote } from "./d1-client.ts"
+import { type Database, batch, migrateLocal, migrations, query, remote } from "./d1-client.ts"
 
 // cf 1.4 has no D1 bulk export/import commands. Use Cloudflare's polling API for SQL files.
 async function request(db: Database, operation: "export" | "import", body: object) {
@@ -86,7 +86,7 @@ export function importLocal(db: Database, sql: string) {
   const table = "_copy_" + randomUUID().replaceAll("-", "")
   try {
     writeFileSync(join(dir, "0001_import.sql"), sql, { mode: 0o600 })
-    migrate(db, "apply", dir, table)
+    migrateLocal(db, dir, table)
   } finally {
     rmSync(dir, { recursive: true, force: true })
     query(db, `DROP TABLE IF EXISTS "${table}"`)
@@ -173,20 +173,25 @@ export async function copy(source: Database, target: Database, dryRun: boolean) 
 
 // A PR can introduce migrations that change the shape of the dev data.
 // Replay only dev's applied prefix before importing, then let the normal preview migration step finish.
-function migrateToDev(source: Database, apply: (dir: string) => void) {
+export function previewPrefix(number: string | undefined, id: string) {
+  const target = previewTarget(number, id)
+  if (seeded(target)) return
+  const source = remote("prive-admin-dev")
   const applied = query(source, "SELECT name FROM cf_migrations ORDER BY id")
   const files = readdirSync(migrations)
     .filter((file) => file.endsWith(".sql"))
     .sort()
   if (!applied.length || applied.some((row, i) => row.name !== files[i]))
     throw Error("Dev migration history diverges from this PR")
-  const dir = mkdtempSync(join(tmpdir(), "preview-migrations-"))
-  try {
-    for (const file of files.slice(0, applied.length)) copyFileSync(join(migrations, file), join(dir, file))
-    apply(dir)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const dir = mkdtempSync(join(process.env.RUNNER_TEMP || tmpdir(), "preview-migrations-"))
+  for (const file of files.slice(0, applied.length)) copyFileSync(join(migrations, file), join(dir, file))
+  return dir
+}
+
+function previewTarget(number: string | undefined, id: string) {
+  const target = remote(preview(number).storage)
+  if (target.id !== previewDatabase(id)) throw Error("Preview database changed before seeding")
+  return target
 }
 
 function seeded(target: Database) {
@@ -199,15 +204,18 @@ function seeded(target: Database) {
   return true
 }
 
-export async function seedPreview(number: string | undefined, id: string, apply: (dir: string) => void) {
-  const target = remote(preview(number).storage)
-  if (target.id !== previewDatabase(id)) throw Error("Preview database changed before seeding")
+export async function seedPreview(number: string | undefined, id: string) {
+  const target = previewTarget(number, id)
   if (seeded(target)) {
     console.log("Keeping existing preview data")
     return
   }
   const source = remote("prive-admin-dev")
-  migrateToDev(source, apply)
+  const ledger = "SELECT name FROM cf_migrations ORDER BY id"
+  const dev = query(source, ledger)
+  const applied = query(target, ledger)
+  if (!dev.length || dev.some((row, i) => row.name !== applied[i]?.name))
+    throw Error("Preview is missing the current dev migration prefix")
   const { order } = compatibleTables(source, target)
   const marker =
     "CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);"

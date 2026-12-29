@@ -1,12 +1,14 @@
+import { spawnSync } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, expect, it, vi } from "vite-plus/test"
+import { parse } from "yaml"
 
 import * as client from "./d1-client.ts"
-import { applyStage, reconcile } from "./d1-history.ts"
-import { copy, deletionOrder, importLocal, seedPreview } from "./d1-transfer.ts"
+import { checkStage, reconcile } from "./d1-history.ts"
+import { copy, deletionOrder, importLocal, previewPrefix, seedPreview } from "./d1-transfer.ts"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -42,7 +44,7 @@ it("applies the ordered SQL files exactly once with the CLI ledger", () => {
   const state = mkdtempSync(join(tmpdir(), "prive-cli-test-"))
   const db = { id: randomUUID(), local: true as const, state }
   try {
-    const apply = () => client.migrate(db, "apply", client.migrations, "cf_migrations")
+    const apply = () => client.migrateLocal(db, client.migrations, "cf_migrations")
     const names = readdirSync(client.migrations)
       .filter((file) => file.endsWith(".sql"))
       .sort()
@@ -58,7 +60,7 @@ it("imports a local SQL file without altering D1 history and rolls back a failed
   const state = mkdtempSync(join(tmpdir(), "prive-test-"))
   const db = { id: randomUUID(), local: true as const, state }
   try {
-    client.migrate(db)
+    client.migrateLocal(db)
     const before = client.query(db, "SELECT * FROM d1_migrations")
     importLocal(db, "CREATE TABLE sample(value TEXT); INSERT INTO sample VALUES('one;two');")
     expect(() => importLocal(db, "DELETE FROM sample; INSERT INTO missing VALUES('x');")).toThrow()
@@ -135,12 +137,10 @@ it("accepts new cf entries after the frozen Alchemy prefix only in file order", 
   expect(() => reconcile(files, frozen, [...files, { name: "unknown.sql" }])).toThrow("length")
 })
 
-it("refuses remote migration overrides outside the dev ledger", () => {
-  expect(() => client.migrate({ id: "unrecognized" }, "apply", client.migrations, "cf_migrations")).toThrow(
-    "pinned dev",
-  )
-  expect(() => client.migrate({ id: client.local.id })).toThrow("pinned dev")
-  expect(() => client.migrate({ id: client.local.id }, "apply", "other", "cf_migrations")).toThrow("pinned dev")
+it("rejects all remote targets in the local migration helper", () => {
+  for (const id of [client.local.id, randomUUID()]) {
+    expect(() => client.migrateLocal({ id }, client.migrations, "cf_migrations")).toThrow("--local")
+  }
 })
 
 const previewId = "11111111-2222-4333-8444-555555555555"
@@ -164,9 +164,6 @@ it("seeds dev data at the dev migration prefix and keeps later preview changes",
     if (sql.includes("foreign_key_check")) return []
     expect(db.id).toBe(previewId)
     return marked ? [{ status: "dev" }] : []
-  })
-  const apply = vi.fn((dir: string) => {
-    expect(readdirSync(dir)).toEqual(["0000_melodic_major_mapleleaf.sql"])
   })
   const request = vi.fn(async (url: string, options: RequestInit) => {
     if (url.endsWith("/dev/export")) {
@@ -192,15 +189,28 @@ it("seeds dev data at the dev migration prefix and keeps later preview changes",
     return Response.json({ success: true, result: { status: "complete" } })
   })
   vi.stubGlobal("fetch", request)
-  await seedPreview("42", previewId, apply)
-  await seedPreview("42", previewId, apply)
+  const prefix = previewPrefix("42", previewId)!
+  try {
+    expect(readdirSync(prefix)).toEqual(["0000_melodic_major_mapleleaf.sql"])
+  } finally {
+    rmSync(prefix, { recursive: true, force: true })
+  }
+  await seedPreview("42", previewId)
+  expect(previewPrefix("42", previewId)).toBeUndefined()
+  await seedPreview("42", previewId)
   expect(request).toHaveBeenCalledTimes(5)
-  expect(apply).toHaveBeenCalledTimes(1)
-  expect(resolve.mock.calls.flat()).toEqual([
-    "prive-admin-preview-pr-42",
-    "prive-admin-dev",
-    "prive-admin-preview-pr-42",
-  ])
+  expect(resolve.mock.calls.filter(([name]) => name === "prive-admin-dev")).toHaveLength(2)
+})
+
+it("stops before importing data if dev advances between prefix selection and seeding", async () => {
+  vi.spyOn(client, "remote").mockImplementation((name) => ({ id: name === "prive-admin-dev" ? "dev" : previewId }))
+  vi.spyOn(client, "query").mockImplementation((db, sql) =>
+    sql.includes("FROM cf_migrations") && db.id === "dev" ? [{ name: "new.sql" }] : [],
+  )
+  const request = vi.fn()
+  vi.stubGlobal("fetch", request)
+  await expect(seedPreview("42", previewId)).rejects.toThrow("current dev migration prefix")
+  expect(request).not.toHaveBeenCalled()
 })
 
 it("stops on an unreadable marker or changed PR database before accessing dev", async () => {
@@ -208,8 +218,10 @@ it("stops on an unreadable marker or changed PR database before accessing dev", 
   vi.spyOn(client, "query").mockImplementation(() => {
     throw Error("unavailable")
   })
-  await expect(seedPreview("42", previewId, vi.fn())).rejects.toThrow("unavailable")
-  await expect(seedPreview("42", randomUUID(), vi.fn())).rejects.toThrow("changed")
+  expect(() => previewPrefix("42", previewId)).toThrow("unavailable")
+  expect(() => previewPrefix("42", randomUUID())).toThrow("changed")
+  await expect(seedPreview("42", previewId)).rejects.toThrow("unavailable")
+  await expect(seedPreview("42", randomUUID())).rejects.toThrow("changed")
   expect(resolve).not.toHaveBeenCalledWith("prive-admin-dev")
 })
 
@@ -229,7 +241,7 @@ it("preserves populated previews without a marker instead of importing dev rows"
   )
   const request = vi.fn()
   vi.stubGlobal("fetch", request)
-  await seedPreview("42", previewId, vi.fn())
+  await seedPreview("42", previewId)
   expect(request).not.toHaveBeenCalled()
   expect(batch).toHaveBeenLastCalledWith({ id: previewId }, [
     expect.stringContaining("CREATE TABLE _preview_seed_state"),
@@ -237,47 +249,97 @@ it("preserves populated previews without a marker instead of importing dev rows"
   ])
 })
 
-it("keeps the production migration path separate from dev and local databases", () => {
-  for (const db of [client.local, { id: client.local.id }, { id: randomUUID() }]) {
-    expect(() => client.productionMigrations(db, "apply")).toThrow("pinned production")
-    expect(() => client.productionMigrations(db, "list")).toThrow("pinned production")
-  }
+it.each(["dev", "prod"] as const)("checks the %s baseline before and after the CLI migration", (stage) => {
+  const target = { id: randomUUID() }
+  const tracked = readdirSync(client.migrations)
+    .filter((file) => file.endsWith(".sql"))
+    .sort()
+    .map((name) => ({
+      name,
+      hash: createHash("sha256")
+        .update(readFileSync(join(client.migrations, name)))
+        .digest("hex"),
+      applied_at: "2026-12-01 10:00:00",
+    }))
+  let applied = 9
+  const resolve = vi.spyOn(client, "remote").mockReturnValue(target)
+  vi.spyOn(client, "query").mockImplementation((_, sql) => {
+    if (sql.includes("name IN ('d1_migrations'")) return [{ name: "d1_migrations" }, { name: "cf_migrations" }]
+    if (sql.includes("FROM d1_migrations")) return tracked.slice(0, 10)
+    if (sql.includes("FROM cf_migrations")) return tracked.slice(0, applied)
+    return []
+  })
+  const localReplay = vi.spyOn(client, "migrateLocal").mockReturnValue([])
+  expect(() => checkStage(stage, "before")).toThrow("baseline")
+  expect(() => checkStage(stage, "after")).toThrow("baseline")
+  applied = tracked.length
+  expect(checkStage(stage, "before").databaseId).toBe(target.id)
+  expect(checkStage(stage, "after").pending).toEqual([])
+  expect(resolve).toHaveBeenCalledWith("prive-admin-" + stage)
+  expect(localReplay.mock.calls.every(([db]) => db.local)).toBe(true)
 })
 
-it.each([true, false])(
-  "requires a complete production baseline before any remote migration command (complete=%s)",
-  (complete) => {
-    const target = { id: "mock-production" }
-    const tracked = readdirSync(client.migrations)
-      .filter((file) => file.endsWith(".sql"))
-      .sort()
-      .map((name) => ({
-        name,
-        hash: createHash("sha256")
-          .update(readFileSync(join(client.migrations, name)))
-          .digest("hex"),
-        applied_at: "2026-12-01 10:00:00",
-      }))
-    const resolve = vi.spyOn(client, "remote").mockReturnValue(target)
-    vi.spyOn(client, "query").mockImplementation((_, sql) => {
-      if (sql.includes("name IN ('d1_migrations'")) return [{ name: "d1_migrations" }, { name: "cf_migrations" }]
-      if (sql.includes("FROM d1_migrations")) return tracked.slice(0, 10)
-      if (sql.includes("FROM cf_migrations")) return complete ? tracked : tracked.slice(0, 9)
-      return []
-    })
-    const localReplay = vi.spyOn(client, "migrate").mockReturnValue([])
-    const prod = vi.spyOn(client, "productionMigrations").mockReturnValue([])
-    if (complete) {
-      expect(applyStage("prod")).toEqual({ applied: [], verified: tracked.length })
-      expect(prod.mock.calls).toEqual([
-        [target, "apply"],
-        [target, "list"],
-      ])
-    } else {
-      expect(() => applyStage("prod")).toThrow("baseline")
-      expect(prod).not.toHaveBeenCalled()
+// Exercise the actual Actions steps without providing credentials or invoking remote cf.
+function workflow(file: string, env: NodeJS.ProcessEnv = {}) {
+  const path = new URL(`../.github/workflows/cloudflare-${file}.yml`, import.meta.url)
+  const { jobs } = parse(readFileSync(path, "utf8"))
+  const step = (jobs.deploy ?? jobs.release).steps.find((s: { run?: string }) =>
+    s.run?.includes("cf d1 migrations apply"),
+  )
+  expect(step).toMatchObject({ shell: "bash", "working-directory": "apps/web" })
+  const stub = `
+    vpx() {
+      echo "$*" >&2
+      [[ "$2" != "$FAIL" ]] || return 1
+      echo "$RESULT"
     }
-    expect(resolve).toHaveBeenCalledExactlyOnceWith("prive-admin-prod")
-    expect(localReplay.mock.calls.every(([db]) => db.local)).toBe(true)
-  },
-)
+    vp() {
+      echo "$*" >&2
+      [[ "$5" != "$FAIL" ]] || return 1
+      echo "$PENDING"
+    }
+  `
+  return spawnSync("bash", ["-eo", "pipefail", "-c", stub + step.run], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, PREVIEW_DATABASE_ID: "preview", RESULT: "audited", PENDING: "[]", ...env },
+  })
+}
+
+it.each(["dev", "prod"])("gates %s migrations on both audits and an empty pending list", (stage) => {
+  const file = stage === "dev" ? "dev-deploy" : "prod-release"
+  const args = "audited --dir ../../packages/db/src/migrations --table cf_migrations"
+  const result = workflow(file)
+  expect(result.status).toBe(0)
+  expect(result.stderr.trim().split("\n")).toEqual([
+    `../../scripts/d1.ts before-migrate --target ${stage}`,
+    `exec cf d1 migrations apply ${args}`,
+    `exec cf d1 migrations list ${args}`,
+    `../../scripts/d1.ts after-migrate --target ${stage}`,
+  ])
+  for (const FAIL of ["before-migrate", "apply", "list", "after-migrate"]) {
+    const failed = workflow(file, { FAIL })
+    expect(failed.status).not.toBe(0)
+    if (FAIL === "before-migrate") expect(failed.stderr).not.toContain("exec cf")
+  }
+  for (const PENDING of ["", "[{}]", "null", "[] []"]) expect(workflow(file, { PENDING }).status).not.toBe(0)
+})
+
+it("applies the dev prefix before seeding and skips both on subsequent previews", () => {
+  const first = workflow("preview", { RESULT: "/tmp/prefix" })
+  expect(first.status).toBe(0)
+  const calls = first.stderr.trim().split("\n")
+  expect(calls).toEqual([
+    "../../scripts/d1.ts preview-prefix",
+    "exec cf d1 migrations apply preview --dir /tmp/prefix --table cf_migrations",
+    "../../scripts/d1.ts seed-preview",
+    "exec cf d1 migrations apply preview --dir ../../packages/db/src/migrations --table cf_migrations",
+  ])
+  const repeat = workflow("preview", { RESULT: "" })
+  expect(repeat.status).toBe(0)
+  expect(repeat.stderr.trim().split("\n")).toEqual([calls[0], calls[3]])
+  for (const FAIL of ["preview-prefix", "apply", "seed-preview"]) {
+    const failed = workflow("preview", { FAIL })
+    expect(failed.status).not.toBe(0)
+    expect(failed.stderr).not.toContain("packages/db")
+  }
+})
