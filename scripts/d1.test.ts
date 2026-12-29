@@ -3,11 +3,12 @@ import { createHash, randomUUID } from "node:crypto"
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { DatabaseSync } from "node:sqlite"
 import { afterEach, expect, it, vi } from "vite-plus/test"
 import { parse } from "yaml"
 
 import ids from "../apps/web/d1.json" with { type: "json" }
-import { previewPrefix, seedPreview } from "./d1-seed.ts"
+import { seedPreview } from "./d1-seed.ts"
 import { copy, deletionOrder, importLocal, d1, migrateLocal, migrations } from "./d1-transfer.ts"
 
 afterEach(() => {
@@ -118,108 +119,135 @@ it("rejects all remote targets in the local migration helper", () => {
 
 const previewId = "11111111-2222-4333-8444-555555555555"
 
-it("seeds dev data at the dev migration prefix and keeps later preview changes", async () => {
+function previewFixture() {
   vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "test")
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "test")
-  let marked = false
-  const resolve = vi.spyOn(d1, "remote").mockImplementation((name) => {
+  const dev = new DatabaseSync(":memory:")
+  const target = new DatabaseSync(":memory:")
+  dev.exec(`
+    CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT NOT NULL);
+    CREATE UNIQUE INDEX users_email_unique ON users(email);
+    CREATE TABLE accounts(user_id INTEGER REFERENCES users(id), access_token TEXT, refresh_token TEXT, id_token TEXT);
+    CREATE TABLE sessions(id INTEGER PRIMARY KEY);
+    CREATE INDEX session_id ON sessions(id);
+    CREATE TABLE verifications(id INTEGER);
+    CREATE TABLE passkey(id INTEGER);
+    CREATE TABLE two_factor(id INTEGER);
+    CREATE TABLE d1_migrations(id INTEGER);
+    CREATE TABLE cf_migrations(id INTEGER PRIMARY KEY, name TEXT, applied_at TEXT);
+    INSERT INTO cf_migrations VALUES(1,'first.sql','2026-01-01');
+  `)
+  vi.spyOn(d1, "remote").mockImplementation((name) => {
     if (name === "prive-admin-preview-pr-42") return { id: previewId }
     if (name === "prive-admin-dev") return { id: "dev" }
     throw Error("Unexpected database")
   })
-  const names = ["accounts", "users", "sessions", "passkey", "verifications", "two_factor"]
-  vi.spyOn(d1, "batch").mockImplementation((_, sql) =>
-    sql.map((stmt) => (stmt.includes("table_info") ? [{ name: "id", type: "integer" }] : [])),
-  )
   vi.spyOn(d1, "query").mockImplementation((db, sql) => {
-    if (sql.includes("FROM cf_migrations")) return [{ name: "0000_melodic_major_mapleleaf.sql" }]
-    if (sql.includes("ORDER BY name")) return names.map((name) => ({ name }))
-    if (sql.includes("foreign_key_check")) return []
-    expect(db.id).toBe(previewId)
-    return marked ? [{ status: "dev" }] : []
+    const database = db.id === "dev" ? dev : target
+    return database.prepare(sql).all() as ReturnType<typeof d1.query>
   })
+  vi.spyOn(d1, "batch").mockImplementation((db, statements) => statements.map((sql) => d1.query(db, sql)))
   const request = vi.fn(async (url: string, options: RequestInit) => {
     if (url.endsWith("/dev/export")) {
-      expect(JSON.parse(String(options.body)).dump_options).toEqual({ tables: ["accounts", "users"], no_schema: true })
+      expect(JSON.parse(String(options.body)).dump_options).toEqual({
+        tables: ["accounts", "cf_migrations", "users"],
+        no_schema: true,
+      })
       return Response.json({
         success: true,
         result: { status: "complete", result: { signed_url: "https://test/download" } },
       })
     }
-    if (url === "https://test/download") return new Response("INSERT INTO users VALUES(1);")
+    if (url === "https://test/download")
+      return new Response(`INSERT INTO accounts VALUES(1,'access','refresh','id');
+INSERT INTO cf_migrations VALUES(1,'first.sql','2026-01-01');
+INSERT INTO users VALUES(1,'test');`)
     if (url === "https://test/upload") {
       const sql = String(options.body)
-      expect(sql).toContain("INSERT INTO users")
-      expect(sql).toContain("INSERT INTO _preview_seed_state")
-      expect(sql).not.toContain("DELETE FROM")
-      expect(sql).not.toContain("cf_migrations")
+      target.exec("BEGIN;" + sql + "COMMIT;")
       return new Response(null, { headers: { etag: createHash("md5").update(sql).digest("hex") } })
     }
     expect(url.endsWith("/" + previewId + "/import")).toBe(true)
     if (JSON.parse(String(options.body)).action === "init")
       return Response.json({ success: true, result: { upload_url: "https://test/upload", filename: "dump" } })
-    marked = true
     return Response.json({ success: true, result: { status: "complete" } })
   })
   vi.stubGlobal("fetch", request)
-  const prefix = previewPrefix("42", previewId)!
-  try {
-    expect(readdirSync(prefix)).toEqual(["0000_melodic_major_mapleleaf.sql"])
-  } finally {
-    rmSync(prefix, { recursive: true, force: true })
+  return {
+    dev,
+    target,
+    request,
+    [Symbol.dispose]() {
+      dev.close()
+      target.close()
+    },
   }
+}
+
+it("restores schema, constraints and migration history once while excluding authentication data", async () => {
+  using fixture = previewFixture()
+  const { dev, target, request } = fixture
   await seedPreview("42", previewId)
-  expect(previewPrefix("42", previewId)).toBeUndefined()
+  const schema =
+    "SELECT type,name,sql FROM sqlite_schema WHERE tbl_name NOT IN ('d1_migrations','_preview_seed_state') ORDER BY name"
+  expect(target.prepare(schema).all()).toEqual(dev.prepare(schema).all())
+  expect(target.prepare("SELECT * FROM cf_migrations").all()).toEqual(dev.prepare("SELECT * FROM cf_migrations").all())
+  expect(target.prepare("SELECT * FROM sessions").all()).toEqual([])
+  expect(target.prepare("SELECT * FROM accounts").get()).toEqual({
+    user_id: 1,
+    access_token: null,
+    refresh_token: null,
+    id_token: null,
+  })
+  expect(() => target.exec("INSERT INTO users VALUES(2,'test')")).toThrow("UNIQUE")
+  expect(() => target.exec("INSERT INTO accounts(user_id) VALUES(2)")).toThrow("FOREIGN KEY")
+  expect(() => target.exec("SELECT * FROM d1_migrations")).toThrow("no such table")
+  target.exec("UPDATE users SET email='edited'")
   await seedPreview("42", previewId)
+  expect(target.prepare("SELECT email FROM users").get()).toEqual({ email: "edited" })
   expect(request).toHaveBeenCalledTimes(5)
-  expect(resolve.mock.calls.filter(([name]) => name === "prive-admin-dev")).toHaveLength(2)
 })
 
-it("stops before importing data if dev advances between prefix selection and seeding", async () => {
-  vi.spyOn(d1, "remote").mockImplementation((name) => ({ id: name === "prive-admin-dev" ? "dev" : previewId }))
-  vi.spyOn(d1, "query").mockImplementation((db, sql) =>
-    sql.includes("FROM cf_migrations") && db.id === "dev" ? [{ name: "new.sql" }] : [],
-  )
-  const request = vi.fn()
-  vi.stubGlobal("fetch", request)
-  await expect(seedPreview("42", previewId)).rejects.toThrow("current dev migration prefix")
-  expect(request).not.toHaveBeenCalled()
+it("stops before uploading if dev changes during export", async () => {
+  using fixture = previewFixture()
+  const query = d1.query
+  vi.mocked(d1.batch).mockImplementationOnce((db, sql) => {
+    const snapshot = sql.map((s) => query(db, s))
+    fixture.dev.exec("INSERT INTO cf_migrations VALUES(2,'new.sql','2026-01-02')")
+    return snapshot
+  })
+  await expect(seedPreview("42", previewId)).rejects.toThrow("changed during export")
+  expect(fixture.request).toHaveBeenCalledTimes(2)
 })
 
-it("stops on an unreadable marker or changed PR database before accessing dev", async () => {
+it("stops on an unreadable or changed PR database before accessing dev", async () => {
   const resolve = vi.spyOn(d1, "remote").mockReturnValue({ id: previewId })
   vi.spyOn(d1, "query").mockImplementation(() => {
     throw Error("unavailable")
   })
-  expect(() => previewPrefix("42", previewId)).toThrow("unavailable")
-  expect(() => previewPrefix("42", randomUUID())).toThrow("changed")
   await expect(seedPreview("42", previewId)).rejects.toThrow("unavailable")
   await expect(seedPreview("42", randomUUID())).rejects.toThrow("changed")
   expect(resolve).not.toHaveBeenCalledWith("prive-admin-dev")
 })
 
-it("preserves populated previews without a marker instead of importing dev rows", async () => {
-  vi.spyOn(d1, "remote").mockImplementation((name) => ({ id: name === "prive-admin-dev" ? "dev" : previewId }))
-  vi.spyOn(d1, "query").mockImplementation((_, sql) => {
-    if (sql.includes("FROM cf_migrations")) return [{ name: "0000_melodic_major_mapleleaf.sql" }]
-    if (sql.includes("ORDER BY name")) return [{ name: "users" }]
-    return []
-  })
-  const batch = vi.spyOn(d1, "batch").mockImplementation((_, statements) =>
-    statements.map((sql) => {
-      if (sql.startsWith("SELECT 1")) return [{ value: 1 }]
-      if (sql.startsWith("PRAGMA table_info")) return [{ name: "id", type: "integer" }]
-      return []
-    }),
-  )
-  const request = vi.fn()
-  vi.stubGlobal("fetch", request)
+it("preserves existing previews and refuses unknown databases", async () => {
+  using fixture = previewFixture()
+  const { target, request } = fixture
+  target.exec("CREATE TABLE users(id INTEGER); INSERT INTO users VALUES(5)")
+  await expect(seedPreview("42", previewId)).rejects.toThrow("Unrecognized")
+  target.exec("CREATE TABLE cf_migrations(id INTEGER); INSERT INTO cf_migrations VALUES(1)")
   await seedPreview("42", previewId)
+  expect(target.prepare("SELECT * FROM users").get()).toEqual({ id: 5 })
+  expect(target.prepare("SELECT status FROM _preview_seed_state").get()).toEqual({ status: "preserved" })
   expect(request).not.toHaveBeenCalled()
-  expect(batch).toHaveBeenLastCalledWith({ id: previewId }, [
-    expect.stringContaining("CREATE TABLE _preview_seed_state"),
-    expect.stringContaining("'preserved'"),
-  ])
+})
+
+it("blocks deployment if a marked preview has lost its migration history", async () => {
+  using fixture = previewFixture()
+  await seedPreview("42", previewId)
+  fixture.target.exec("DELETE FROM cf_migrations")
+  await expect(seedPreview("42", previewId)).rejects.toThrow("Missing preview migration history")
+  expect(fixture.request).toHaveBeenCalledTimes(5)
 })
 
 // Exercise the actual Actions steps without providing credentials or invoking remote cf.
@@ -233,8 +261,7 @@ function workflow(file: string, env: NodeJS.ProcessEnv = {}) {
   const stub = `
     vpx() {
       echo "$*" >&2
-      [[ "\${2:-seed}" != "$FAIL" ]] || return 1
-      echo "$RESULT"
+      [[ "$FAIL" != seed ]]
     }
     vp() {
       echo "$*" >&2
@@ -262,22 +289,15 @@ it.each(["dev", "prod"] as const)("applies %s migrations once and propagates CLI
   expect(workflow(file, { FAIL: "apply" }).status).toBe(1)
 })
 
-it("applies the dev prefix before seeding and skips both on subsequent previews", () => {
-  const first = workflow("preview", { RESULT: "/tmp/prefix" })
-  expect(first.status).toBe(0)
-  const calls = first.stderr.trim().split("\n")
-  expect(calls).toEqual([
-    "../../scripts/d1-seed.ts --prefix",
-    "exec cf d1 migrations apply preview --dir /tmp/prefix --table cf_migrations",
+it("seeds before a single migration run and stops on failure", () => {
+  const result = workflow("preview")
+  expect(result.status).toBe(0)
+  expect(result.stderr.trim().split("\n")).toEqual([
     "../../scripts/d1-seed.ts",
     "exec cf d1 migrations apply preview --dir ../../packages/db/src/migrations --table cf_migrations",
   ])
-  const repeat = workflow("preview", { RESULT: "" })
-  expect(repeat.status).toBe(0)
-  expect(repeat.stderr.trim().split("\n")).toEqual([calls[0], calls[3]])
-  for (const FAIL of ["--prefix", "apply", "seed"]) {
-    const failed = workflow("preview", { FAIL, RESULT: "/tmp/prefix" })
-    expect(failed.status).not.toBe(0)
-    expect(failed.stderr).not.toContain("packages/db")
-  }
+  const failed = workflow("preview", { FAIL: "seed" })
+  expect(failed.status).toBe(1)
+  expect(failed.stderr).not.toContain("migrations apply")
+  expect(workflow("preview", { FAIL: "apply" }).status).toBe(1)
 })

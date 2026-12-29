@@ -162,11 +162,10 @@ The Worker uses that origin for auth and a PR-specific secret derived from the p
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
 GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
-On first deployment, `scripts/d1-seed.ts --prefix` checks the preview database ID and copies
-the migrations already applied on dev into a temporary runner directory. Actions applies that
-directory with `cf d1 migrations apply`. Then `scripts/d1-seed.ts` rechecks the ID, dev
-migration history and table compatibility before importing data from `prive-admin-dev`.
-Actions then applies the full migration directory to pick up any PR-only changes.
+On an empty preview, `scripts/d1-seed.ts` copies the dev schema from `sqlite_schema`, including
+indexes and constraints. A filtered data export supplies the application rows and `cf_migrations`.
+The script checks that the dev schema and migration history stayed stable during the export.
+Actions runs `cf d1 migrations apply` once to apply outstanding PR migrations.
 Sign in with a dev email and password as of the first seed. Active sessions, verifications,
 passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
 requiring a second factor should use a separate test account with password login. R2 files
@@ -174,7 +173,7 @@ are not copied, so existing attachment metadata can refer to unavailable files.
 
 The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
 and apply pending migrations against `cf_migrations` without refreshing data. An unmarked preview
-with existing rows is marked as preserved. A failed marker lookup stops deployment. For import
+with an existing schema and migration history is preserved. A failed marker lookup stops deployment. For import
 timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
 
 Closing or merging an eligible PR triggers a `pull_request.closed` job. It uses only

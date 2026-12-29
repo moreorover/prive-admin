@@ -217,7 +217,7 @@ export function deletionOrder(rows: Row[]) {
   return [...ordered].reverse()
 }
 
-export function compatibleTables(source: Database, target: Database) {
+function compatibleTables(source: Database, target: Database) {
   if (source.local || (!target.local && source.id === target.id)) throw Error("Invalid copy direction")
   const { order: names, columns: sourceColumns } = tables(source)
   const { order, columns: targetColumns } = tables(target)
