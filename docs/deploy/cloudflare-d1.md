@@ -31,7 +31,7 @@ first. Both the active and incoming unified versions must support the new schema
 The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
 
 1. Build, validate and dry-run the production artifact before loading credentials. Reject a stale revision.
-2. Verify the production database ID and migration table, apply pending SQL and check foreign keys.
+2. Apply pending production SQL with `cf d1 migrations apply`.
 3. Check `main` again after migrations.
 4. Run `cf deploy --prebuilt --mode prod --no-provision` with the commit tag.
    This publishes the checked build directly, including the configured domain and triggers.
@@ -83,10 +83,9 @@ A Worker rollback does not revert database changes.
 
 ## D1 migrations
 
-Dev and production use the database IDs in `apps/web/d1.json`. Actions matches each ID to the
-expected Cloudflare database name and checks that `cf_migrations` contains a nonempty, ordered prefix of the SQL filenames.
-It runs `cf d1 migrations apply` with `packages/db/src/migrations` and `--table cf_migrations`.
-Deployment stops if the CLI reports pending migrations or the foreign key check fails.
+Dev and production read their database IDs from `apps/web/d1.json`. GitHub Actions runs
+`cf d1 migrations apply` with `packages/db/src/migrations` and `--table cf_migrations`.
+A failed command stops deployment. PR checks still detect Drizzle migration drift.
 
 Local development runs `cf d1 migrations apply --local` with the dev binding ID and the default
 local migration table. CI applies the full SQL directory twice in an isolated database and checks

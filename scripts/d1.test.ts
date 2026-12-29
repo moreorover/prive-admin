@@ -238,13 +238,7 @@ function workflow(file: string, env: NodeJS.ProcessEnv = {}) {
     }
     vp() {
       echo "$*" >&2
-      [[ "$5" != "$FAIL" ]] || return 1
-      case "$4" in
-        list) echo "$DATABASES" ;;
-        raw) if [[ "$*" == *cf_migrations* ]]; then echo "$HISTORY"; else echo "$FK"; fi ;;
-        migrations) echo "$PENDING" ;;
-        *) return 99 ;;
-      esac
+      [[ "$5" != "$FAIL" ]]
     }
   `
   return spawnSync("bash", ["-eo", "pipefail", "-c", stub + step.run], {
@@ -253,39 +247,19 @@ function workflow(file: string, env: NodeJS.ProcessEnv = {}) {
     env: {
       PATH: process.env.PATH,
       PREVIEW_DATABASE_ID: "preview",
-      PENDING: "[]",
-      DATABASES: JSON.stringify(Object.entries(ids).map(([stage, uuid]) => ({ name: "prive-admin-" + stage, uuid }))),
-      HISTORY: '[{"success":true,"results":{"rows":[["0000_melodic_major_mapleleaf.sql"]]}}]',
-      FK: '[{"success":true,"results":{"rows":[]}}]',
       ...env,
     },
   })
 }
 
-it.each(["dev", "prod"] as const)("checks the %s database and CLI ledger before applying SQL", (stage) => {
+it.each(["dev", "prod"] as const)("applies %s migrations once and propagates CLI failures", (stage) => {
   const file = stage === "dev" ? "dev-deploy" : "prod-release"
-  const args = ids[stage] + " --dir ../../packages/db/src/migrations --table cf_migrations"
   const result = workflow(file)
   expect(result.status).toBe(0)
-  expect(result.stderr.trim().split("\n")).toEqual([
-    `exec cf d1 list --name prive-admin-${stage}`,
-    expect.stringContaining(`raw ${ids[stage]} --batch`),
-    `exec cf d1 migrations apply ${args}`,
-    `exec cf d1 migrations list ${args}`,
-    expect.stringContaining("PRAGMA foreign_key_check"),
-  ])
-  for (const env of [
-    { DATABASES: "[]" },
-    { HISTORY: '[{"success":true,"results":{"rows":[["unknown.sql"]]}}]' },
-    { HISTORY: '[{"success":true,"results":{"rows":[]}}]' },
-  ]) {
-    const failed = workflow(file, env)
-    expect(failed.status).not.toBe(0)
-    expect(failed.stderr).not.toContain("migrations apply")
-  }
-  for (const FAIL of ["apply", "list"]) expect(workflow(file, { FAIL }).status).not.toBe(0)
-  for (const PENDING of ["", "[{}]", "null", "[] []"]) expect(workflow(file, { PENDING }).status).not.toBe(0)
-  expect(workflow(file, { FK: '[{"success":true,"results":{"rows":[["users"]]}}]' }).status).not.toBe(0)
+  expect(result.stderr.trim()).toBe(
+    `exec cf d1 migrations apply ${ids[stage]} --dir ../../packages/db/src/migrations --table cf_migrations`,
+  )
+  expect(workflow(file, { FAIL: "apply" }).status).toBe(1)
 })
 
 it("applies the dev prefix before seeding and skips both on subsequent previews", () => {
