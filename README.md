@@ -120,7 +120,7 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
   covers pending D1 migrations and the Worker release. Review SQL and verify recovery before
   approving a schema change. A migration failure stops deployment.
 - Actions reads public settings from GitHub Variables and Cloudflare credentials from 1Password.
-  The preview environment has an independent auth secret.
+  Previews derive per-PR auth secrets from a separate 1Password item.
 - Each preview has a private R2 bucket and a
   dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
   preserve preview data. Closing the PR removes the preview, database and bucket.

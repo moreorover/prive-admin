@@ -108,13 +108,22 @@ jobs:
           vpx ../../scripts/d1-seed.ts
           vp exec cf d1 migrations apply "$PREVIEW_DATABASE_ID" --dir ../../packages/db/src/migrations --table cf_migrations
 
+      - name: Load preview auth secret
+        id: preview_auth
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          BETTER_AUTH_SECRET: op://prive-admin/prive-admin-cloudflare-preview/password
+
       - name: Deploy native preview
         working-directory: apps/web
         shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_SECRET: ${{ steps.preview_auth.outputs.BETTER_AUTH_SECRET }}
           PREVIEW_DATABASE_ID: ${{ steps.prepare.outputs.database }}
           PREVIEW_NAME: ${{ steps.prepare.outputs.name }}
           PREVIEW_URL: ${{ steps.prepare.outputs.url }}

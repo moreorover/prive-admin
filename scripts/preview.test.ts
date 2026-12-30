@@ -71,6 +71,18 @@ function run(step: string, env: NodeJS.ProcessEnv = {}) {
 const prepare = jobs.deploy.steps.find((step: { id?: string }) => step.id === "prepare").run
 const cleanup = jobs.cleanup.steps
 
+it("loads the preview signing key only for deployment", () => {
+  const steps = jobs.deploy.steps
+  const auth = steps.find((step: { id?: string }) => step.id === "preview_auth")
+  expect(auth).toMatchObject({
+    uses: "1password/load-secrets-action@v5",
+    with: { "export-env": false },
+    env: { BETTER_AUTH_SECRET: "op://prive-admin/prive-admin-cloudflare-preview/password" },
+  })
+  expect(steps.at(-1).env.BETTER_AUTH_SECRET).toBe("${{ steps.preview_auth.outputs.BETTER_AUTH_SECRET }}")
+  expect(JSON.stringify(cleanup)).not.toContain("BETTER_AUTH_SECRET")
+})
+
 it.each(["", "0", "01", "-1", "prod", "42/../dev"])("rejects invalid PR %s before invoking cf", (number) => {
   expect(() => preview(number)).toThrow("positive PR")
   const result = run(prepare, { PR_NUMBER: number })

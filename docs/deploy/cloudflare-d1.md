@@ -125,8 +125,10 @@ Dev and production deployments reuse the `BETTER_AUTH_SECRET` already stored on 
 Manage initial setup and rotation separately in Cloudflare. Keep each environment’s recovery
 copy in 1Password up to date. Changing the 1Password value alone does not rotate the Worker secret.
 
-The preview environment has its own randomly generated `BETTER_AUTH_SECRET`. Changing it
-invalidates existing preview sessions. Only the preview deployment step requests it.
+The preview deploy job reads `op://prive-admin/prive-admin-cloudflare-preview/password`
+after seeding. Only the deploy step receives the root key. It derives a separate
+`BETTER_AUTH_SECRET` for each PR. Rotating the root key invalidates sessions on each
+preview’s next deployment. Cleanup does not load it.
 
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
@@ -166,7 +168,7 @@ own approval before the workflow can access credentials or change preview data.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. The GitHub deployment links to
 `https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
-The Worker uses that origin for auth and a PR-specific secret derived from the preview environment secret.
+The Worker uses that origin for auth and a PR-specific secret derived from the preview key in 1Password.
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
