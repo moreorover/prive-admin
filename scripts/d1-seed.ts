@@ -14,17 +14,17 @@ const snapshot = [
 ]
 
 async function seedEmptyDatabase(target: Database) {
-  const source = d1.remote(setting("D1_DATABASE_NAME_DEV"))
+  const source = d1.remote(setting("D1_DATABASE_NAME_PROD"))
   const before = d1.batch(source, snapshot)
   const [tables, applied] = before
-  if (!tables?.length || !applied?.length) throw Error("Missing dev schema or migration history")
+  if (!tables?.length || !applied?.length) throw Error("Missing production schema or migration history")
 
   // Only an unfiltered schema dump includes indexes and empty auth tables.
   const schema = await download(source, "schema")
   const names = tables.map(({ name }) => String(name))
   const data = await download(source, names)
   if (!isDeepStrictEqual(before, d1.batch(source, snapshot)))
-    throw Error("Dev schema or migrations changed during export")
+    throw Error("Production schema or migrations changed during export")
 
   const sql = `PRAGMA defer_foreign_keys=ON;
 CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -33,7 +33,7 @@ DROP TABLE IF EXISTS d1_migrations;
 DROP TABLE IF EXISTS __drizzle_migrations;
 ${data}
 UPDATE accounts SET access_token=NULL, refresh_token=NULL, id_token=NULL;
-INSERT INTO _preview_seed_state(status) SELECT 'dev' WHERE (SELECT count(*) FROM cf_migrations) = ${applied.length};
+INSERT INTO _preview_seed_state(status) SELECT 'prod' WHERE (SELECT count(*) FROM cf_migrations) = ${applied.length};
 `
   await upload(target, sql)
   return applied
@@ -57,7 +57,9 @@ export async function seedPreview(number: string | undefined, id: string | undef
   ])
   if (!applied?.length) throw Error("Missing preview migration history")
   if (expected && !isDeepStrictEqual(expected, applied)) throw Error("Incomplete preview migration history")
-  if (rows?.length !== 1 || rows[0]?.status !== "dev") throw Error("Invalid preview seed state")
+  // Existing dev-seeded previews retain their edits until PR cleanup.
+  if (rows?.length !== 1 || !["prod", "dev"].includes(String(rows[0]?.status)))
+    throw Error("Invalid preview seed state")
   if (violations?.length) throw Error("Preview foreign key violations")
 }
 

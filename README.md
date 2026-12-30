@@ -37,11 +37,11 @@ Use `localhost` for Better Auth and passkeys.
    Cloudflare Vite plugin v2. Press `e` in the dev server to open the local explorer.
 
 Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
-The local copy scripts target this directory. They overwrite existing local data.
+The production copy command overwrites local D1 application rows in this directory.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
 One Worker serves production at `https://prive.salon` and hosts native previews.
-`vp run build:worker:dev` builds the persistent `dev` preview. PR previews use mode `preview` and names such as `pr-509`.
+PR previews use mode `preview` and names such as `pr-509`.
 
 Run `vp run build` or `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
 It builds once and runs `cf deploy --prebuilt --mode prod --no-provision --dry-run` without credentials.
@@ -104,8 +104,6 @@ prive-admin-tanstack/
 - `vp run check-types`: Check TypeScript types across all apps
 - `vp run db:generate`: Generate D1-compatible Drizzle migrations
 - `vp run db:migrate`: Apply local D1 migrations with the pinned Cloudflare CLI
-- `vp run db:copy:prod-to-dev`: Refresh remote dev D1 from remote production D1
-- `vp run db:copy:dev-to-local`: Refresh local D1 from remote dev D1
 - `vp run db:copy:prod-to-local`: Refresh local D1 from remote production D1
 - `vp run check`: Run Oxlint and Oxfmt
 
@@ -116,12 +114,14 @@ runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
 - Each PR preview deployment requires owner approval in GitHub Actions, including updates to an existing preview.
   GitHub Actions runs remote migrations directly with `cf d1 migrations apply`.
-  Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
+  Forks and bot PRs do not deploy. Pushes to `main` do not deploy.
 - Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
   covers pending D1 migrations and the Worker release. Review SQL and verify recovery before
   approving a schema change. A migration failure stops deployment.
 - Actions reads public settings from GitHub Variables and Cloudflare credentials from 1Password.
-  Dev and production keep independent auth secrets. PR previews share the Cloudflare Preview Base secret.
+  Production retains its own auth secret. PR previews share the Cloudflare Preview Base secret.
 - Each PR preview has a private R2 bucket and a
-  dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
-  preserve preview data. Closing the PR removes the preview, database and bucket.
+  dedicated D1 database seeded once from production. Review the PR before approving access to
+  production data. Sessions, verifications, passkeys, two-factor records and OAuth tokens are excluded
+  from the final copy. Application data and password hashes remain. Later pushes preserve preview data.
+  Closing the PR removes the preview, database and bucket.

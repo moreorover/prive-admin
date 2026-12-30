@@ -17,11 +17,11 @@ permissions:
 env:
   CLOUDFLARE_WORKER: ${{ vars.CLOUDFLARE_WORKER }}
   CLOUDFLARE_WORKERS_DOMAIN: ${{ vars.CLOUDFLARE_WORKERS_DOMAIN }}
-  D1_DATABASE_ID_DEV: ${{ vars.D1_DATABASE_ID_DEV }}
-  R2_BUCKET_DEV: ${{ vars.R2_BUCKET_DEV }}
+  # Resource commands evaluate the default local Worker config before using the explicit remote ID.
+  D1_DATABASE_ID_LOCAL: ${{ vars.D1_DATABASE_ID_LOCAL }}
+  R2_BUCKET_LOCAL: ${{ vars.R2_BUCKET_LOCAL }}
   D1_DATABASE_ID_PROD: ${{ vars.D1_DATABASE_ID_PROD }}
   R2_BUCKET_PROD: ${{ vars.R2_BUCKET_PROD }}
-  D1_DATABASE_NAME_DEV: ${{ vars.D1_DATABASE_NAME_DEV }}
   D1_DATABASE_NAME_PROD: ${{ vars.D1_DATABASE_NAME_PROD }}
   PREVIEW_STORAGE_PREFIX: ${{ vars.PREVIEW_STORAGE_PREFIX }}
   PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
@@ -47,7 +47,7 @@ jobs:
       - uses: ./.github/actions/setup
 
       - &credentials
-        name: Load dev Cloudflare credentials
+        name: Load preview Cloudflare credentials
         id: credentials
         uses: 1password/load-secrets-action@v5
         with:
@@ -69,9 +69,9 @@ jobs:
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,14}$ ]] || exit 1
           name="pr-$PR_NUMBER"
           storage="${PREVIEW_STORAGE_PREFIX:?}-$name"
-          [[ "$storage" != "${R2_BUCKET_DEV:?}" && "$storage" != "${R2_BUCKET_PROD:?}" ]] || exit 1
-          [[ "$storage" != "${D1_DATABASE_NAME_DEV:?}" && "$storage" != "${D1_DATABASE_NAME_PROD:?}" ]] || exit 1
-          : "${D1_DATABASE_ID_DEV:?}" "${D1_DATABASE_ID_PROD:?}" "${CLOUDFLARE_WORKER:?}" "${CLOUDFLARE_WORKERS_DOMAIN:?}"
+          [[ "$storage" != "${R2_BUCKET_PROD:?}" ]] || exit 1
+          [[ "$storage" != "${D1_DATABASE_NAME_PROD:?}" ]] || exit 1
+          : "${D1_DATABASE_ID_PROD:?}" "${CLOUDFLARE_WORKER:?}" "${CLOUDFLARE_WORKERS_DOMAIN:?}"
           db=$(vp exec cf d1 list --name "$storage" | jq -ce --arg name "$storage" '
             select(type == "array" and all(.[]; .name | type == "string")) |
             map(select(.name == $name)) |
@@ -84,7 +84,7 @@ jobs:
             id=$(jq -er --arg name "$storage" '
               select(.name == $name) | .uuid | select(type == "string") | ascii_downcase |
               select(test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$")) |
-              select(. != env.D1_DATABASE_ID_DEV and . != env.D1_DATABASE_ID_PROD)' <<< "$db")
+              select(. != env.D1_DATABASE_ID_PROD)' <<< "$db")
           fi
           bucket=$(vp exec cf r2 buckets list --name-contains "$storage" --order name --direction asc |
             jq -er --arg name "$storage" '.buckets | select(type == "array" and all(.[]; .name | type == "string")) |
@@ -97,7 +97,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "url=https://$name-$CLOUDFLARE_WORKER.$CLOUDFLARE_WORKERS_DOMAIN" >> "$GITHUB_OUTPUT"
 
-      - name: Seed once from dev and apply PR migrations
+      - name: Seed once from production and apply PR migrations
         working-directory: apps/web
         shell: bash
         env: &database
@@ -144,7 +144,7 @@ jobs:
       pull-requests: read
     runs-on: ubuntu-latest
     environment:
-      name: cloudflare-worker-dev
+      name: cloudflare-worker-preview-deploy
       deployment: false
     concurrency: *writer
     steps:

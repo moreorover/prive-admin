@@ -2,17 +2,13 @@
 
 ## Resources
 
-- Persistent dev preview: `dev` under `prive-admin-web-prod`
-- Dev D1 database: `prive-admin-dev`
-- Dev R2 uploads bucket: `prive-admin-dev`
 - Unified production Worker: `prive-admin-web-prod`
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
-- Dev SPA and API origin: `https://dev-prive-admin-web-prod.moreorover.workers.dev`
 - Production SPA and API: `https://prive.salon`
 
-GitHub Actions links dev and production to their stable URLs. Keep these links in sync with
+GitHub Actions links to production and individual PR previews. Keep these links in sync with
 [cloudflare.config.ts](../../apps/web/cloudflare.config.ts). For previews the workflow checks
 the name and URL returned by Cloudflare against the PR configuration.
 
@@ -63,30 +59,13 @@ take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immu
 baseline mismatch. After a restore to a pre-handover backup, verify the live state and reconcile the
 ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
 
-## Unified development deployment
-
-A push to `main` updates the named `dev` preview under the production Worker.
-The `cloudflare-worker-dev` environment serializes access through the `cloudflare-dev` concurrency group.
-The Vite plugin builds Preview output with `CLOUDFLARE_PREVIEW_BUILD=true` before credentials load.
-Actions migrates the existing dev database and runs `cf previews deploy --prebuilt --mode dev --preview-name dev`.
-Only the manual production workflow can publish a regular deployment.
-
-The dev preview retains dev D1 and R2 across deployments. PR cleanup targets only numbered
-`pr-<number>` previews. If Cloudflare [evicts a preview at its limit](https://developers.cloudflare.com/workers/previews/#limits),
-the next dev deployment recreates it with the existing dev resources and secret.
-After the hostname change, sign in again and register passkeys on the new origin if needed.
-
-For dev rollback, redeploy a compatible known-good revision to the `dev` preview.
-Do not promote it to production or rerun workflows targeting the old standalone dev Worker.
-A code rollback does not revert database changes.
-
 ## D1 migrations
 
-Dev and production use `D1_DATABASE_ID_DEV` and `D1_DATABASE_ID_PROD`. GitHub Actions runs
+Production uses `D1_DATABASE_ID_PROD`. Each PR uses its own database ID. GitHub Actions runs
 `cf d1 migrations apply` with `packages/db/src/migrations` and `--table cf_migrations`.
 A failed command stops deployment. PR checks still detect Drizzle migration drift.
 
-Local development runs `cf d1 migrations apply --local` with the dev binding ID and the default
+Local development runs `cf d1 migrations apply --local` with `D1_DATABASE_ID_LOCAL` and the default
 local migration table. CI applies the full SQL directory twice in an isolated database and checks
 that the second apply has no work.
 
@@ -98,15 +77,16 @@ and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
 to install the frozen lockfile once. Public deployment settings live in GitHub repository variables.
 Run `vp run cloudflare:config` with an authenticated GitHub CLI to refresh the ignored local file
-`apps/web/.env.cloudflare.local`. CI uses repository variables directly. Local D1 uses the dev UUID
-with `--local`, so changing that UUID selects a different local database.
+`apps/web/.env.cloudflare.local`. CI uses repository variables directly. The local settings retain the
+previous D1 and R2 identifiers so local data stays accessible even after remote dev retirement.
+Refresh the file once after upgrading to pick up the new variable names.
 
 | Setting | Repository variables |
 | --- | --- |
 | Parent Worker | `CLOUDFLARE_WORKER` |
 | Hostnames without a scheme | `CLOUDFLARE_WORKERS_DOMAIN`, `PRODUCTION_DOMAIN` |
-| D1 databases | `D1_DATABASE_NAME_DEV`, `D1_DATABASE_ID_DEV`, `D1_DATABASE_NAME_PROD`, `D1_DATABASE_ID_PROD` |
-| R2 buckets | `R2_BUCKET_DEV`, `R2_BUCKET_PROD` |
+| D1 databases | `D1_DATABASE_ID_LOCAL`, `D1_DATABASE_NAME_PROD`, `D1_DATABASE_ID_PROD` |
+| R2 buckets | `R2_BUCKET_LOCAL`, `R2_BUCKET_PROD` |
 | Per-PR D1 and R2 naming | `PREVIEW_STORAGE_PREFIX` followed by `-pr-<number>` |
 
 Keep the prefix stable until existing previews have been cleaned up. Update the public settings
@@ -115,15 +95,14 @@ in the corresponding 1Password items when changing GitHub Variables.
 ### Credentials
 
 Deployments use [1Password](https://github.com/1Password/load-secrets-action) with the GitHub
-repository secret `OP_SERVICE_ACCOUNT_TOKEN`. Dev, preview and cleanup read `cloudflare/account-id`
-and `cloudflare/api-token` from `prive-admin-cloudflare-dev`. Production uses the corresponding
+repository secret `OP_SERVICE_ACCOUNT_TOKEN`. Preview and cleanup jobs read `cloudflare/account-id`
+and `cloudflare/api-token` from the existing `prive-admin-cloudflare-dev` credential item. Its name is historical.
+Production releases use the corresponding
 fields in `prive-admin-cloudflare-prod`. The source build check requires no credentials.
 Production still requires the protected `cloudflare-prod` environment.
 
-Dev and production deployments preserve the `BETTER_AUTH_SECRET` already stored on each target.
-The dev workflow checks for an existing secret binding before deploying because a newly created
-preview would inherit the shared PR secret. If dev is deleted, recreate it separately with the dev
-key from 1Password before resuming automation. Never use the PR key for dev or production.
+Production deployments preserve the existing `BETTER_AUTH_SECRET` on the parent Worker.
+Keep its recovery key separate from the shared preview key.
 
 Set `BETTER_AUTH_SECRET` once in the Worker's [Preview Base configuration](https://developers.cloudflare.com/workers/previews/configuration/#secrets)
 from `op://prive-admin/prive-admin-cloudflare-preview/password`. From an authenticated shell
@@ -137,7 +116,7 @@ op read --no-newline op://prive-admin/prive-admin-cloudflare-preview/password |
 All new previews receive this key. Updating the base leaves existing previews unchanged.
 To migrate an existing PR or rotate its key, use `preview secret put` with the same input,
 `--worker-name "$CLOUDFLARE_WORKER"` and `--name pr-<number>`. This invalidates its sessions.
-Keep the independent dev and production recovery keys in 1Password up to date.
+Keep the production recovery key in 1Password up to date.
 
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
@@ -149,14 +128,14 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 
 ### Deployment decisions (cf 1.4.0)
 
-- Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for dev and production.
+- Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for production.
   Build once without credentials and deploy the same output with the matching mode. Production also runs a dry run.
   Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
 - GitHub Actions never loads or uploads auth secrets. Cloudflare supplies them at runtime.
 
 ### Triggers and concurrency
 
-- Only pushes to `main` deploy shared dev. Its workflow applies pending migrations automatically.
+- Pushes to `main` do not deploy. The previous dev deployment workflow is disabled.
 - In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
   reviewer and allow self-review. The review applies directly to the deployment job.
 - Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
@@ -181,21 +160,24 @@ PR previews share the preview signing key. Each uses its own auth origin and ses
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
 GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
-On an empty preview, `scripts/d1-seed.ts` runs two native D1 exports from dev in sequence.
+On an empty preview, `scripts/d1-seed.ts` runs two native D1 exports from production in sequence.
+[Cloudflare warns](https://developers.cloudflare.com/api/d1/methods/export/) that exports can block
+queries during the operation. Approve new previews during low traffic and review changes to PR code
+that could expose data. The auth filters leave production business data and password hashes intact.
 The schema-only export preserves indexes, constraints and empty auth tables. The filtered
 data-only export includes application rows and `cf_migrations`. One import combines them and
 drops the empty legacy migration tables from the preview. The script checks for schema or
-migration changes during export and compares imported migration records with dev.
+migration changes during export and compares imported migration records with production.
 Actions runs `cf d1 migrations apply` once to apply outstanding PR migrations.
-Sign in with a dev email and password as of the first seed. Active sessions, verifications,
+Use a designated password test account available at the time of seeding. Active sessions, verifications,
 passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
 requiring a second factor should use a separate test account with password login. R2 files
 are not copied, so existing attachment metadata can refer to unavailable files.
 
 The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
 and apply pending migrations against `cf_migrations` without refreshing data. A nonempty database must have exactly
-one marker with status `dev`. Missing or unexpected markers stop deployment without changing the database. For import
-timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
+one marker with status `prod` or, for existing previews such as #509, `dev`. Missing or unexpected markers stop deployment without changing the database. For import
+timeouts, inspect D1 import status before retrying.
 
 Closing or merging an eligible PR triggers a `pull_request.closed` job. It uses only
 `actions: write` to dispatch **Cloudflare Worker Preview** on `main` with the PR number.
@@ -203,7 +185,7 @@ This works for unmerged PR refs without enabling `pull_request_target`. The requ
 does not check out code or use an environment.
 
 The dispatched run shares the preview's concurrency group and uses the main-only
-`cloudflare-worker-dev` environment without creating a deployment. It checks that the PR
+`cloudflare-worker-preview-deploy` environment without creating a deployment. It checks that the PR
 is still closed, targets `main`, and came from the owner in this repository. Then
 Actions calls `cf previews delete` before deleting the exact PR database and draining and deleting
 the PR bucket with `cf`. Only the missing-preview error is ignored on retries. Cleanup never
@@ -213,7 +195,7 @@ Run workflow** on `main` with the closed PR number. Reopening after cleanup star
 
 ## Deployment Ownership
 
-Cloudflare CLI owns dev, preview and production D1 migrations. One Worker hosts all three. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
+Cloudflare CLI manages D1 migrations for production and PR previews under one Worker. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
 See the [cutover record](production-cutover-plan.md).
 
 ## Validation
@@ -224,13 +206,11 @@ See the [cutover record](production-cutover-plan.md).
 - Open `/dashboard`, `/customers`, `/calendar`, `/cash`, `/legal-entities`, and `/documents`.
 - Check Cloudflare D1 query metrics after smoke testing.
 
-## Refresh Dev From Production
+## Refresh Local D1 From Production
 
-Use the guarded D1 copy script when dev needs current production data:
+The local copy includes sensitive production auth records. The PR auth filters apply only to previews.
 
 ```bash
-vp run db:copy:prod-to-dev
-vp run db:copy:dev-to-local
 vp run db:copy:prod-to-local
 ```
 
@@ -243,9 +223,9 @@ The scripts resolve names to UUIDs with `cf d1 list` and query schema with `cf d
 Cloudflare CLI 1.4 lacks bulk D1 export and import commands. For those operations the scripts use
 [Cloudflare's documented polling API](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
 Exports are held in memory. A local import runs a private temporary SQL file as one CLI migration with
-a unique disposable tracking table. Remote imports send the reset and data together and verify the upload ETag.
+a unique disposable tracking table. Preview imports verify the upload ETag.
 
 Use `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` or the matching 1Password item.
 Copies use the source environment credentials.
-The token needs access to both databases for remote copies. Use approved credentials and handle
+Use approved credentials and handle
 production exports as sensitive data. If a remote import times out, check its status before retrying.

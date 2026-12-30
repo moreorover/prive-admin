@@ -26,9 +26,9 @@ function cf(...args: string[]) {
   return JSON.parse(result.stdout)
 }
 
-function credentials(stage: "dev" | "prod") {
+function credentials() {
   const read = (field: string) =>
-    execFileSync("op", ["read", `op://prive-admin/prive-admin-cloudflare-${stage}/cloudflare/${field}`], {
+    execFileSync("op", ["read", `op://prive-admin/prive-admin-cloudflare-prod/cloudflare/${field}`], {
       encoding: "utf8",
     }).trim()
   process.env.CLOUDFLARE_ACCOUNT_ID ||= read("account-id")
@@ -40,10 +40,8 @@ function remote(name: string): Database {
   const id = matches[0]?.uuid
   if (matches.length !== 1 || typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id))
     throw Error(`Cannot resolve ${name}`)
-  for (const stage of ["dev", "prod"] as const) {
-    if ((name === setting("D1_DATABASE_NAME_" + stage.toUpperCase())) !== (id === databaseId(stage)))
-      throw Error(`Unexpected database ID for ${name}`)
-  }
+  if ((name === setting("D1_DATABASE_NAME_PROD")) !== (id === databaseId("prod")))
+    throw Error(`Unexpected database ID for ${name}`)
   return { id }
 }
 
@@ -220,7 +218,7 @@ export function deletionOrder(rows: Row[]) {
 }
 
 function compatibleTables(source: Database, target: Database) {
-  if (source.local || (!target.local && source.id === target.id)) throw Error("Invalid copy direction")
+  if (source.local || !target.local) throw Error("Invalid copy direction")
   const { order: names, columns: sourceColumns } = tables(source)
   const { order, columns: targetColumns } = tables(target)
   const mismatches = [...new Set([...names, ...order])].filter(
@@ -234,38 +232,22 @@ function compatibleTables(source: Database, target: Database) {
 export async function copy(source: Database, target: Database, dryRun: boolean) {
   const { names, order } = compatibleTables(source, target)
   console.log(
-    `${dryRun ? "Dry run: " : ""}${names.length} tables from ${source.id} to ${target.local ? "local" : target.id}, ${order.length} target tables to reset`,
+    `${dryRun ? "Dry run: " : ""}${names.length} tables from ${source.id} to local, ${order.length} target tables to reset`,
   )
   if (dryRun) return
   const dump = await download(source, names)
   const sql =
     ["PRAGMA defer_foreign_keys=ON;", ...order.map((name) => `DELETE FROM "${name}";`), dump].join("\n") + "\n"
-  if (target.local) importLocal(target, sql)
-  else await upload(target, sql)
+  importLocal(target, sql)
   if (d1.query(target, "PRAGMA foreign_key_check").length) throw Error("Foreign key violations after copy")
 }
 
 if (import.meta.main) {
-  const {
-    values: { source, target, yes, "dry-run": dryRun = false },
-  } = parseArgs({
-    options: {
-      source: { type: "string" },
-      target: { type: "string" },
-      yes: { type: "boolean" },
-      "dry-run": { type: "boolean" },
-    },
-  })
-  if (!yes && !dryRun) throw Error("Use --yes to overwrite target data")
-  if ((source !== "prod" && source !== "dev") || (target !== "local" && !(source === "prod" && target === "dev"))) {
-    throw Error("Allowed copies are prod to dev, prod to local, or dev to local")
-  }
-  const local: Database = { id: databaseId("dev"), local: true }
-  credentials(source)
-  if (target === "local" && !dryRun) migrateLocal(local)
-  await copy(
-    remote(setting("D1_DATABASE_NAME_" + source.toUpperCase())),
-    target === "local" ? local : remote(setting("D1_DATABASE_NAME_DEV")),
-    dryRun,
-  )
+  const { values } = parseArgs({ options: { yes: { type: "boolean" }, "dry-run": { type: "boolean" } } })
+  const dryRun = values["dry-run"] ?? false
+  if (!values.yes && !dryRun) throw Error("Use --yes to overwrite local data")
+  const local: Database = { id: databaseId("local"), local: true }
+  credentials()
+  if (!dryRun) migrateLocal(local)
+  await copy(remote(setting("D1_DATABASE_NAME_PROD")), local, dryRun)
 }

@@ -8,17 +8,16 @@ import { parse } from "yaml"
 import config, { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
 
 const { jobs } = parse(readFileSync(new URL("../.github/workflows/cloudflare-preview.yml", import.meta.url), "utf8"))
-const databases = { dev: "22222222-2222-4333-8444-555555555555", prod: "33333333-2222-4333-8444-555555555555" }
+const databases = { local: "22222222-2222-4333-8444-555555555555", prod: "33333333-2222-4333-8444-555555555555" }
 const settings = {
   PREVIEW_STORAGE_PREFIX: "test-preview",
   CLOUDFLARE_WORKER: "web-test",
   PRODUCTION_DOMAIN: "example.com",
   CLOUDFLARE_WORKERS_DOMAIN: "test.workers.dev",
-  D1_DATABASE_ID_DEV: databases.dev,
+  D1_DATABASE_ID_LOCAL: databases.local,
   D1_DATABASE_ID_PROD: databases.prod,
-  D1_DATABASE_NAME_DEV: "database-dev",
   D1_DATABASE_NAME_PROD: "database-prod",
-  R2_BUCKET_DEV: "bucket-dev",
+  R2_BUCKET_LOCAL: "bucket-local",
   R2_BUCKET_PROD: "bucket-prod",
 }
 for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value)
@@ -72,15 +71,13 @@ function run(step: string, env: NodeJS.ProcessEnv = {}) {
 const prepare = jobs.deploy.steps.find((step: { id?: string }) => step.id === "prepare").run
 const cleanup = jobs.cleanup.steps
 
-it("keeps dev and PR previews on the same Worker with separate origins and storage", () => {
+it("keeps production and PR previews on the same Worker with separate origins and storage", () => {
   vi.stubEnv("PR_NUMBER", "42")
   vi.stubEnv("PREVIEW_DATABASE_ID", uuid)
   const prod = config({ mode: "prod", isPreview: false }).worker
-  const dev = config({ mode: "dev", isPreview: true }).worker
   const branch = config({ mode: "preview", isPreview: true }).worker
   for (const [worker, origin, id, bucket] of [
     [prod, "https://example.com", databases.prod, settings.R2_BUCKET_PROD],
-    [dev, "https://dev-web-test.test.workers.dev", databases.dev, settings.R2_BUCKET_DEV],
     [branch, pr.origin, uuid, pr.storage],
   ] as const) {
     expect(worker.name).toBe(settings.CLOUDFLARE_WORKER)
@@ -92,29 +89,29 @@ it("keeps dev and PR previews on the same Worker with separate origins and stora
     })
   }
   expect(prod.domains).toEqual(["example.com"])
-  expect(dev.domains).toBeUndefined()
   expect(branch.domains).toBeUndefined()
 })
 
 it("rejects regular deploys of preview modes and preview deploys of prod", () => {
-  for (const mode of ["dev", "preview"]) expect(() => config({ mode, isPreview: false })).toThrow("cf previews deploy")
+  expect(() => config({ mode: "dev", isPreview: true })).toThrow("Unknown Worker mode")
+  expect(() => config({ mode: "preview", isPreview: false })).toThrow("cf previews deploy")
   expect(() => config({ mode: "prod", isPreview: true })).toThrow("cf previews deploy")
 })
 
-it("targets the fixed dev preview and only cleans up numbered previews", () => {
-  const dev = parse(readFileSync(new URL("../.github/workflows/cloudflare-dev-deploy.yml", import.meta.url), "utf8"))
-  const deploy = dev.jobs.deploy.steps.at(-1)
-  expect(deploy.run).toContain("cf previews deploy --prebuilt --mode dev --preview-name dev")
-  expect(deploy.run).not.toContain("cf deploy ")
-  expect(deploy.run).toContain("/previews/dev/deployments/latest")
-  expect(deploy.run).toContain('.result.env.BETTER_AUTH_SECRET.type == "secret_text"')
+it("keeps local bindings independent of deployed environments", () => {
+  const local = config({ mode: "development", isPreview: false }).worker
+  expect(local.env).toMatchObject({ DB: { id: databases.local }, UPLOADS_BUCKET: { name: settings.R2_BUCKET_LOCAL } })
+})
+
+it("only cleans up numbered previews from main", () => {
+  expect(jobs.cleanup.environment).toEqual({ name: "cloudflare-worker-preview-deploy", deployment: false })
   const deletion = cleanup.find((s: { name?: string }) => s.name === "Delete native preview")
   const result = run(deletion.run, { ERROR: JSON.stringify({ error: { status: 404, errors: [{ code: 10025 }] } }) })
   expect(result.calls).toContain("previews delete pr-42 --worker web-test --force")
 })
 
-it.each(["cloudflare-dev-deploy", "cloudflare-prod-release"])("%s preserves the existing auth secret", (name) => {
-  const workflow = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8")
+it("preserves the production auth secret", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/cloudflare-prod-release.yml", import.meta.url), "utf8")
   expect(workflow).not.toMatch(/BETTER_AUTH_SECRET:|--secrets-file|mktemp/)
 })
 
@@ -135,7 +132,7 @@ it.each(["", "0", "01", "-1", "prod", "42/../dev"])("rejects invalid PR %s befor
 })
 
 it("provisions only the exact PR name and reuses an existing database and bucket", () => {
-  const created = run(prepare, { DATABASES: JSON.stringify([{ name: pr.storage + "0", uuid: databases.dev }]) })
+  const created = run(prepare, { DATABASES: JSON.stringify([{ name: pr.storage + "0", uuid: databases.local }]) })
   expect(created.status).toBe(0)
   expect(created.calls).toContain("d1 create --name " + pr.storage)
   expect(created.calls).toContain("r2 buckets create --name " + pr.storage)
@@ -150,7 +147,7 @@ it("provisions only the exact PR name and reuses an existing database and bucket
   expect(existing.output).toContain("database=" + uuid)
 })
 
-it.each([databases.dev, databases.prod, "", undefined])("rejects unsafe D1 IDs on create and cleanup (%s)", (id) => {
+it.each([databases.prod, "", undefined])("rejects unsafe D1 IDs on create and cleanup (%s)", (id) => {
   expect(() => previewDatabase(id)).toThrow("dedicated")
   const row = { name: pr.storage, uuid: id }
   expect(run(prepare, { CREATED: JSON.stringify(row) }).status).not.toBe(0)
@@ -159,9 +156,7 @@ it.each([databases.dev, databases.prod, "", undefined])("rejects unsafe D1 IDs o
 
 it("stops before provisioning or deleting shared or unconfigured storage", () => {
   for (const env of [
-    { R2_BUCKET_DEV: pr.storage },
     { R2_BUCKET_PROD: pr.storage },
-    { D1_DATABASE_NAME_DEV: pr.storage },
     { D1_DATABASE_NAME_PROD: pr.storage },
     { PREVIEW_STORAGE_PREFIX: "" },
     { D1_DATABASE_ID_PROD: "" },

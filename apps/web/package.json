@@ -6,9 +6,8 @@
     "build": "vp run build:worker:prod",
     "check-types": "tsc --noEmit",
     "dev": "vp run db:migrate:local && cf dev",
-    "db:migrate:local": "cf d1 migrations apply \"$(node --env-file-if-exists=.env.cloudflare.local -p 'process.env.D1_DATABASE_ID_DEV || process.exit(1)')\" --local --dir ../../packages/db/src/migrations",
+    "db:migrate:local": "cf d1 migrations apply \"$(node --env-file-if-exists=.env.cloudflare.local -p 'process.env.D1_DATABASE_ID_LOCAL || process.exit(1)')\" --local --dir ../../packages/db/src/migrations",
     "build:worker:prod": "cf build --mode prod && cf deploy --prebuilt --mode prod --no-provision --dry-run",
-    "build:worker:dev": "CLOUDFLARE_PREVIEW_BUILD=true vp build --mode dev",
     "build:worker": "cf build --mode development && cf deploy --prebuilt --dry-run --no-provision"
   },
   "dependencies": {

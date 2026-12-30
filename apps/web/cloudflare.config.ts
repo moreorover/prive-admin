@@ -13,7 +13,7 @@ export function setting(name: string) {
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
 
-export function databaseId(stage: "dev" | "prod") {
+export function databaseId(stage: "local" | "prod") {
   const id = setting("D1_DATABASE_ID_" + stage.toUpperCase())
   if (!uuid.test(id)) throw Error(`Invalid ${stage} database UUID`)
   return id
@@ -34,24 +34,20 @@ export function preview(pr: string | undefined) {
 }
 
 export function previewDatabase(id: string | undefined) {
-  if (!id || !uuid.test(id) || id === databaseId("dev") || id === databaseId("prod"))
-    throw Error("Expected a dedicated preview database ID")
+  if (!id || !uuid.test(id) || id === databaseId("prod")) throw Error("Expected a dedicated preview database ID")
   return id
 }
 
 export default defineConfig(({ mode, isPreview }) => {
   const prod = mode === "prod"
-  const dev = mode === "dev"
-  if (mode && !["development", "dev", "preview", "prod"].includes(mode))
-    throw Error("Unknown Worker mode. Use development, dev, preview or prod")
-  if (Boolean(isPreview) !== (dev || mode === "preview"))
-    throw Error("Dev and PR builds require cf previews deploy. Only prod can deploy to the parent Worker.")
+  if (mode && !["development", "preview", "prod"].includes(mode))
+    throw Error("Unknown Worker mode. Use development, preview or prod")
+  if (Boolean(isPreview) !== (mode === "preview"))
+    throw Error("PR builds require cf previews deploy. Only prod can deploy to the parent Worker.")
   const pr = mode === "preview" ? preview(process.env.PR_NUMBER) : undefined
-  const deployed = prod || dev || !!pr
+  const deployed = prod || !!pr
   const productionDomain = prod ? setting("PRODUCTION_DOMAIN") : undefined
-  const origin = productionDomain
-    ? `https://${productionDomain}`
-    : (pr?.origin ?? (dev ? previewOrigin("dev") : "http://localhost:3001"))
+  const origin = productionDomain ? `https://${productionDomain}` : (pr?.origin ?? "http://localhost:3001")
 
   return {
     worker: {
@@ -75,9 +71,9 @@ export default defineConfig(({ mode, isPreview }) => {
       },
       env: {
         DB: bindings.d1({
-          id: pr ? previewDatabase(process.env.PREVIEW_DATABASE_ID) : databaseId(prod ? "prod" : "dev"),
+          id: pr ? previewDatabase(process.env.PREVIEW_DATABASE_ID) : databaseId(prod ? "prod" : "local"),
         }),
-        UPLOADS_BUCKET: bindings.r2({ name: pr?.storage ?? setting(prod ? "R2_BUCKET_PROD" : "R2_BUCKET_DEV") }),
+        UPLOADS_BUCKET: bindings.r2({ name: pr?.storage ?? setting(prod ? "R2_BUCKET_PROD" : "R2_BUCKET_LOCAL") }),
         BETTER_AUTH_SECRET: bindings.secret(),
         BETTER_AUTH_URL: bindings.text(origin),
         CORS_ORIGIN: bindings.text(origin),
