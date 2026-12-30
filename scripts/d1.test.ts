@@ -129,7 +129,7 @@ it("rejects all remote targets in the local migration helper", () => {
 
 const previewId = "11111111-2222-4333-8444-555555555555"
 
-function previewFixture() {
+function previewFixture({ emptySchema = false } = {}) {
   vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "test")
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "test")
   const dev = new DatabaseSync(":memory:")
@@ -159,14 +159,16 @@ function previewFixture() {
   vi.spyOn(d1, "batch").mockImplementation((db, statements) => statements.map((sql) => d1.query(db, sql)))
   const request = vi.fn(async (url: string, options: RequestInit) => {
     if (url.endsWith("/dev/export")) {
-      expect(JSON.parse(String(options.body)).dump_options).toEqual({
-        tables: ["accounts", "cf_migrations", "users"],
-        no_schema: true,
-      })
-      return Response.json({
-        success: true,
-        result: { status: "complete", result: { signed_url: "https://test/download" } },
-      })
+      const optionsSent = JSON.parse(String(options.body)).dump_options
+      if (optionsSent.no_data) expect(optionsSent).toEqual({ no_data: true })
+      else expect(optionsSent).toEqual({ tables: ["accounts", "cf_migrations", "users"], no_schema: true })
+      const signed_url = optionsSent.no_data ? "https://test/schema" : "https://test/download"
+      return Response.json({ success: true, result: { status: "complete", result: { signed_url } } })
+    }
+    if (url === "https://test/schema") {
+      if (emptySchema) return new Response("PRAGMA defer_foreign_keys=TRUE;")
+      const objects = dev.prepare("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY rowid").all()
+      return new Response(objects.map((row) => row.sql + ";").join("\n"))
     }
     if (url === "https://test/download")
       return new Response(`INSERT INTO accounts VALUES(1,'access','refresh','id');
@@ -215,7 +217,21 @@ it("restores schema, constraints and migration history once while excluding auth
   target.exec("UPDATE users SET email='edited'")
   await seedPreview("42", previewId)
   expect(target.prepare("SELECT email FROM users").get()).toEqual({ email: "edited" })
-  expect(request).toHaveBeenCalledTimes(5)
+  expect(request).toHaveBeenCalledTimes(7)
+})
+
+it("rejects an empty schema export before requesting data or importing", async () => {
+  using fixture = previewFixture({ emptySchema: true })
+  await expect(seedPreview("42", previewId)).rejects.toThrow("empty export")
+  expect(fixture.request).toHaveBeenCalledTimes(2)
+})
+
+it("never marks an incomplete migration export as seeded", async () => {
+  using fixture = previewFixture()
+  fixture.dev.exec("INSERT INTO cf_migrations VALUES(2,'missing.sql','2026-01-02')")
+  await expect(seedPreview("42", previewId)).rejects.toThrow("Incomplete preview migration history")
+  await expect(seedPreview("42", previewId)).rejects.toThrow("Invalid preview seed state")
+  expect(fixture.request).toHaveBeenCalledTimes(7)
 })
 
 it("stops before uploading if dev changes during export", async () => {
@@ -227,7 +243,7 @@ it("stops before uploading if dev changes during export", async () => {
     return snapshot
   })
   await expect(seedPreview("42", previewId)).rejects.toThrow("changed during export")
-  expect(fixture.request).toHaveBeenCalledTimes(2)
+  expect(fixture.request).toHaveBeenCalledTimes(4)
 })
 
 it("stops on an unreadable or changed PR database before accessing dev", async () => {
@@ -271,7 +287,7 @@ it("blocks deployment if a marked preview has lost its migration history", async
   await seedPreview("42", previewId)
   fixture.target.exec("DELETE FROM cf_migrations")
   await expect(seedPreview("42", previewId)).rejects.toThrow("Missing preview migration history")
-  expect(fixture.request).toHaveBeenCalledTimes(5)
+  expect(fixture.request).toHaveBeenCalledTimes(7)
 })
 
 // Exercise the actual Actions steps without providing credentials or invoking remote cf.

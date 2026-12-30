@@ -125,14 +125,16 @@ async function complete(db: Database, operation: "export" | "import", initial: o
   return result.result
 }
 
-export async function download(db: Database, tables: string[]) {
+export async function download(db: Database, tables: "schema" | string[]) {
   if (!tables.length) throw Error("No application tables to export")
-  const result = await complete(db, "export", { output_format: "polling", dump_options: { no_schema: true, tables } })
+  const dump_options = tables === "schema" ? { no_data: true } : { no_schema: true, tables }
+  const result = await complete(db, "export", { output_format: "polling", dump_options })
   if (!result?.signed_url) throw Error("Missing D1 export URL")
   const response = await fetch(result.signed_url)
   if (!response.ok) throw Error("D1 export download failed")
   const sql = await response.text()
-  if (!/^INSERT INTO /im.test(sql)) throw Error("Refusing to reset target from an empty export")
+  const expected = tables === "schema" ? /^CREATE TABLE /im : /^INSERT INTO /im
+  if (!expected.test(sql)) throw Error("Refusing to reset target from an empty export")
   return sql
 }
 

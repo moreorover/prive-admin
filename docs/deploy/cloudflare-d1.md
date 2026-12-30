@@ -181,10 +181,11 @@ PR previews share the preview signing key. Each uses its own auth origin and ses
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.
 GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
-On an empty preview, `scripts/d1-seed.ts` copies the dev schema from `sqlite_schema`, including
-indexes and constraints. A filtered data export supplies the application rows and `cf_migrations`.
-A schema-only dump also includes legacy tables and omits migration rows. Reading the definitions
-directly avoids a second export. The script checks that the dev schema and migration history stayed stable during the export.
+On an empty preview, `scripts/d1-seed.ts` runs two native D1 exports from dev in sequence.
+The schema-only export preserves indexes, constraints and empty auth tables. The filtered
+data-only export includes application rows and `cf_migrations`. One import combines them and
+drops the empty legacy migration tables from the preview. The script checks for schema or
+migration changes during export and compares imported migration records with dev.
 Actions runs `cf d1 migrations apply` once to apply outstanding PR migrations.
 Sign in with a dev email and password as of the first seed. Active sessions, verifications,
 passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
