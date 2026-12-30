@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  CLOUDFLARE_WORKER_DEV: ${{ vars.CLOUDFLARE_WORKER_DEV }}
+  CLOUDFLARE_WORKER: ${{ vars.CLOUDFLARE_WORKER }}
   CLOUDFLARE_WORKERS_DOMAIN: ${{ vars.CLOUDFLARE_WORKERS_DOMAIN }}
   D1_DATABASE_ID_DEV: ${{ vars.D1_DATABASE_ID_DEV }}
   R2_BUCKET_DEV: ${{ vars.R2_BUCKET_DEV }}
@@ -71,7 +71,7 @@ jobs:
           storage="${PREVIEW_STORAGE_PREFIX:?}-$name"
           [[ "$storage" != "${R2_BUCKET_DEV:?}" && "$storage" != "${R2_BUCKET_PROD:?}" ]] || exit 1
           [[ "$storage" != "${D1_DATABASE_NAME_DEV:?}" && "$storage" != "${D1_DATABASE_NAME_PROD:?}" ]] || exit 1
-          : "${D1_DATABASE_ID_DEV:?}" "${D1_DATABASE_ID_PROD:?}" "${CLOUDFLARE_WORKER_DEV:?}" "${CLOUDFLARE_WORKERS_DOMAIN:?}"
+          : "${D1_DATABASE_ID_DEV:?}" "${D1_DATABASE_ID_PROD:?}" "${CLOUDFLARE_WORKER:?}" "${CLOUDFLARE_WORKERS_DOMAIN:?}"
           db=$(vp exec cf d1 list --name "$storage" | jq -ce --arg name "$storage" '
             select(type == "array" and all(.[]; .name | type == "string")) |
             map(select(.name == $name)) |
@@ -95,7 +95,7 @@ jobs:
           echo "database=$id" >> "$GITHUB_OUTPUT"
           echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "url=https://$name-$CLOUDFLARE_WORKER_DEV.$CLOUDFLARE_WORKERS_DOMAIN" >> "$GITHUB_OUTPUT"
+          echo "url=https://$name-$CLOUDFLARE_WORKER.$CLOUDFLARE_WORKERS_DOMAIN" >> "$GITHUB_OUTPUT"
 
       - name: Seed once from dev and apply PR migrations
         working-directory: apps/web
@@ -191,7 +191,7 @@ jobs:
         run: |
           errors=$(mktemp)
           trap 'rm -f "$errors"' EXIT
-          if ! vp exec cf previews delete "pr-$PR_NUMBER" --worker "$CLOUDFLARE_WORKER_DEV" --force 2>"$errors"; then
+          if ! vp exec cf previews delete "pr-$PR_NUMBER" --worker "$CLOUDFLARE_WORKER" --force 2>"$errors"; then
             # A retry may find the preview already deleted. Other errors must stop storage cleanup.
             jq -se 'length == 1 and .[0].error.status == 404 and .[0].error.errors[0].code == 10025' "$errors" ||
               { cat "$errors" >&2; exit 1; }

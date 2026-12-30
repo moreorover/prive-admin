@@ -2,14 +2,14 @@
 
 ## Resources
 
-- Unified dev Worker: `prive-admin-web-dev`
+- Persistent dev preview: `dev` under `prive-admin-web-prod`
 - Dev D1 database: `prive-admin-dev`
 - Dev R2 uploads bucket: `prive-admin-dev`
 - Unified production Worker: `prive-admin-web-prod`
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
-- Dev SPA and API origin: `https://prive-admin-web-dev.moreorover.workers.dev`
+- Dev SPA and API origin: `https://dev-prive-admin-web-prod.moreorover.workers.dev`
 - Production SPA and API: `https://prive.salon`
 
 GitHub Actions links dev and production to their stable URLs. Keep these links in sync with
@@ -65,21 +65,20 @@ ledger before allowing any apply. A blank CLI ledger can cause replay of all his
 
 ## Unified development deployment
 
-Every push to `main` deploys to `cloudflare-worker-dev`. The workflow serializes all releases against
-the shared database. It builds with `vp run build:worker:dev` and dry-runs the same Build Output
-before loading credentials. The dev job only needs the Cloudflare account ID and API token.
+A push to `main` updates the named `dev` preview under the production Worker.
+The `cloudflare-worker-dev` environment serializes access through the `cloudflare-dev` concurrency group.
+The Vite plugin builds Preview output with `CLOUDFLARE_PREVIEW_BUILD=true` before credentials load.
+Actions migrates the existing dev database and runs `cf previews deploy --prebuilt --mode dev --preview-name dev`.
+Only the manual production workflow can publish a regular deployment.
 
-The Cloudflare Vite plugin uses `development` for the local server and `dev` for the hosted build.
-The hosted build uses the existing web hostname for Better Auth, passkeys, REST and tRPC.
-The workflow applies pending dev SQL with `cf d1 migrations apply` and deploys the validated artifact with
-`cf deploy --prebuilt --mode dev --no-provision`. Existing sessions on the former API hostname may require signing in again.
+The dev preview retains dev D1 and R2 across deployments. PR cleanup targets only numbered
+`pr-<number>` previews. If Cloudflare [evicts a preview at its limit](https://developers.cloudflare.com/workers/previews/#limits),
+the next dev deployment recreates it with the existing dev resources and secret.
+After the hostname change, sign in again and register passkeys on the new origin if needed.
 
-The standalone dev Worker `prive-admin-server-dev` was retired on 2026-12-28. Preserve the shared
-D1 database and R2 bucket. Do not approve a pre-cutover dev workflow or destroy
-the old stack. For rollback, select a healthy unified version of `prive-admin-web-dev` under
-Workers deployments. Split clients through `a7a1f4fd-af89-4956-b7e4-6aecd918b1db` require
-the retired API and cannot serve as rollback targets.
-A Worker rollback does not revert database changes.
+For dev rollback, redeploy a compatible known-good revision to the `dev` preview.
+Do not promote it to production or rerun workflows targeting the old standalone dev Worker.
+A code rollback does not revert database changes.
 
 ## D1 migrations
 
@@ -104,7 +103,7 @@ with `--local`, so changing that UUID selects a different local database.
 
 | Setting | Repository variables |
 | --- | --- |
-| Worker names | `CLOUDFLARE_WORKER_DEV`, `CLOUDFLARE_WORKER_PROD` |
+| Parent Worker | `CLOUDFLARE_WORKER` |
 | Hostnames without a scheme | `CLOUDFLARE_WORKERS_DOMAIN`, `PRODUCTION_DOMAIN` |
 | D1 databases | `D1_DATABASE_NAME_DEV`, `D1_DATABASE_ID_DEV`, `D1_DATABASE_NAME_PROD`, `D1_DATABASE_ID_PROD` |
 | R2 buckets | `R2_BUCKET_DEV`, `R2_BUCKET_PROD` |
@@ -121,7 +120,8 @@ and `cloudflare/api-token` from `prive-admin-cloudflare-dev`. Production uses th
 fields in `prive-admin-cloudflare-prod`. The source build check requires no credentials.
 Production still requires the protected `cloudflare-prod` environment.
 
-Dev and production deployments reuse the `BETTER_AUTH_SECRET` already stored on each Worker.
+Dev deployments load `better-auth/BETTER_AUTH_SECRET` from `prive-admin-cloudflare-dev`
+and supply it only to the named dev preview. Production reuses the secret stored on the parent Worker.
 Manage initial setup and rotation separately in Cloudflare. Keep each environment’s recovery
 copy in 1Password up to date. Changing the 1Password value alone does not rotate the Worker secret.
 
@@ -141,9 +141,9 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 ### Deployment decisions (cf 1.4.0)
 
 - Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for dev and production.
-  Build once, dry-run without credentials, then deploy the same output with the matching mode.
+  Build once without credentials and deploy the same output with the matching mode. Production also runs a dry run.
   Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
-- Only previews use `--secrets-file`. The workflow derives a key per PR, writes it to a temporary
+- Only previews use `--secrets-file`. Actions writes the dev secret or derived PR key to a temporary
   JSON file and unsets the source secret before calling `cf previews deploy`.
 
 ### Triggers and concurrency
@@ -167,7 +167,7 @@ own approval before the workflow can access credentials or change preview data.
 
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. The GitHub deployment links to
-`https://pr-<number>-prive-admin-web-dev.moreorover.workers.dev`. These URLs are public.
+`https://pr-<number>-prive-admin-web-prod.moreorover.workers.dev`. These URLs are public.
 The Worker uses that origin for auth and a PR-specific secret derived from the preview key in 1Password.
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
@@ -203,8 +203,7 @@ Run workflow** on `main` with the closed PR number. Reopening after cleanup star
 
 ## Deployment Ownership
 
-Cloudflare CLI owns dev, preview and production D1 migrations. Dev and previews deploy unified
-Workers. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
+Cloudflare CLI owns dev, preview and production D1 migrations. One Worker hosts all three. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
 See the [cutover record](production-cutover-plan.md).
 
 ## Validation

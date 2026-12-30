@@ -5,13 +5,14 @@ import { join } from "node:path"
 import { afterAll, expect, it, vi } from "vite-plus/test"
 import { parse } from "yaml"
 
-import { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
+import config, { preview, previewDatabase } from "../apps/web/cloudflare.config.ts"
 
 const { jobs } = parse(readFileSync(new URL("../.github/workflows/cloudflare-preview.yml", import.meta.url), "utf8"))
 const databases = { dev: "22222222-2222-4333-8444-555555555555", prod: "33333333-2222-4333-8444-555555555555" }
 const settings = {
   PREVIEW_STORAGE_PREFIX: "test-preview",
-  CLOUDFLARE_WORKER_DEV: "web-test",
+  CLOUDFLARE_WORKER: "web-test",
+  PRODUCTION_DOMAIN: "example.com",
   CLOUDFLARE_WORKERS_DOMAIN: "test.workers.dev",
   D1_DATABASE_ID_DEV: databases.dev,
   D1_DATABASE_ID_PROD: databases.prod,
@@ -70,6 +71,45 @@ function run(step: string, env: NodeJS.ProcessEnv = {}) {
 
 const prepare = jobs.deploy.steps.find((step: { id?: string }) => step.id === "prepare").run
 const cleanup = jobs.cleanup.steps
+
+it("keeps dev and PR previews on the same Worker with separate origins and storage", () => {
+  vi.stubEnv("PR_NUMBER", "42")
+  vi.stubEnv("PREVIEW_DATABASE_ID", uuid)
+  const prod = config({ mode: "prod", isPreview: false }).worker
+  const dev = config({ mode: "dev", isPreview: true }).worker
+  const branch = config({ mode: "preview", isPreview: true }).worker
+  for (const [worker, origin, id, bucket] of [
+    [prod, "https://example.com", databases.prod, settings.R2_BUCKET_PROD],
+    [dev, "https://dev-web-test.test.workers.dev", databases.dev, settings.R2_BUCKET_DEV],
+    [branch, pr.origin, uuid, pr.storage],
+  ] as const) {
+    expect(worker.name).toBe(settings.CLOUDFLARE_WORKER)
+    expect(worker.env).toMatchObject({
+      DB: { id },
+      UPLOADS_BUCKET: { name: bucket },
+      BETTER_AUTH_URL: { value: origin },
+      CORS_ORIGIN: { value: origin },
+    })
+  }
+  expect(prod.domains).toEqual(["example.com"])
+  expect(dev.domains).toBeUndefined()
+  expect(branch.domains).toBeUndefined()
+})
+
+it("rejects regular deploys of preview modes and preview deploys of prod", () => {
+  for (const mode of ["dev", "preview"]) expect(() => config({ mode, isPreview: false })).toThrow("cf previews deploy")
+  expect(() => config({ mode: "prod", isPreview: true })).toThrow("cf previews deploy")
+})
+
+it("targets the fixed dev preview and only cleans up numbered previews", () => {
+  const dev = parse(readFileSync(new URL("../.github/workflows/cloudflare-dev-deploy.yml", import.meta.url), "utf8"))
+  const deploy = dev.jobs.deploy.steps.at(-1)
+  expect(deploy.run).toContain("cf previews deploy --prebuilt --mode dev --preview-name dev")
+  expect(deploy.run).not.toContain("cf deploy ")
+  const deletion = cleanup.find((s: { name?: string }) => s.name === "Delete native preview")
+  const result = run(deletion.run, { ERROR: JSON.stringify({ error: { status: 404, errors: [{ code: 10025 }] } }) })
+  expect(result.calls).toContain("previews delete pr-42 --worker web-test --force")
+})
 
 it("loads the preview signing key only for deployment", () => {
   const steps = jobs.deploy.steps

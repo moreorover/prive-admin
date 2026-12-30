@@ -40,7 +40,8 @@ Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
 The local copy scripts target this directory. They overwrite existing local data.
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
-The hosted dev Worker uses `vp run build:worker:dev` with mode `dev`. Native PR previews use mode `preview`. The unified production Worker serves the SPA and API at `https://prive.salon`. Only unified Worker versions support rollback.
+One Worker serves production at `https://prive.salon` and hosts native previews.
+`vp run build:worker:dev` builds the persistent `dev` preview. PR previews use mode `preview` and names such as `pr-509`.
 
 Run `vp run build` or `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
 It builds once and runs `cf deploy --prebuilt --mode prod --no-provision --dry-run` without credentials.
@@ -113,14 +114,14 @@ prive-admin-tanstack/
 Deployments target Cloudflare Workers, D1, and R2. The authoritative deploy
 runbook is [`docs/deploy/cloudflare-d1.md`](docs/deploy/cloudflare-d1.md).
 
-- Each preview deployment requires owner approval in GitHub Actions, including updates to an existing preview.
+- Each PR preview deployment requires owner approval in GitHub Actions, including updates to an existing preview.
   GitHub Actions runs remote migrations directly with `cf d1 migrations apply`.
   Forks and bot PRs do not deploy. A push to `main` automatically migrates and deploys shared dev.
 - Run **Cloudflare Production Release** manually on `main`. One `cloudflare-prod` approval
   covers pending D1 migrations and the Worker release. Review SQL and verify recovery before
   approving a schema change. A migration failure stops deployment.
 - Actions reads public settings from GitHub Variables and Cloudflare credentials from 1Password.
-  Previews derive per-PR auth secrets from a separate 1Password item.
-- Each preview has a private R2 bucket and a
+  Shared dev uses its existing dev secret. PR previews derive auth secrets from a separate 1Password item.
+- Each PR preview has a private R2 bucket and a
   dedicated D1 database seeded once from dev. Sign in with a dev email and password. Later pushes
   preserve preview data. Closing the PR removes the preview, database and bucket.

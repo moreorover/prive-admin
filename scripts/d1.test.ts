@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.stubEnv("D1_DATABASE_NAME_DEV", "sample-dev")
   vi.stubEnv("R2_BUCKET_DEV", "sample-bucket")
   vi.stubEnv("PREVIEW_STORAGE_PREFIX", "sample-preview")
-  vi.stubEnv("CLOUDFLARE_WORKER_DEV", "sample")
+  vi.stubEnv("CLOUDFLARE_WORKER", "sample")
   vi.stubEnv("CLOUDFLARE_WORKERS_DOMAIN", "test.workers.dev")
 })
 
@@ -296,7 +296,7 @@ it.each(["dev", "prod"] as const)("applies %s migrations once and propagates CLI
   const result = workflow(file)
   expect(result.status).toBe(0)
   expect(result.stderr.trim()).toBe(
-    `exec cf d1 migrations apply ${ids[stage]} --mode ${stage} --dir ../../packages/db/src/migrations --table cf_migrations`,
+    `exec cf d1 migrations apply ${ids[stage]} --mode ${stage === "dev" ? "development" : "prod"} --dir ../../packages/db/src/migrations --table cf_migrations`,
   )
   expect(workflow(file, { FAIL: "apply" }).status).toBe(1)
 })

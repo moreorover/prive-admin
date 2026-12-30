@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CLOUDFLARE_WORKER_PROD: ${{ vars.CLOUDFLARE_WORKER_PROD }}
+  CLOUDFLARE_WORKER: ${{ vars.CLOUDFLARE_WORKER }}
   PRODUCTION_DOMAIN: ${{ vars.PRODUCTION_DOMAIN }}
   D1_DATABASE_ID_PROD: ${{ vars.D1_DATABASE_ID_PROD }}
   R2_BUCKET_PROD: ${{ vars.R2_BUCKET_PROD }}

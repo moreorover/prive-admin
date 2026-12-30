@@ -19,8 +19,8 @@ export function databaseId(stage: "dev" | "prod") {
   return id
 }
 
-function devHost() {
-  return `${setting("CLOUDFLARE_WORKER_DEV")}.${setting("CLOUDFLARE_WORKERS_DOMAIN")}`
+function previewOrigin(name: string) {
+  return `https://${name}-${setting("CLOUDFLARE_WORKER")}.${setting("CLOUDFLARE_WORKERS_DOMAIN")}`
 }
 
 export function preview(pr: string | undefined) {
@@ -29,7 +29,7 @@ export function preview(pr: string | undefined) {
   return {
     name,
     storage: `${setting("PREVIEW_STORAGE_PREFIX")}-${name}`,
-    origin: `https://${name}-${devHost()}`,
+    origin: previewOrigin(name),
   }
 }
 
@@ -40,24 +40,22 @@ export function previewDatabase(id: string | undefined) {
 }
 
 export default defineConfig(({ mode, isPreview }) => {
-  if (Boolean(isPreview) !== (mode === "preview")) throw Error("Use cf previews deploy --mode preview")
-  const pr = isPreview ? preview(process.env.PR_NUMBER) : undefined
+  const prod = mode === "prod"
+  const dev = mode === "dev"
   if (mode && !["development", "dev", "preview", "prod"].includes(mode))
     throw Error("Unknown Worker mode. Use development, dev, preview or prod")
-  const prod = mode === "prod"
-  const deployed = prod || mode === "dev" || !!pr
+  if (Boolean(isPreview) !== (dev || mode === "preview"))
+    throw Error("Dev and PR builds require cf previews deploy. Only prod can deploy to the parent Worker.")
+  const pr = mode === "preview" ? preview(process.env.PR_NUMBER) : undefined
+  const deployed = prod || dev || !!pr
   const productionDomain = prod ? setting("PRODUCTION_DOMAIN") : undefined
   const origin = productionDomain
     ? `https://${productionDomain}`
-    : (pr?.origin ?? (deployed ? `https://${devHost()}` : "http://localhost:3001"))
+    : (pr?.origin ?? (dev ? previewOrigin("dev") : "http://localhost:3001"))
 
   return {
     worker: {
-      name: prod
-        ? setting("CLOUDFLARE_WORKER_PROD")
-        : deployed
-          ? setting("CLOUDFLARE_WORKER_DEV")
-          : "prive-admin-local",
+      name: deployed ? setting("CLOUDFLARE_WORKER") : "prive-admin-local",
       entrypoint: prod ? "../server/src/production.ts" : "../server/src/index.ts",
       domains: productionDomain ? [productionDomain] : undefined,
       compatibilityDate: "2026-08-01",
