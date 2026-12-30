@@ -120,8 +120,9 @@ and `cloudflare/api-token` from `prive-admin-cloudflare-dev`. Production uses th
 fields in `prive-admin-cloudflare-prod`. The source build check requires no credentials.
 Production still requires the protected `cloudflare-prod` environment.
 
-Dev deployments load `better-auth/BETTER_AUTH_SECRET` from `prive-admin-cloudflare-dev`
-and supply it only to the named dev preview. Production reuses the secret stored on the parent Worker.
+Dev and production deployments preserve the `BETTER_AUTH_SECRET` already stored on each target.
+If the named dev preview is deleted and recreated, restore its secret from the dev 1Password
+item before using it. The preview does not inherit the production secret.
 Manage initial setup and rotation separately in Cloudflare. Keep each environment’s recovery
 copy in 1Password up to date. Changing the 1Password value alone does not rotate the Worker secret.
 
@@ -143,7 +144,7 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 - Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for dev and production.
   Build once without credentials and deploy the same output with the matching mode. Production also runs a dry run.
   Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
-- Only previews use `--secrets-file`. Actions writes the dev secret or derived PR key to a temporary
+- Only PR previews use `--secrets-file`. Actions writes the derived PR key to a temporary
   JSON file and unsets the source secret before calling `cf previews deploy`.
 
 ### Triggers and concurrency

@@ -111,6 +111,11 @@ it("targets the fixed dev preview and only cleans up numbered previews", () => {
   expect(result.calls).toContain("previews delete pr-42 --worker web-test --force")
 })
 
+it.each(["cloudflare-dev-deploy", "cloudflare-prod-release"])("%s preserves the existing auth secret", (name) => {
+  const workflow = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8")
+  expect(workflow).not.toMatch(/BETTER_AUTH_SECRET|--secrets-file|mktemp/)
+})
+
 it("loads the preview signing key only for deployment", () => {
   const steps = jobs.deploy.steps
   const auth = steps.find((step: { id?: string }) => step.id === "preview_auth")
@@ -120,6 +125,7 @@ it("loads the preview signing key only for deployment", () => {
     env: { BETTER_AUTH_SECRET: "op://prive-admin/prive-admin-cloudflare-preview/password" },
   })
   expect(steps.at(-1).env.BETTER_AUTH_SECRET).toBe("${{ steps.preview_auth.outputs.BETTER_AUTH_SECRET }}")
+  expect(steps.at(-1).run).toContain('--secrets-file "$file"')
   expect(JSON.stringify(cleanup)).not.toContain("BETTER_AUTH_SECRET")
 })
 
