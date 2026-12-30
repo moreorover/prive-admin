@@ -240,14 +240,28 @@ it("stops on an unreadable or changed PR database before accessing dev", async (
   expect(resolve).not.toHaveBeenCalledWith("sample-dev")
 })
 
-it("preserves existing previews and refuses unknown databases", async () => {
+it("refuses unmarked databases even with migration history", async () => {
   using fixture = previewFixture()
   const { target, request } = fixture
   target.exec("CREATE TABLE users(id INTEGER); INSERT INTO users VALUES(5)")
   await expect(seedPreview("42", previewId)).rejects.toThrow("Unrecognized")
   target.exec("CREATE TABLE cf_migrations(id INTEGER); INSERT INTO cf_migrations VALUES(1)")
-  await seedPreview("42", previewId)
+  await expect(seedPreview("42", previewId)).rejects.toThrow("Unrecognized")
   expect(target.prepare("SELECT * FROM users").get()).toEqual({ id: 5 })
+  expect(() => target.prepare("SELECT * FROM _preview_seed_state")).toThrow("no such table")
+  expect(request).not.toHaveBeenCalled()
+})
+
+it("rejects the retired preserved marker without modifying the preview", async () => {
+  using fixture = previewFixture()
+  const { target, request } = fixture
+  target.exec(`
+    CREATE TABLE cf_migrations(id INTEGER);
+    INSERT INTO cf_migrations VALUES(1);
+    CREATE TABLE _preview_seed_state(status TEXT PRIMARY KEY);
+    INSERT INTO _preview_seed_state VALUES('preserved');
+  `)
+  await expect(seedPreview("42", previewId)).rejects.toThrow("Invalid preview seed state")
   expect(target.prepare("SELECT status FROM _preview_seed_state").get()).toEqual({ status: "preserved" })
   expect(request).not.toHaveBeenCalled()
 })

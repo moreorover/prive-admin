@@ -183,7 +183,8 @@ for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<numbe
 GitHub Actions uses `cf d1` and `cf r2 buckets` directly to find or create these resources.
 On an empty preview, `scripts/d1-seed.ts` copies the dev schema from `sqlite_schema`, including
 indexes and constraints. A filtered data export supplies the application rows and `cf_migrations`.
-The script checks that the dev schema and migration history stayed stable during the export.
+A schema-only dump also includes legacy tables and omits migration rows. Reading the definitions
+directly avoids a second export. The script checks that the dev schema and migration history stayed stable during the export.
 Actions runs `cf d1 migrations apply` once to apply outstanding PR migrations.
 Sign in with a dev email and password as of the first seed. Active sessions, verifications,
 passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
@@ -191,8 +192,8 @@ requiring a second factor should use a separate test account with password login
 are not copied, so existing attachment metadata can refer to unavailable files.
 
 The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
-and apply pending migrations against `cf_migrations` without refreshing data. An unmarked preview
-with an existing schema and migration history is preserved. A failed marker lookup stops deployment. For import
+and apply pending migrations against `cf_migrations` without refreshing data. A nonempty database must have exactly
+one marker with status `dev`. Missing or unexpected markers stop deployment without changing the database. For import
 timeouts, inspect D1 import status before retrying. The preview contains dev application data and password hashes.
 
 Closing or merging an eligible PR triggers a `pull_request.closed` job. It uses only
