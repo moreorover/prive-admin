@@ -7,6 +7,12 @@ concurrency:
   group: cloudflare-prod
   cancel-in-progress: false
 
+env:
+  CLOUDFLARE_WORKER: ${{ vars.CLOUDFLARE_WORKER }}
+  PRODUCTION_DOMAIN: ${{ vars.PRODUCTION_DOMAIN }}
+  D1_DATABASE_ID_PROD: ${{ vars.D1_DATABASE_ID_PROD }}
+  R2_BUCKET_PROD: ${{ vars.R2_BUCKET_PROD }}
+
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
@@ -14,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: cloudflare-prod
-      url: https://prive.salon
+      url: https://${{ vars.PRODUCTION_DOMAIN }}
     permissions:
       contents: read
 
@@ -39,21 +45,23 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: op://prive-admin/prive-admin-cloudflare-prod/cloudflare/account-id
           CLOUDFLARE_API_TOKEN: op://prive-admin/prive-admin-cloudflare-prod/cloudflare/api-token
-          BETTER_AUTH_SECRET: op://prive-admin/prive-admin-cloudflare-prod/better-auth/BETTER_AUTH_SECRET
 
-      - name: Verify the production baseline and apply pending SQL
+      - name: Apply prod D1 migrations
+        working-directory: apps/web
+        shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
-        run: vp run db:migrate:prod --yes
+        run: vp exec cf d1 migrations apply "$D1_DATABASE_ID_PROD" --mode prod --dir ../../packages/db/src/migrations --table cf_migrations
 
       - name: Confirm main is still current after migrations
         env: *github
         run: *check-main
 
-      - name: Audit D1, publish web version and verify both origins
+      - name: Deploy validated production build
+        working-directory: apps/web
+        shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
-          BETTER_AUTH_SECRET: ${{ steps.credentials.outputs.BETTER_AUTH_SECRET }}
-        run: vpx ./scripts/prod-worker.ts release
+        run: vp exec cf deploy --prebuilt --mode prod --no-provision --tag "${GITHUB_SHA:0:12}"

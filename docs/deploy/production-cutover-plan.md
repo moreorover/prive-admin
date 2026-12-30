@@ -2,17 +2,15 @@
 
 Investigation on 2026-12-28 at `335e027` on [PR #502](https://github.com/moreorover/prive-admin/pull/502).
 D1 ownership and the unified Worker cutover completed on 2026-12-28. Alchemy remains disabled.
-The legacy API is still live. Its eventual retirement requires a separate decision.
+The standalone production API was retired later that day. Earlier deployment tables are historical.
 See the [release and rollback runbook](cloudflare-d1.md).
 
 ## Offline validation
 
-Run `vp run build:worker:prod` from the repository root. The default `vp run build` runs the same
-check and rejects references to the legacy API origins in the client bundle.
-The script builds explicit `prod` mode, validates Build Output, dispatches local requests to the
-compiled Worker with Miniflare, and checks version creation and deployment with `--dry-run`.
-Both checks use the same prebuilt output. Deployment validation also disables provisioning.
-No credentials, remote resources, D1 migrations or production workflow approvals are involved.
+Run `vp run build:worker:prod` from the repository root to build in production mode and
+dry-run the deployment with provisioning disabled. The original cutover used additional
+Miniflare tests and a separate version upload. Current releases follow the
+[GitHub Actions runbook](cloudflare-d1.md#unified-production-releases).
 
 The production entrypoint rejects requests reaching the API outside `https://prive.salon`.
 Static assets may still be served on other hosts. Confirm account-level access policy before
@@ -71,20 +69,21 @@ matched the build. Both domains returned healthy tRPC, null signed-out session a
 export 401 responses. An initial request served HTML during propagation. Repeated checks passed.
 The D1 audit, bindings, custom domains and deployment allocations were verified again.
 
-## Keep the rollback API available
+## API retirement
 
-Before considering retirement, verify authenticated login, passkeys, MFA, session refresh, logout,
-attachment access and streamed ZIP export with an authorized account. Review error rates, latency,
-old-client traffic and external callers. Sessions on the two origins may be independent. Preserve
-the API, its domain, Alchemy state and storage until retirement is explicitly approved.
+After release `defa67b991fe`, the owner confirmed login and requested retirement of
+`prive-admin-server-prod`. The unified Worker served 100% of production traffic on version
+`7114452f-a4f2-41e9-870d-9246f7d2324c`. After deletion, the login page, JS and CSS,
+health, signed-out session and protected export checks passed on `https://prive.salon`.
+Rollback now requires a unified version. The standalone API hostname is retired.
 
 ## Stop and rollback
 
 - Stop on any unexpected deployment, schema, marker, binding, domain, permissions or restore discrepancy.
   Record evidence before retrying. A failed baseline with intact application data does not justify restoring D1.
-- For a Worker regression, redeploy the **recorded immediately preceding web version** at 100% using the same
-  deployment mechanism or dashboard. Keep the old API serving. Verify old assets and API calls, refresh stale
-  clients, check both hostnames and monitor until stable. Rehearse the old version's eligibility before release.
+- For a Worker regression, redeploy the **previous healthy unified web version** at 100% using the same
+  deployment mechanism or dashboard. Verify client assets and API calls on `https://prive.salon`, refresh stale
+  clients and monitor until stable. Rehearse the old version's eligibility before release.
 - The Worker rollback leaves D1 and R2 unchanged. Keep the legacy ledger frozen.
   Check schema compatibility before promoting any previous version.
   Prefer a compatible forward repair. A D1 restore requires separate approval, a write pause, reconciliation

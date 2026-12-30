@@ -5,6 +5,12 @@ on:
     branches:
       - main
 
+env:
+  CLOUDFLARE_WORKER: ${{ vars.CLOUDFLARE_WORKER }}
+  PRODUCTION_DOMAIN: ${{ vars.PRODUCTION_DOMAIN }}
+  D1_DATABASE_ID_PROD: ${{ vars.D1_DATABASE_ID_PROD }}
+  R2_BUCKET_PROD: ${{ vars.R2_BUCKET_PROD }}
+
 jobs:
   build:
     name: Source Build
@@ -28,7 +34,7 @@ jobs:
       - name: Check deployment tools offline
         run: |
           vp run check:db-tools
-          vp test run scripts/preview.test.ts scripts/worker.test.ts
+          vp test run scripts/preview.test.ts scripts/d1.test.ts apps/server/src/app.test.ts
 
       - name: Run Knip
         run: vp exec knip --reporter github-actions

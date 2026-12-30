@@ -6,8 +6,7 @@ on:
       - main
     paths:
       - "scripts/d1*.ts"
-      - "scripts/cf.ts"
-      - "apps/web/d1.json"
+      - "apps/web/cloudflare.config.ts"
       - "packages/db/src/schema/**"
       - "packages/db/src/migrations/**"
       - "packages/db/drizzle.config.ts"

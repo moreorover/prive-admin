@@ -6,9 +6,8 @@
     "build": "vp run build:worker:prod",
     "check-types": "tsc --noEmit",
     "dev": "vp run db:migrate:local && cf dev",
-    "db:migrate:local": "vpx ../../scripts/d1.ts migrate",
-    "build:worker:prod": "cf build --mode prod && vpx ../../scripts/check-prod-build.ts && cf workers versions create --prebuilt --mode prod --worker prive-admin-web-prod --dry-run && cf deploy --prebuilt --mode prod --worker prive-admin-web-prod --no-provision --dry-run",
-    "build:worker:dev": "cf build --mode dev && cf deploy --prebuilt --mode dev --worker prive-admin-web-dev --dry-run --no-provision",
+    "db:migrate:local": "cf d1 migrations apply \"$(node --env-file-if-exists=.env.cloudflare.local -p 'process.env.D1_DATABASE_ID_LOCAL || process.exit(1)')\" --local --dir ../../packages/db/src/migrations",
+    "build:worker:prod": "cf build --mode prod && cf deploy --prebuilt --mode prod --no-provision --dry-run",
     "build:worker": "cf build --mode development && cf deploy --prebuilt --dry-run --no-provision"
   },
   "dependencies": {
