@@ -40,7 +40,7 @@ it("applies the ordered SQL files exactly once with the CLI ledger", () => {
   const state = mkdtempSync(join(tmpdir(), "prive-cli-test-"))
   const db = { id: randomUUID(), local: true as const, state }
   try {
-    const apply = () => migrateLocal(db, migrations, "cf_migrations")
+    const apply = () => migrateLocal(db)
     const names = readdirSync(migrations)
       .filter((file) => file.endsWith(".sql"))
       .sort()
@@ -52,16 +52,23 @@ it("applies the ordered SQL files exactly once with the CLI ledger", () => {
   }
 }, 30000)
 
+it("refuses to replay SQL on an existing local schema without migration history", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "prive-history-"))
+  const db = { id: randomUUID(), local: true as const, state: dir.path }
+  d1.query(db, "CREATE TABLE sample(id INTEGER)")
+  expect(() => migrateLocal(db)).toThrow("Missing local cf_migrations")
+})
+
 it("imports a local SQL file without altering D1 history and rolls back a failed reset", () => {
   const state = mkdtempSync(join(tmpdir(), "prive-test-"))
   const db = { id: randomUUID(), local: true as const, state }
   try {
     migrateLocal(db)
-    const before = d1.query(db, "SELECT * FROM d1_migrations")
+    const before = d1.query(db, "SELECT * FROM cf_migrations")
     importLocal(db, "CREATE TABLE sample(value TEXT); INSERT INTO sample VALUES('one;two');")
     expect(() => importLocal(db, "DELETE FROM sample; INSERT INTO missing VALUES('x');")).toThrow()
     expect(d1.query(db, "SELECT value FROM sample")).toEqual([{ value: "one;two" }])
-    expect(d1.query(db, "SELECT * FROM d1_migrations")).toEqual(before)
+    expect(d1.query(db, "SELECT * FROM cf_migrations")).toEqual(before)
     expect(d1.query(db, "SELECT name FROM sqlite_schema WHERE name GLOB '_copy_*'")).toEqual([])
   } finally {
     rmSync(state, { recursive: true, force: true })
@@ -125,7 +132,7 @@ it("stops a mismatched copy before downloading or clearing data", async () => {
 
 it("rejects all remote targets in the local migration helper", () => {
   for (const id of [ids.local, randomUUID()]) {
-    expect(() => migrateLocal({ id }, migrations, "cf_migrations")).toThrow("--local")
+    expect(() => migrateLocal({ id })).toThrow("--local")
   }
 })
 
@@ -145,7 +152,6 @@ function previewFixture({ emptySchema = false } = {}) {
     CREATE TABLE verifications(id INTEGER);
     CREATE TABLE passkey(id INTEGER);
     CREATE TABLE two_factor(id INTEGER);
-    CREATE TABLE d1_migrations(id INTEGER);
     CREATE TABLE cf_migrations(id INTEGER PRIMARY KEY, name TEXT, applied_at TEXT);
     INSERT INTO cf_migrations VALUES(1,'first.sql','2026-01-01');
   `)
@@ -202,8 +208,7 @@ it("restores schema, constraints and migration history once while excluding auth
   using fixture = previewFixture()
   const { prod, target, request } = fixture
   await seedPreview("42", previewId)
-  const schema =
-    "SELECT type,name,sql FROM sqlite_schema WHERE tbl_name NOT IN ('d1_migrations','_preview_seed_state') ORDER BY name"
+  const schema = "SELECT type,name,sql FROM sqlite_schema WHERE tbl_name != '_preview_seed_state' ORDER BY name"
   expect(target.prepare(schema).all()).toEqual(prod.prepare(schema).all())
   expect(target.prepare("SELECT * FROM cf_migrations").all()).toEqual(prod.prepare("SELECT * FROM cf_migrations").all())
   expect(target.prepare("SELECT * FROM sessions").all()).toEqual([])
@@ -215,7 +220,6 @@ it("restores schema, constraints and migration history once while excluding auth
   })
   expect(() => target.exec("INSERT INTO users VALUES(2,'test')")).toThrow("UNIQUE")
   expect(() => target.exec("INSERT INTO accounts(user_id) VALUES(2)")).toThrow("FOREIGN KEY")
-  expect(() => target.exec("SELECT * FROM d1_migrations")).toThrow("no such table")
   expect(target.prepare("SELECT status FROM _preview_seed_state").get()).toEqual({ status: "prod" })
   target.exec("UPDATE users SET email='edited'")
   await seedPreview("42", previewId)
@@ -271,30 +275,17 @@ it("refuses unmarked databases even with migration history", async () => {
   expect(request).not.toHaveBeenCalled()
 })
 
-it("preserves existing dev-seeded previews without reading production", async () => {
-  using fixture = previewFixture()
-  fixture.target.exec(`
-    CREATE TABLE cf_migrations(id INTEGER);
-    INSERT INTO cf_migrations VALUES(1);
-    CREATE TABLE _preview_seed_state(status TEXT PRIMARY KEY);
-    INSERT INTO _preview_seed_state VALUES('dev');
-  `)
-  await seedPreview("42", previewId)
-  expect(d1.remote).not.toHaveBeenCalledWith("sample-prod")
-  expect(fixture.request).not.toHaveBeenCalled()
-})
-
-it("rejects the retired preserved marker without modifying the preview", async () => {
+it("rejects an unknown seed marker without modifying the preview", async () => {
   using fixture = previewFixture()
   const { target, request } = fixture
   target.exec(`
     CREATE TABLE cf_migrations(id INTEGER);
     INSERT INTO cf_migrations VALUES(1);
     CREATE TABLE _preview_seed_state(status TEXT PRIMARY KEY);
-    INSERT INTO _preview_seed_state VALUES('preserved');
+    INSERT INTO _preview_seed_state VALUES('unknown');
   `)
   await expect(seedPreview("42", previewId)).rejects.toThrow("Invalid preview seed state")
-  expect(target.prepare("SELECT status FROM _preview_seed_state").get()).toEqual({ status: "preserved" })
+  expect(target.prepare("SELECT status FROM _preview_seed_state").get()).toEqual({ status: "unknown" })
   expect(request).not.toHaveBeenCalled()
 })
 

@@ -38,6 +38,12 @@ Use `localhost` for Better Auth and passkeys.
 
 Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
 The production copy command overwrites local D1 application rows in this directory.
+All environments track applied SQL in `cf_migrations`. For an existing local database with only
+`d1_migrations`, stop the dev server and back up local D1 first. In the local D1 explorer,
+verify the recorded names match the applied SQL files in order, then run
+`ALTER TABLE d1_migrations RENAME TO cf_migrations` once. If both tables exist or the history
+differs, reconcile the records before continuing. Fresh databases need no preparation.
+
 Use `vp run db:migrate:local` to apply migrations without starting the server.
 Use `vp run build:worker` to build and dry-run the unified Worker with development settings.
 One Worker serves production at `https://prive.salon` and hosts native previews.
@@ -45,7 +51,7 @@ PR previews use mode `preview` and names such as `pr-509`.
 
 Run `vp run build` or `vp run build:worker:prod` for the unified production Worker in explicit `prod` mode.
 It builds once and runs `cf deploy --prebuilt --mode prod --no-provision --dry-run` without credentials.
-See the [production cutover record](docs/deploy/production-cutover-plan.md).
+See the [Cloudflare deployment guide](docs/deploy/cloudflare-d1.md).
 
 Schema changes are generated with:
 
