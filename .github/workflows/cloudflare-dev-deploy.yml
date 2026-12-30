@@ -56,5 +56,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.credentials.outputs.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ steps.credentials.outputs.CLOUDFLARE_API_TOKEN }}
         run: |
+          # A new preview would inherit the shared PR key. Only update an existing dev preview.
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/$CLOUDFLARE_WORKER/previews/dev/deployments/latest" |
+            jq -e '.success and .result.env.BETTER_AUTH_SECRET.type == "secret_text"'
           vp exec cf previews deploy --prebuilt --mode dev --preview-name dev |
             jq -e '.preview_name == "dev" and (.preview_urls | index("https://dev-" + env.CLOUDFLARE_WORKER + "." + env.CLOUDFLARE_WORKERS_DOMAIN) != null)'

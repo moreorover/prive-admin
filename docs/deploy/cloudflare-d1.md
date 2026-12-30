@@ -121,15 +121,23 @@ fields in `prive-admin-cloudflare-prod`. The source build check requires no cred
 Production still requires the protected `cloudflare-prod` environment.
 
 Dev and production deployments preserve the `BETTER_AUTH_SECRET` already stored on each target.
-If the named dev preview is deleted and recreated, restore its secret from the dev 1Password
-item before using it. The preview does not inherit the production secret.
-Manage initial setup and rotation separately in Cloudflare. Keep each environment’s recovery
-copy in 1Password up to date. Changing the 1Password value alone does not rotate the Worker secret.
+The dev workflow checks for an existing secret binding before deploying because a newly created
+preview would inherit the shared PR secret. If dev is deleted, recreate it separately with the dev
+key from 1Password before resuming automation. Never use the PR key for dev or production.
 
-The preview deploy job reads `op://prive-admin/prive-admin-cloudflare-preview/password`
-after seeding. Only the deploy step receives the root key. It derives a separate
-`BETTER_AUTH_SECRET` for each PR. Rotating the root key invalidates sessions on each
-preview’s next deployment. Cleanup does not load it.
+Set `BETTER_AUTH_SECRET` once in the Worker's [Preview Base configuration](https://developers.cloudflare.com/workers/previews/configuration/#secrets)
+from `op://prive-admin/prive-admin-cloudflare-preview/password`. From an authenticated shell
+with `CLOUDFLARE_WORKER` set to the parent Worker, run
+
+```bash
+op read --no-newline op://prive-admin/prive-admin-cloudflare-preview/password |
+  vpx wrangler@4.177.0 preview base-config secret put BETTER_AUTH_SECRET --worker-name "$CLOUDFLARE_WORKER"
+```
+
+All new previews receive this key. Updating the base leaves existing previews unchanged.
+To migrate an existing PR or rotate its key, use `preview secret put` with the same input,
+`--worker-name "$CLOUDFLARE_WORKER"` and `--name pr-<number>`. This invalidates its sessions.
+Keep the independent dev and production recovery keys in 1Password up to date.
 
 Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
 Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
@@ -144,8 +152,7 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 - Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for dev and production.
   Build once without credentials and deploy the same output with the matching mode. Production also runs a dry run.
   Leave `--force` off so conflicting remote changes and traffic splits can stop deployment.
-- Only PR previews use `--secrets-file`. Actions writes the derived PR key to a temporary
-  JSON file and unsets the source secret before calling `cf previews deploy`.
+- GitHub Actions never loads or uploads auth secrets. Cloudflare supplies them at runtime.
 
 ### Triggers and concurrency
 
@@ -169,7 +176,7 @@ own approval before the workflow can access credentials or change preview data.
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. The GitHub deployment links to
 `https://pr-<number>-prive-admin-web-prod.moreorover.workers.dev`. These URLs are public.
-The Worker uses that origin for auth and a PR-specific secret derived from the preview key in 1Password.
+PR previews share the preview signing key. Each uses its own auth origin and session database.
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
 for D1 and R2 isolation. Both resources are named `prive-admin-preview-pr-<number>`.

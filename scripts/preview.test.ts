@@ -106,6 +106,8 @@ it("targets the fixed dev preview and only cleans up numbered previews", () => {
   const deploy = dev.jobs.deploy.steps.at(-1)
   expect(deploy.run).toContain("cf previews deploy --prebuilt --mode dev --preview-name dev")
   expect(deploy.run).not.toContain("cf deploy ")
+  expect(deploy.run).toContain("/previews/dev/deployments/latest")
+  expect(deploy.run).toContain('.result.env.BETTER_AUTH_SECRET.type == "secret_text"')
   const deletion = cleanup.find((s: { name?: string }) => s.name === "Delete native preview")
   const result = run(deletion.run, { ERROR: JSON.stringify({ error: { status: 404, errors: [{ code: 10025 }] } }) })
   expect(result.calls).toContain("previews delete pr-42 --worker web-test --force")
@@ -113,20 +115,16 @@ it("targets the fixed dev preview and only cleans up numbered previews", () => {
 
 it.each(["cloudflare-dev-deploy", "cloudflare-prod-release"])("%s preserves the existing auth secret", (name) => {
   const workflow = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8")
-  expect(workflow).not.toMatch(/BETTER_AUTH_SECRET|--secrets-file|mktemp/)
+  expect(workflow).not.toMatch(/BETTER_AUTH_SECRET:|--secrets-file|mktemp/)
 })
 
-it("loads the preview signing key only for deployment", () => {
-  const steps = jobs.deploy.steps
-  const auth = steps.find((step: { id?: string }) => step.id === "preview_auth")
-  expect(auth).toMatchObject({
-    uses: "1password/load-secrets-action@v5",
-    with: { "export-env": false },
-    env: { BETTER_AUTH_SECRET: "op://prive-admin/prive-admin-cloudflare-preview/password" },
-  })
-  expect(steps.at(-1).env.BETTER_AUTH_SECRET).toBe("${{ steps.preview_auth.outputs.BETTER_AUTH_SECRET }}")
-  expect(steps.at(-1).run).toContain('--secrets-file "$file"')
-  expect(JSON.stringify(cleanup)).not.toContain("BETTER_AUTH_SECRET")
+it("uses the Preview Base secret without passing auth material to PR jobs", () => {
+  expect(JSON.stringify(jobs)).not.toMatch(
+    /BETTER_AUTH_SECRET|--secrets-file|prive-admin-cloudflare-preview|createHmac/,
+  )
+  const deploy = jobs.deploy.steps.at(-1)
+  expect(deploy.run).not.toContain("mktemp")
+  expect(deploy.run).toContain('cf previews deploy --mode preview --preview-name "$PREVIEW_NAME"')
 })
 
 it.each(["", "0", "01", "-1", "prod", "42/../dev"])("rejects invalid PR %s before invoking cf", (number) => {
