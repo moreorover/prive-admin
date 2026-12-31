@@ -42,7 +42,6 @@ lerna-debug.log*
 .nx
 
 # Protect local state left by previous deployment tools
-.alchemy
 .wrangler
 
 # Testing

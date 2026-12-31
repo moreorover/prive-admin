@@ -68,9 +68,21 @@ function query(db: Database, sql: string): Row[] {
   return batch(db, [sql])[0]!
 }
 
-export function migrateLocal(db: Database, dir = migrations, table = "d1_migrations") {
+function applyLocal(db: Database, dir: string, table: string) {
   if (!db.local) throw Error("Local migrations require --local")
   return cf("migrations", "apply", db.id, ...flags(db), "--dir", dir, "--table", table)
+}
+
+export function migrateLocal(db: Database) {
+  if (!db.local) throw Error("Local migrations require --local")
+  const tables = query(
+    db,
+    `SELECT name FROM sqlite_schema WHERE type='table'
+    AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'`,
+  )
+  if (tables.length && !tables.some(({ name }) => name === "cf_migrations"))
+    throw Error("Missing local cf_migrations. See README before applying SQL to an existing database.")
+  return applyLocal(db, migrations, "cf_migrations")
 }
 
 export const d1 = { remote, query, batch }
@@ -149,14 +161,14 @@ export async function upload(db: Database, sql: string) {
   await complete(db, "import", { action: "ingest", filename, etag })
 }
 
-// Keep data out of argv and out of d1_migrations. A single local migration batches reset and inserts.
+// Keep data out of argv and out of cf_migrations. A single local migration batches reset and inserts.
 export function importLocal(db: Database, sql: string) {
   if (!db.local) throw Error("Local import requires --local")
   const dir = mkdtempSync(join(tmpdir(), "prive-copy-"))
   const table = "_copy_" + randomUUID().replaceAll("-", "")
   try {
     writeFileSync(join(dir, "0001_import.sql"), sql, { mode: 0o600 })
-    migrateLocal(db, dir, table)
+    applyLocal(db, dir, table)
   } finally {
     rmSync(dir, { recursive: true, force: true })
     d1.query(db, `DROP TABLE IF EXISTS "${table}"`)
@@ -170,7 +182,7 @@ function tables(db: Database) {
       db,
       `SELECT name FROM sqlite_schema WHERE type='table'
     AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' AND name NOT GLOB '_copy_*'
-    AND name NOT IN ('d1_migrations','cf_migrations','__drizzle_migrations','_preview_seed_state')
+    AND name NOT IN ('cf_migrations','_preview_seed_state')
     ORDER BY name`,
     )
     .map(({ name }) => {
@@ -243,10 +255,16 @@ export async function copy(source: Database, target: Database, dryRun: boolean) 
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { yes: { type: "boolean" }, "dry-run": { type: "boolean" } } })
+  const { values } = parseArgs({
+    options: { "migrate-only": { type: "boolean" }, yes: { type: "boolean" }, "dry-run": { type: "boolean" } },
+  })
+  const local: Database = { id: databaseId("local"), local: true }
+  if (values["migrate-only"]) {
+    console.log(migrateLocal(local))
+    process.exit(0)
+  }
   const dryRun = values["dry-run"] ?? false
   if (!values.yes && !dryRun) throw Error("Use --yes to overwrite local data")
-  const local: Database = { id: databaseId("local"), local: true }
   credentials()
   if (!dryRun) migrateLocal(local)
   await copy(remote(setting("D1_DATABASE_NAME_PROD")), local, dryRun)

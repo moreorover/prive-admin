@@ -7,7 +7,7 @@ const history = "SELECT * FROM cf_migrations ORDER BY id"
 const snapshot = [
   `SELECT name FROM sqlite_schema WHERE type='table'
     AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' AND name NOT GLOB '_copy_*'
-    AND name NOT IN ('sessions','verifications','passkey','two_factor','d1_migrations','__drizzle_migrations')
+    AND name NOT IN ('sessions','verifications','passkey','two_factor')
     ORDER BY name`,
   history,
   "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY type, name",
@@ -29,9 +29,9 @@ async function seedEmptyDatabase(target: Database) {
   const sql = `PRAGMA defer_foreign_keys=ON;
 CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 ${schema}
-DROP TABLE IF EXISTS d1_migrations;
-DROP TABLE IF EXISTS __drizzle_migrations;
 ${data}
+-- The preview has no production TOTP secrets to verify a second factor.
+UPDATE users SET two_factor_enabled=0;
 UPDATE accounts SET access_token=NULL, refresh_token=NULL, id_token=NULL;
 INSERT INTO _preview_seed_state(status) SELECT 'prod' WHERE (SELECT count(*) FROM cf_migrations) = ${applied.length};
 `
@@ -57,9 +57,7 @@ export async function seedPreview(number: string | undefined, id: string | undef
   ])
   if (!applied?.length) throw Error("Missing preview migration history")
   if (expected && !isDeepStrictEqual(expected, applied)) throw Error("Incomplete preview migration history")
-  // Existing dev-seeded previews retain their edits until PR cleanup.
-  if (rows?.length !== 1 || !["prod", "dev"].includes(String(rows[0]?.status)))
-    throw Error("Invalid preview seed state")
+  if (rows?.length !== 1 || rows[0]?.status !== "prod") throw Error("Invalid preview seed state")
   if (violations?.length) throw Error("Preview foreign key violations")
 }
 

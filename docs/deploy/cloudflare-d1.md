@@ -14,11 +14,6 @@ the name and URL returned by Cloudflare against the PR configuration.
 
 ## Unified production releases
 
-The first unified release on 2026-12-28 promoted commit `1cc75dab4b39` to `prive-admin-web-prod`.
-Both the client and API use `https://prive.salon`. Existing users may need to sign in again.
-The standalone `prive-admin-server-prod` Worker and `api.prive.salon` were retired on 2026-12-28.
-Refresh cached split clients before using the app.
-
 Open **Actions → Cloudflare Production Release → Run workflow**
 and select `main`. Review the selected commit and any pending SQL before granting the single
 `cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
@@ -44,8 +39,7 @@ GitHub runners can receive a managed challenge, so CI makes no live application 
 
 Inspect current web traffic first. To roll back, select the
 previous healthy unified web version under Workers deployments, verify its D1 compatibility and promote it
-to 100%. The first unified version was `b60d6329-a9f2-4c2a-8963-24fa399cc58e`. Earlier split
-versions depend on the retired API and cannot serve as rollback targets.
+to 100%. Choose a version that serves both the client and API.
 Recheck login, client assets and API health after propagation. Hard-refresh stale tabs.
 Do not change D1 or R2 as part of a web rollback.
 
@@ -56,7 +50,7 @@ steps receive only the Cloudflare account ID and API token.
 
 Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
 take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
-baseline mismatch. After a restore to a pre-handover backup, verify the live state and reconcile the
+baseline mismatch. After a restore, verify the live state and reconcile the
 ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
 
 ## D1 migrations
@@ -65,8 +59,7 @@ Production uses `D1_DATABASE_ID_PROD`. Each PR uses its own database ID. GitHub 
 `cf d1 migrations apply` with `packages/db/src/migrations` and `--table cf_migrations`.
 A failed command stops deployment. PR checks still detect Drizzle migration drift.
 
-Local development runs `cf d1 migrations apply --local` with `D1_DATABASE_ID_LOCAL` and the default
-local migration table. CI applies the full SQL directory twice in an isolated database and checks
+Local development uses the same `cf_migrations` table with `--local` and `D1_DATABASE_ID_LOCAL`. CI applies the full SQL directory twice in an isolated database and checks
 that the second apply has no work.
 
 See [Cloudflare CLI migrations and local data](https://developers.cloudflare.com/cf/projects/#local-resource-data)
@@ -77,9 +70,7 @@ and [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/
 The shared setup action uses [setup-vp](https://github.com/voidzero-dev/setup-vp/tree/v1.23.1)
 to install the frozen lockfile once. Public deployment settings live in GitHub repository variables.
 Run `vp run cloudflare:config` with an authenticated GitHub CLI to refresh the ignored local file
-`apps/web/.env.cloudflare.local`. CI uses repository variables directly. The local settings retain the
-previous D1 and R2 identifiers so local data stays accessible even after remote dev retirement.
-Refresh the file once after upgrading to pick up the new variable names.
+`apps/web/.env.cloudflare.local`. CI uses repository variables directly. Keep local identifiers stable to preserve access to local data.
 
 | Setting | Repository variables |
 | --- | --- |
@@ -118,14 +109,6 @@ To migrate an existing PR or rotate its key, use `preview secret put` with the s
 `--worker-name "$CLOUDFLARE_WORKER"` and `--name pr-<number>`. This invalidates its sessions.
 Keep the production recovery key in 1Password up to date.
 
-Leave the older `cloudflare-dev` and `cloudflare-preview` gates intact to protect old workflow runs.
-Pending Alchemy jobs still use the workflow at their original commit. Approving an old dev job
-can recreate the split Workers and replace the unified client. Keep these jobs unapproved.
-The current workflows do not read Alchemy state. On 2026-12-28 the two populated Durable
-Objects for `alchemy-state-store` were exported and checked for SQLite integrity before the
-Worker and its namespace were deleted. The archive references retired split Workers and
-deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory.
-
 ### Deployment decisions (cf 1.4.0)
 
 - Follow [Cloudflare’s CI guide](https://developers.cloudflare.com/cf/ci/) for production.
@@ -135,7 +118,7 @@ deleted previews for PRs #219 and #442. Use Cloudflare for the current inventory
 
 ### Triggers and concurrency
 
-- Pushes to `main` do not deploy. The previous dev deployment workflow is disabled.
+- Pushes to `main` do not deploy.
 - In **Settings → Environments → cloudflare-worker-preview**, keep the owner as a required
   reviewer and allow self-review. The review applies directly to the deployment job.
 - Preview deployment and cleanup share a [concurrency group](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
@@ -165,18 +148,18 @@ On an empty preview, `scripts/d1-seed.ts` runs two native D1 exports from produc
 queries during the operation. Approve new previews during low traffic and review changes to PR code
 that could expose data. The auth filters leave production business data and password hashes intact.
 The schema-only export preserves indexes, constraints and empty auth tables. The filtered
-data-only export includes application rows and `cf_migrations`. One import combines them and
-drops the empty legacy migration tables from the preview. The script checks for schema or
+data-only export includes application rows and `cf_migrations`. One import combines both exports. The script checks for schema or
 migration changes during export and compares imported migration records with production.
 Actions runs `cf d1 migrations apply` once to apply outstanding PR migrations.
 Use a designated password test account available at the time of seeding. Active sessions, verifications,
-passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
-requiring a second factor should use a separate test account with password login. R2 files
+passkeys and two-factor secrets stay out of the copy. The initial import clears OAuth tokens and disables two-factor authentication on copied users.
+A production password alone can grant access to the copied data on the public preview URL.
+Later deployments preserve any two-factor enrollment made in the preview. R2 files
 are not copied, so existing attachment metadata can refer to unavailable files.
 
 The import writes `_preview_seed_state` alongside the data. Later deployments check that marker
 and apply pending migrations against `cf_migrations` without refreshing data. A nonempty database must have exactly
-one marker with status `prod` or, for existing previews such as #509, `dev`. Missing or unexpected markers stop deployment without changing the database. For import
+one marker with status `prod`. Missing or unexpected markers stop deployment without changing the database. For import
 timeouts, inspect D1 import status before retrying.
 
 Closing or merging an eligible PR triggers a `pull_request.closed` job. It uses only
@@ -192,11 +175,6 @@ the PR bucket with `cf`. Only the missing-preview error is ignored on retries. C
 creates resources or targets shared database IDs.
 No cleanup approval is needed. To retry, use **Actions → Cloudflare Worker Preview →
 Run workflow** on `main` with the closed PR number. Reopening after cleanup starts fresh.
-
-## Deployment Ownership
-
-Cloudflare CLI manages D1 migrations for production and PR previews under one Worker. Production uses the manual `.github/workflows/cloudflare-prod-release.yml` release job.
-See the [cutover record](production-cutover-plan.md).
 
 ## Validation
 
@@ -215,7 +193,7 @@ vp run db:copy:prod-to-local
 ```
 
 Append `--dry-run` to inspect table compatibility without exporting data or modifying the target.
-A real copy overwrites application rows. The target schema and migration ledgers stay in place.
+A real copy overwrites application rows. The target schema and migration history stay in place.
 Stop local development before refreshing local data. Run local migrations first for a fresh dry run.
 Incompatible columns block the copy. A real local copy runs local migrations before checking compatibility.
 
