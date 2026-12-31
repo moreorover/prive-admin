@@ -193,8 +193,8 @@ catalogs:
       specifier: 1.0.1
       version: 1.0.1
     '@hono/trpc-server':
-      specifier: 0.4.2
-      version: 0.4.2
+      specifier: 0.4.3
+      version: 0.4.3
     '@mantine/charts':
       specifier: 9.9.1
       version: 9.9.1
@@ -304,7 +304,7 @@ importers:
     dependencies:
       '@hono/trpc-server':
         specifier: 'catalog:'
-        version: 0.4.2(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@7.1.2))(hono@5.0.5)
+        version: 0.4.3(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@7.1.2))(hono@5.0.5)
       '@prive-admin-tanstack/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -1372,8 +1372,8 @@ packages:
     engines: {node: '>=22.15.0'}
     hasBin: true
 
-  '@hono/trpc-server@0.4.2':
-    resolution: {integrity: sha512-3TDrc42CZLgcTFkXQba+y7JlRWRiyw1AqhLqztWyNS2IFT+3bHld0lxKdGBttCtGKHYx0505dM67RMazjhdZqw==}
+  '@hono/trpc-server@0.4.3':
+    resolution: {integrity: sha512-JTHW8+h4OE50pDnEjx/LOQiNpoIiPyySrZv5vOMvH6Ea91lUo4sEDPHAgVJbJMxUy+bcFDk3nuEPIc+3H2BERw==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
       '@trpc/server': ^10.10.0 || >11.0.0-rc
@@ -4888,7 +4888,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@hono/trpc-server@0.4.2(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@7.1.2))(hono@5.0.5)':
+  '@hono/trpc-server@0.4.3(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@7.1.2))(hono@5.0.5)':
     dependencies:
       '@trpc/server': 11.37.2(@types/ws@8.18.2)(typescript@7.1.2)
       hono: 5.0.5
