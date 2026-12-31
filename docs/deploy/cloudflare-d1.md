@@ -152,8 +152,9 @@ data-only export includes application rows and `cf_migrations`. One import combi
 migration changes during export and compares imported migration records with production.
 Actions runs `cf d1 migrations apply` once to apply outstanding PR migrations.
 Use a designated password test account available at the time of seeding. Active sessions, verifications,
-passkeys and two-factor secrets stay out of the copy. OAuth token fields are cleared. Accounts
-requiring a second factor should use a separate test account with password login. R2 files
+passkeys and two-factor secrets stay out of the copy. The initial import clears OAuth tokens and disables two-factor authentication on copied users.
+A production password alone can grant access to the copied data on the public preview URL.
+Later deployments preserve any two-factor enrollment made in the preview. R2 files
 are not copied, so existing attachment metadata can refer to unavailable files.
 
 The import writes `_preview_seed_state` alongside the data. Later deployments check that marker

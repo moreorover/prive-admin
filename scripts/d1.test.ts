@@ -144,7 +144,7 @@ function previewFixture({ emptySchema = false } = {}) {
   const prod = new DatabaseSync(":memory:")
   const target = new DatabaseSync(":memory:")
   prod.exec(`
-    CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT NOT NULL);
+    CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT NOT NULL, two_factor_enabled INTEGER NOT NULL DEFAULT 0);
     CREATE UNIQUE INDEX users_email_unique ON users(email);
     CREATE TABLE accounts(user_id INTEGER REFERENCES users(id), access_token TEXT, refresh_token TEXT, id_token TEXT);
     CREATE TABLE sessions(id INTEGER PRIMARY KEY);
@@ -181,7 +181,7 @@ function previewFixture({ emptySchema = false } = {}) {
     if (url === "https://test/download")
       return new Response(`INSERT INTO accounts VALUES(1,'access','refresh','id');
 INSERT INTO cf_migrations VALUES(1,'first.sql','2026-01-01');
-INSERT INTO users VALUES(1,'test');`)
+INSERT INTO users VALUES(1,'test',1);`)
     if (url === "https://test/upload") {
       const sql = String(options.body)
       target.exec("BEGIN;" + sql + "COMMIT;")
@@ -212,18 +212,23 @@ it("restores schema, constraints and migration history once while excluding auth
   expect(target.prepare(schema).all()).toEqual(prod.prepare(schema).all())
   expect(target.prepare("SELECT * FROM cf_migrations").all()).toEqual(prod.prepare("SELECT * FROM cf_migrations").all())
   expect(target.prepare("SELECT * FROM sessions").all()).toEqual([])
+  expect(target.prepare("SELECT * FROM two_factor").all()).toEqual([])
+  expect(target.prepare("SELECT two_factor_enabled FROM users").get()).toEqual({ two_factor_enabled: 0 })
   expect(target.prepare("SELECT * FROM accounts").get()).toEqual({
     user_id: 1,
     access_token: null,
     refresh_token: null,
     id_token: null,
   })
-  expect(() => target.exec("INSERT INTO users VALUES(2,'test')")).toThrow("UNIQUE")
+  expect(() => target.exec("INSERT INTO users VALUES(2,'test',0)")).toThrow("UNIQUE")
   expect(() => target.exec("INSERT INTO accounts(user_id) VALUES(2)")).toThrow("FOREIGN KEY")
   expect(target.prepare("SELECT status FROM _preview_seed_state").get()).toEqual({ status: "prod" })
-  target.exec("UPDATE users SET email='edited'")
+  target.exec("UPDATE users SET email='edited', two_factor_enabled=1; INSERT INTO two_factor VALUES(1)")
   await seedPreview("42", previewId)
-  expect(target.prepare("SELECT email FROM users").get()).toEqual({ email: "edited" })
+  expect(target.prepare("SELECT email, two_factor_enabled FROM users").get()).toEqual({
+    email: "edited",
+    two_factor_enabled: 1,
+  })
   expect(request).toHaveBeenCalledTimes(7)
 })
 

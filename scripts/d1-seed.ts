@@ -30,6 +30,8 @@ async function seedEmptyDatabase(target: Database) {
 CREATE TABLE _preview_seed_state (status TEXT PRIMARY KEY, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 ${schema}
 ${data}
+-- The preview has no production TOTP secrets to verify a second factor.
+UPDATE users SET two_factor_enabled=0;
 UPDATE accounts SET access_token=NULL, refresh_token=NULL, id_token=NULL;
 INSERT INTO _preview_seed_state(status) SELECT 'prod' WHERE (SELECT count(*) FROM cf_migrations) = ${applied.length};
 `
