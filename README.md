@@ -26,15 +26,14 @@ Use `localhost` for Better Auth and passkeys.
 
 1. Run `vp run cloudflare:config` with the GitHub CLI signed in. This saves the public repository
    variables in the ignored `apps/web/.env.cloudflare.local`. Repeat after deployment settings change.
-2. Set a private local secret in `apps/web/.dev.vars`. Move your existing `BETTER_AUTH_SECRET` from
-   `apps/server/.dev.vars` or create a new file if you do not have one.
-
-   ```bash
-   (set -C; umask 077; printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > apps/web/.dev.vars)
-   ```
-
-3. Run `vp run dev`. This applies pending SQL migrations to local D1 and starts `cf dev` with
-   Cloudflare Vite plugin v2. Press `e` in the dev server to open the local explorer.
+2. Sign in to the 1Password CLI (`op`) with access to the `prive-admin-cloudflare-dev` item
+   in the `prive-admin` vault. Move any existing `apps/web/.dev.vars` and
+   `apps/web/.dev.vars.development` outside the checkout. Cloudflare gives those files
+   priority over the environment.
+3. Run `vp run dev`. After local D1 migrations, `op run` supplies `BETTER_AUTH_SECRET` to
+   `cf dev` in memory on every start. Approve the 1Password prompt if requested. Use this
+   command for restarts so Better Auth can decrypt existing TOTP registrations.
+   If a sign-in was pending when the key changed, start again from the login page.
 
 Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
 The production copy command overwrites local D1 application rows in this directory.

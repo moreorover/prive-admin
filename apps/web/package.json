@@ -5,7 +5,7 @@
   "scripts": {
     "build": "vp run build:worker:prod",
     "check-types": "tsc --noEmit",
-    "dev": "vp run db:migrate:local && cf dev",
+    "dev": "sh ../../scripts/dev.sh",
     "db:migrate:local": "vpx ../../scripts/d1-transfer.ts --migrate-only",
     "build:worker:prod": "cf build --mode prod && cf deploy --prebuilt --mode prod --no-provision --dry-run",
     "build:worker": "cf build --mode development && cf deploy --prebuilt --dry-run --no-provision"
