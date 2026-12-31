@@ -22,7 +22,7 @@
     "@prive-admin-tanstack/config": "workspace:*",
     "@types/node": "catalog:",
     "happy-dom": "catalog:",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
