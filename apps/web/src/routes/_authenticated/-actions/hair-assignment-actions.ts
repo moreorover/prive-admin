@@ -49,7 +49,8 @@ export function useHairAssignmentActions({
 
   const updateHairAssigned = useMutation({
     ...trpc.hairAssigned.update.mutationOptions(),
-    onSuccess: () => {
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.get.queryKey({ id }) })
       invalidateRelatedQueries(selectedEditItem?.hairOrder?.id)
       onUpdated?.()
       notifications.show({ color: "green", message: "Hair assigned updated" })
@@ -59,7 +60,8 @@ export function useHairAssignmentActions({
 
   const deleteHairAssigned = useMutation({
     ...trpc.hairAssigned.delete.mutationOptions(),
-    onSuccess: () => {
+    onSuccess: (_, { id }) => {
+      queryClient.removeQueries({ queryKey: trpc.hairAssigned.get.queryKey({ id }) })
       invalidateRelatedQueries(selectedDeleteItem?.hairOrder?.id)
       onDeleted?.()
       notifications.show({ color: "green", message: "Hair assigned deleted" })

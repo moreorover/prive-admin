@@ -32,6 +32,7 @@ export function useHairOrderDetailActions({
 
   const invalidateHairOrder = () => {
     queryClient.invalidateQueries({ queryKey: trpc.hairOrders.get.queryOptions({ id: hairOrderId }).queryKey })
+    queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.get.queryKey() })
     queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.list.queryKey() })
     queryClient.invalidateQueries({ queryKey: trpc.customers.hairAssigned.list.queryKey() })
     queryClient.invalidateQueries({ queryKey: trpc.dashboard.hairAssignedStats.queryKey() })

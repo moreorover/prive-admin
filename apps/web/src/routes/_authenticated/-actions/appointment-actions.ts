@@ -17,6 +17,7 @@ export function useSaveBookingAction(options: ReturnType<typeof weekOptions>, on
       await Promise.all([
         cache.invalidateQueries({ queryKey: trpc.appointments.list.queryKey() }),
         cache.invalidateQueries({ queryKey: trpc.appointments.get.queryKey() }),
+        cache.invalidateQueries({ queryKey: trpc.hairAssigned.get.queryKey() }),
         cache.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() }),
         cache.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() }),
       ])
@@ -67,6 +68,7 @@ export function useAppointmentPersonnelActions({
       queryClient.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() })
       queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() })
       queryClient.invalidateQueries({ queryKey: trpc.appointments.list.queryKey() })
+      queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.get.queryKey() })
       notifications.show({ color: "green", message: "Appointment updated." })
       onAppointmentUpdated?.()
     },

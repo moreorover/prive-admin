@@ -18,6 +18,7 @@ vi.mock("@prive-admin-tanstack/ui/notifications", () => ({
 
 vi.mock("@/utils/trpc", () => ({
   trpc: {
+    hairAssigned: { get: { queryKey: () => ["hairAssigned", "get"] } },
     salons: { list: { queryKey: () => ["salons", "list"] } },
     personnel: { list: { queryKey: () => ["personnel", "list"] } },
     customers: {
@@ -55,6 +56,7 @@ describe("appointment actions", () => {
     ) as { onSuccess: () => void }
 
     updateOptions.onSuccess()
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["hairAssigned", "get"] })
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["appointments", "get", "appointment-1"] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["appointments", "list"] })
@@ -73,6 +75,7 @@ describe("appointment actions", () => {
     for (const queryKey of [
       ["appointments", "list"],
       ["appointments", "get"],
+      ["hairAssigned", "get"],
       ["customers", "appointments", "list"],
       ["customers", "summary"],
     ]) {

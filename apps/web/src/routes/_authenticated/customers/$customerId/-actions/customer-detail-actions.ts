@@ -14,6 +14,8 @@ export function useUpdateCustomerAction({ customerId, onUpdated }: { customerId:
         queryClient.invalidateQueries({ queryKey: trpc.personnel.list.queryKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.appointments.list.queryKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.appointments.get.queryKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.list.queryKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.get.queryKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.customers.hairAssigned.list.queryKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.customers.get.queryOptions({ id: customerId }).queryKey }),
         queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryOptions({ id: customerId }).queryKey }),

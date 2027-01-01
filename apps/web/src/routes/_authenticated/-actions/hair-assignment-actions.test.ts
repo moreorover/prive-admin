@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const invalidateQueries = vi.fn<(input: { queryKey: unknown[] }) => void>()
+const removeQueries = vi.fn<(input: { queryKey: unknown[] }) => void>()
 const mutationOptions: unknown[] = []
 
 vi.mock("@tanstack/react-query", () => ({
@@ -8,7 +9,7 @@ vi.mock("@tanstack/react-query", () => ({
     mutationOptions.push(options)
     return { isPending: false, mutate: vi.fn<() => void>() }
   }),
-  useQueryClient: vi.fn<() => { invalidateQueries: typeof invalidateQueries }>(() => ({ invalidateQueries })),
+  useQueryClient: () => ({ invalidateQueries, removeQueries }),
 }))
 
 vi.mock("@prive-admin-tanstack/ui/notifications", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/utils/trpc", () => ({
       hairAssignedThroughSaleStats: { queryKey: () => ["dashboard", "hairAssignedThroughSaleStats"] },
     },
     hairAssigned: {
+      get: { queryKey: ({ id }: { id: string }) => ["hairAssigned", "get", id] },
       create: { mutationOptions: () => ({ mutationKey: ["hairAssigned", "create"] }) },
       delete: { mutationOptions: () => ({ mutationKey: ["hairAssigned", "delete"] }) },
       list: { queryKey: () => ["hairAssigned", "list"] },
@@ -38,6 +40,7 @@ vi.mock("@/utils/trpc", () => ({
 describe("hair assignment actions", () => {
   beforeEach(() => {
     invalidateQueries.mockClear()
+    removeQueries.mockClear()
     mutationOptions.length = 0
   })
 
@@ -72,14 +75,25 @@ describe("hair assignment actions", () => {
     })
     const updateOptions = mutationOptions.find(
       (options) => (options as { mutationKey?: string[] }).mutationKey?.at(-1) === "update",
-    ) as { onSuccess: () => void }
+    ) as { onSuccess: (result: unknown, input: { id: string }) => void }
 
-    updateOptions.onSuccess()
+    updateOptions.onSuccess(null, { id: "sale-1" })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["hairAssigned", "get", "sale-1"] })
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["hairAssigned", "list"] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "hairAssigned", "list"] })
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["dashboard", "hairAssignedStats"] })
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["dashboard", "hairAssignedThroughSaleStats"] })
+  })
+
+  it("evicts a removed sale so returning to its URL cannot show a deleted record", async () => {
+    const { useHairAssignmentActions } = await import("./hair-assignment-actions")
+    useHairAssignmentActions({ invalidateKeys: [], selectedEditItem: null, selectedDeleteItem: null })
+    const deletion = mutationOptions.find(
+      (options) => (options as { mutationKey?: string[] }).mutationKey?.at(-1) === "delete",
+    ) as { onSuccess: (result: unknown, input: { id: string }) => void }
+    deletion.onSuccess(null, { id: "sale-2" })
+    expect(removeQueries).toHaveBeenCalledWith({ queryKey: ["hairAssigned", "get", "sale-2"] })
   })
 })
