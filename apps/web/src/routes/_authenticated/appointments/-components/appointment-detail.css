@@ -17,25 +17,6 @@
   & .details a:hover {
     text-decoration: underline;
   }
-  & .visitHeading,
-  & .visitBody {
-    max-width: 860px;
-    margin-inline: auto;
-  }
-  & .visitHeading {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 32px 12px;
-  }
-  & .visitTitle h1 {
-    font-size: clamp(24px, 3cqw, 32px);
-    line-height: 1.2;
-  }
-  & .visitHeading a {
-    grid-column: 1/-1;
-    justify-self: start;
-  }
   & .visitTitle,
   & .visitDate {
     display: flex;
@@ -49,26 +30,6 @@
   & .visitDate time {
     font: inherit;
     font-variant-numeric: tabular-nums;
-  }
-  & .visitSummary {
-    margin: 22px 0;
-    font-size: 14px;
-  }
-  & .visitSummary > div {
-    display: grid;
-    grid-template-columns: 128px minmax(0, 1fr) auto;
-    padding-block: 2px;
-    align-items: start;
-    gap: 6px;
-  }
-  & .visitSummary dt,
-  & .visitSummary dd {
-    margin: 0;
-    min-height: var(--control-size);
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    column-gap: 12px;
   }
   & .visitSummary .visitPersonnel {
     flex-direction: column;

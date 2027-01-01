@@ -54,29 +54,34 @@ export function HairOrderDetailPage(props: Props) {
   const stale =
     o.pricePerGram !== cost || o.hairAssigned.some((item) => item.profit !== item.soldFor - item.weightInGrams * cost)
   return (
-    <div className="orders orderDetail">
-      <div className="orderBar">
+    <div className="recordPage orders orderDetail">
+      <div className="recordHeading orderBar">
         <BackLink fallback={<Link to="/hair-orders" />}>Hair orders</BackLink>
         <div className="orderIdentity">
           <h1>Hair order #{o.uid}</h1>
           <OrderState status={o.status} />
         </div>
-        <Button disabled={recalculatePending} onClick={() => onPanel({ kind: "edit" })}>
+        <Button className="primary" disabled={recalculatePending} onClick={() => onPanel({ kind: "edit" })}>
           <IconPencil size={15} />
           Edit order
         </Button>
       </div>
       <div className="orderWorkspace">
-        <aside aria-label="Order summary">
+        <aside className="recordSummary" aria-label="Order summary">
           <div className="orderFacts">
-            <Link
-              data-return-row="order-client"
-              to="/customers/$customerId/appointments"
-              params={{ customerId: o.customer.id }}
-            >
-              {o.customer.name}
-            </Link>
             <dl>
+              <div>
+                <dt>Client</dt>
+                <dd>
+                  <Link
+                    data-return-row="order-client"
+                    to="/customers/$customerId/appointments"
+                    params={{ customerId: o.customer.id }}
+                  >
+                    {o.customer.name}
+                  </Link>
+                </dd>
+              </div>
               <div>
                 <dt>Placed</dt>
                 <dd>{o.placedAt ? dayjs(o.placedAt).format("D MMM YYYY") : "—"}</dd>

@@ -39,8 +39,8 @@ export function HairSaleDetailPage({
   )
   if (!sale)
     return (
-      <div className="saleDetail">
-        <div className="saleBar">
+      <div className="recordPage saleDetail">
+        <div className="recordHeading saleBar">
           {back}
           <h1>Hair sale unavailable</h1>
         </div>
@@ -49,14 +49,16 @@ export function HairSaleDetailPage({
   const customer = { customerId: sale.client.id }
   const margin = sale.soldFor ? ((sale.profit / sale.soldFor) * 100).toFixed(1) + "%" : "—"
   return (
-    <div className="saleDetail">
-      <div className="saleBar">
+    <div className="recordPage saleDetail">
+      <div className="recordHeading saleBar">
         {back}
-        <h1>Hair sale</h1>
-        <span>{sale.appointmentId ? "Appointment" : "Individual"}</span>
+        <div>
+          <h1>Hair sale</h1>
+          <span>{sale.appointmentId ? "Appointment" : "Individual"}</span>
+        </div>
       </div>
       <div className="saleBody">
-        <aside aria-label="Sale record">
+        <aside className="recordSummary" aria-label="Sale record">
           <div className="saleMeta">
             <h2>Client</h2>
             <Link

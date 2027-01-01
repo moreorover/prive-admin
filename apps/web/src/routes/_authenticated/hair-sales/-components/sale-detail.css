@@ -1,26 +1,4 @@
-.desk > main > section.directory:has(> .saleDetail) {
-  padding: 0;
-}
 .desk .directory .saleDetail {
-  & .saleBar,
-  & .salesBack,
-  & .saleParty {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  & .saleBar {
-    flex-wrap: wrap;
-    gap: 8px 14px;
-    padding: 16px var(--gutter);
-    min-height: 64px;
-    border-bottom: 1px solid var(--line);
-  }
-  & .salesBack {
-    padding-inline-end: 14px;
-    border-inline-end: 1px solid var(--line);
-    font-weight: 550;
-  }
   & .saleBar span,
   & .saleMeta span,
   & dt,
@@ -28,42 +6,31 @@
     color: var(--muted);
     font-size: 13px;
   }
-  & .saleBody {
-    display: grid;
-    grid-template-columns: clamp(244px, 24%, 320px) minmax(0, 1fr);
-    min-height: calc(100dvh - 65px);
-  }
-  & aside {
-    background: var(--subtle);
-    border-inline-end: 1px solid var(--line);
-  }
   & .saleMeta {
     display: grid;
-    gap: 5px;
-    align-content: start;
-    padding: 16px var(--gutter);
-    border-bottom: 1px solid var(--line);
-  }
-  & h2 {
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: normal;
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--control-size);
+    margin-block: 4px;
   }
   & .saleMeta h2 {
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 400;
     color: var(--muted);
-    font-weight: 500;
+    letter-spacing: normal;
   }
   & .saleParty {
-    justify-content: space-between;
-    font-size: 14px;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
   }
   & svg {
     flex: none;
   }
   & .saleBreakdown h2 {
-    padding: 12px var(--gutter);
+    padding: 12px 12px;
     border-bottom: 1px solid var(--line);
   }
   & dl {
@@ -76,7 +43,7 @@
     grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr);
     gap: 8px;
     align-items: center;
-    padding: 10px var(--gutter);
+    padding: 10px 12px;
     border-bottom: 1px solid var(--line);
   }
   & dd {
@@ -120,38 +87,17 @@
     text-underline-offset: 3px;
   }
 }
-@container schedule (max-width:760px) {
-  .desk .directory .saleDetail {
-    & .saleBody {
-      display: block;
-      min-height: 0;
-      padding-bottom: 48px;
-    }
-    & aside {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border: 0;
-    }
-    & .saleMeta {
-      padding: 12px var(--gutter);
-      gap: 4px;
-    }
-    & .saleMeta + .saleMeta {
-      border-inline-start: 1px solid var(--line);
-    }
-    & .saleMeta span {
-      font-size: 12px;
+@container schedule (max-width:600px) {
+  .desk .directory .saleDetail .saleMeta {
+    grid-template-columns: 98px minmax(0, 1fr);
+    margin-block: 12px;
+    & span {
+      grid-column: 2;
     }
   }
 }
 @container schedule (max-width:430px) {
   .desk .directory .saleDetail {
-    & .saleBar {
-      gap: 8px;
-    }
-    & .salesBack {
-      padding-inline-end: 8px;
-    }
     & .saleRecord {
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 3px 8px;

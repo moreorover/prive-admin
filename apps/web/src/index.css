@@ -5,6 +5,7 @@
 @import "./routes/-components/console.css";
 @import "./routes/-components/access.css";
 @import "./routes/-components/shell.css";
+@import "./routes/-components/records.css";
 
 [data-return-highlight] {
   --return-tint: color-mix(in srgb, var(--accent) 15%, var(--surface));

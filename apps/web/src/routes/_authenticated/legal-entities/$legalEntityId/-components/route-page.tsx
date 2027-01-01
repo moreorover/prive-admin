@@ -50,8 +50,8 @@ export function LegalEntityLayout({
 }) {
   return (
     <DirectoryLayout title="Legal entities" isAdmin={isAdmin}>
-      <div className="entityDetail">
-        <div className="entityHeading">
+      <div className="recordPage entityDetail">
+        <div className="recordHeading entityHeading">
           <BackLink entity className="entityBack" fallback={<Link to="/legal-entities" />}>
             Legal entities
           </BackLink>
@@ -84,7 +84,7 @@ export function LegalEntityLayout({
                     </SelectContent>
                   </Select>
                 )}
-                <Button onClick={() => edit.onEdit(true)}>
+                <Button className="primary" onClick={() => edit.onEdit(true)}>
                   <IconPencil size={15} />
                   Edit entity
                 </Button>
@@ -103,7 +103,7 @@ export function LegalEntityLayout({
         ) : (
           <>
             <div className="entityWorkspace">
-              <aside aria-label="Legal entity details">
+              <aside className="recordSummary" aria-label="Legal entity details">
                 <dl>
                   {[
                     ["Country", COUNTRY_LABELS[entity.country as Country] ?? entity.country],

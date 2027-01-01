@@ -17,7 +17,6 @@
   }
 }
 .desk .directory .orders {
-  & .orderBar,
   & .orderTools,
   & .orderTools label,
   & .orderState {

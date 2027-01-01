@@ -73,8 +73,8 @@ export function CustomerDetailPage({
     formatMinor(summary.transactionSumsMinor[c], c),
   )
   return (
-    <div className="customerProfile">
-      <div className="profileBar">
+    <div className="recordPage customerProfile">
+      <div className="recordHeading profileBar">
         {fromAppointment ? (
           <BackLink fallback={<Link to="/appointments/$appointmentId" params={{ appointmentId: fromAppointment }} />}>
             Appointment
@@ -103,65 +103,67 @@ export function CustomerDetailPage({
               </MenuContent>
             </Menu>
           )}
-          <Button onClick={() => onEditOpenChange(true)}>
+          <Button className="primary" onClick={() => onEditOpenChange(true)}>
             <IconPencil size={15} />
             Edit customer
           </Button>
         </div>
       </div>
       <div className="profileBody">
-        <aside aria-label="Customer summary">
-          <section>
-            <h2>Contact</h2>
-            {customer.phoneNumber ? (
-              <a href={"tel:" + customer.phoneNumber}>
-                <IconPhone size={15} />
-                {customer.phoneNumber}
-              </a>
-            ) : (
-              <span>No phone number</span>
-            )}
-            <span>Joined {dayjs(summary.customerCreatedAt).format("D MMM YYYY")}</span>
+        <aside className="recordSummary" aria-label="Customer summary">
+          <dl>
+            <div>
+              <dt>Contact</dt>
+              <dd>
+                {customer.phoneNumber ? (
+                  <a href={"tel:" + customer.phoneNumber}>
+                    <IconPhone size={15} />
+                    {customer.phoneNumber}
+                  </a>
+                ) : (
+                  <span>No phone number</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Joined</dt>
+              <dd> {dayjs(summary.customerCreatedAt).format("D MMM YYYY")}</dd>
+            </div>
             {onCreatePersonnel && customer.personnel && (
-              <span>
-                Personnel · {customer.personnel.type} · {customer.personnel.active ? "Active" : "Inactive"}
-              </span>
+              <div>
+                <dt>Personnel</dt>
+                <dd>
+                  {customer.personnel.type} · {customer.personnel.active ? "Active" : "Inactive"}
+                </dd>
+              </div>
             )}
-          </section>
-          <section>
-            <h2>Activity</h2>
-            <dl>
-              <div>
-                <dt>Appointments</dt>
-                <dd>{summary.appointmentCount}</dd>
-              </div>
-              <div>
-                <dt>Notes</dt>
-                <dd>{summary.noteCount}</dd>
-              </div>
-              <div>
-                <dt>Transactions</dt>
-                <dd>{sums.length ? sums.map((sum) => <span key={sum}>{sum}</span>) : formatMinor(0, "EUR")}</dd>
-              </div>
-            </dl>
-          </section>
-          <section>
-            <h2>Hair sales</h2>
-            <dl>
-              <div>
-                <dt>Weight</dt>
-                <dd>{summary.hairAssignedWeightInGramsSum} g</dd>
-              </div>
-              <div>
-                <dt>Sold for</dt>
-                <dd>€{summary.hairAssignedSoldForSum.toFixed(2)}</dd>
-              </div>
-              <div>
-                <dt>Profit</dt>
-                <dd>€{summary.hairAssignedProfitSum.toFixed(2)}</dd>
-              </div>
-            </dl>
-          </section>
+
+            <div>
+              <dt>Appointments</dt>
+              <dd>{summary.appointmentCount}</dd>
+            </div>
+            <div>
+              <dt>Notes</dt>
+              <dd>{summary.noteCount}</dd>
+            </div>
+            <div>
+              <dt>Transactions</dt>
+              <dd>{sums.length ? sums.map((sum) => <span key={sum}>{sum}</span>) : formatMinor(0, "EUR")}</dd>
+            </div>
+
+            <div>
+              <dt>Hair weight</dt>
+              <dd>{summary.hairAssignedWeightInGramsSum} g</dd>
+            </div>
+            <div>
+              <dt>Sold for</dt>
+              <dd>€{summary.hairAssignedSoldForSum.toFixed(2)}</dd>
+            </div>
+            <div>
+              <dt>Profit</dt>
+              <dd>€{summary.hairAssignedProfitSum.toFixed(2)}</dd>
+            </div>
+          </dl>
         </aside>
         <div className="customerHistory">
           <Tabs value={activeTab} onValueChange={(value) => onTabChange(activeTab, value)}>

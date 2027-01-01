@@ -1,10 +1,4 @@
 .desk .directory .orderDetail {
-  & .orderBar {
-    justify-content: flex-start;
-    gap: 16px;
-    border-bottom: 1px solid var(--line);
-  }
-  & .orderBar a,
   & .orderIdentity,
   & .orderViews,
   & .allocationActions {
@@ -12,60 +6,18 @@
     align-items: center;
     gap: 8px;
   }
-  & .orderBar a {
-    padding-inline-end: 16px;
-    border-inline-end: 1px solid var(--line);
-    font-weight: 550;
-  }
-  & .orderBar button {
-    margin-inline-start: auto;
-  }
-  & .orderWorkspace {
-    display: grid;
-    grid-template-columns: clamp(244px, 24%, 320px) minmax(0, 1fr);
-    min-height: calc(100dvh - 106px);
-  }
-  & aside {
-    background: var(--subtle);
-    border-inline-end: 1px solid var(--line);
-    color: var(--muted);
-  }
-  & .orderFacts {
-    display: grid;
-    gap: 10px;
-    padding: 16px var(--gutter);
-    border-bottom: 1px solid var(--line);
-    align-content: start;
-  }
-  & .orderFacts > a {
-    font-weight: 600;
-  }
-  & .orderFacts h2 {
-    font-size: 13px;
-    color: var(--ink);
-    letter-spacing: normal;
-  }
-  & .orderStock strong {
-    font-size: 17px;
-  }
-  & dl {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-  }
-  & dl div {
-    display: flex;
-    justify-content: space-between;
-    gap: 5px;
+  & .orderIdentity {
     flex-wrap: wrap;
   }
-  & dd {
-    color: var(--ink);
-    font-weight: 550;
-    font-size: 13px;
-    letter-spacing: normal;
-    margin: 0 0 0 auto;
-    text-align: end;
+  & .orderFacts + .orderFacts {
+    margin-top: 16px;
+  }
+  & .orderStock {
+    max-width: 360px;
+    margin-block: 8px;
+  }
+  & .orderFacts button {
+    margin-top: 8px;
   }
   & [role="status"] {
     color: var(--warning);
@@ -73,7 +25,7 @@
     font-size: 12px;
   }
   & .orderViews {
-    padding: 8px var(--gutter);
+    padding: 8px 12px;
     justify-content: space-between;
     flex-wrap: wrap;
     border-bottom: 1px solid var(--line);
@@ -86,7 +38,7 @@
     font-variant-numeric: tabular-nums;
   }
   & article {
-    padding: 12px var(--gutter);
+    padding: 12px 12px;
     border-bottom: 1px solid var(--line);
   }
   & .note {
@@ -106,11 +58,11 @@
     font-weight: 400;
   }
   & .allocationTable tr > :first-child {
-    padding-inline-start: var(--gutter);
+    padding-inline-start: 12px;
     text-align: start;
   }
   & .allocationTable tr > :last-child {
-    padding-inline-end: var(--gutter);
+    padding-inline-end: 12px;
   }
   & .allocationTable thead th {
     color: var(--muted);
@@ -157,41 +109,8 @@
     color: var(--negative);
   }
 }
-@container schedule (max-width:900px) {
-  .desk .directory .orderDetail {
-    & .orderWorkspace {
-      display: block;
-      min-height: 0;
-    }
-    & aside {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border-inline-end: 0;
-    }
-    & .orderFacts + .orderFacts {
-      border-inline-start: 1px solid var(--line);
-    }
-  }
-}
 @container schedule (max-width:620px) {
   .desk .directory .orderDetail {
-    & .orderBar {
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    & .orderBar a {
-      border: 0;
-      padding: 0;
-    }
-    & .orderIdentity {
-      order: 3;
-      width: 100%;
-      flex-wrap: wrap;
-    }
-    & .orderFacts {
-      padding: 12px var(--gutter);
-      gap: 6px;
-    }
     & .orderViews {
       gap: 4px;
     }
@@ -215,7 +134,7 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       align-items: center;
       gap: 8px 4px;
-      padding: 10px var(--gutter);
+      padding: 10px 12px;
       border-bottom: 1px solid var(--line);
     }
     & .allocationTable tbody tr > :nth-child(n) {
@@ -241,12 +160,6 @@
 }
 @container schedule (max-width:420px) {
   .desk .directory .orderDetail {
-    & .orderFacts {
-      padding-inline: 10px;
-    }
-    & .orderFacts dd {
-      font-size: 12px;
-    }
     & .saleClient {
       width: calc(100% - 10px);
     }
