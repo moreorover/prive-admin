@@ -73,6 +73,31 @@ function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof Appoin
 }
 
 describe("AppointmentDetailPage", () => {
+  it("switches the layout without replacing records or losing staff actions", async () => {
+    const host = document.body.appendChild(document.createElement("div"))
+    const root = createRoot(host)
+    const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
+    try {
+      flushSync(() => root.render(appointmentPage({ onPanel })))
+      const agent = createAgent()
+      const records = host.querySelector(".visitLedger")
+      expect(records).toBeTruthy()
+      for (const layout of ["document", "inspector", "inline"]) {
+        const result = await agent.act({ steps: [{ ref: "Appointment layout", action: "setValue", args: [layout] }] })
+        expect(result.ok).toBe(true)
+        await vi.waitFor(() => expect(host.querySelector(".details")?.getAttribute("data-layout")).toBe(layout))
+        expect(host.querySelector(".visitLedger")).toBe(records)
+        expect(host.querySelector(".visitInspector") !== null).toBe(layout === "inspector")
+        expect((await agent.act({ steps: [{ ref: "Change master", action: "press" }] })).ok).toBe(true)
+        expect(onPanel).toHaveBeenLastCalledWith({ kind: "master" })
+        onPanel.mockClear()
+      }
+    } finally {
+      root.unmount()
+      host.remove()
+      sessionStorage.removeItem("appointment-layout-preview")
+    }
+  })
   it("opens the right editor for the appointment, staff and client", async () => {
     const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
     const host = document.body.appendChild(document.createElement("div"))

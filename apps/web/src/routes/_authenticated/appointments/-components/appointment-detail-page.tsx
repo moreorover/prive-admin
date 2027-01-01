@@ -11,6 +11,7 @@ import type { AppointmentTotals } from "../../-data/appointment-finance-data"
 
 import { DeskNavigation } from "../../../-components/preview-controls"
 import { AppointmentDialogs } from "./appointment-dialogs"
+import { useAppointmentLayout, VisitInspector } from "./appointment-layout-preview"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection, CustomerLink } from "./appointment-people-section"
 import { DetailLedger } from "./detail-ledger"
@@ -56,24 +57,42 @@ export function AppointmentDetailPage(props: DetailProps) {
     onPanel,
     panel,
   } = props
+  const { layout, switcher } = useAppointmentLayout()
+  const summary = a && (
+    <dl className="visitSummary" aria-label="Appointment details">
+      <div>
+        <dt>Client</dt>
+        <dd>
+          <CustomerLink customer={a.client} />
+        </dd>
+      </div>
+      <div>
+        <dt>Salon</dt>
+        <dd>{a.salon.name}</dd>
+      </div>
+      <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
+    </dl>
+  )
   const start = dayjs(a?.startsAt)
   return (
     <div className="desk">
       <DeskNavigation isAdmin={isAdmin} />
       <main aria-label="Appointments">
-        <section className="details">
+        <section className="details" data-layout={layout}>
           <div className="visitHeading">
             <Link to="/appointments" search={a ? { date: start.format("YYYY-MM-DD") } : {}}>
               <IconArrowLeft size={15} />
               Appointments
             </Link>
+            {a && switcher}
             <div className="visitTitle">
               <h1>{a?.name ?? "Appointment unavailable"}</h1>
               {a && (
                 <div className="visitDate">
                   <IconCalendarEvent size={19} />
                   <time dateTime={start.toISOString()}>
-                    {start.format("ddd, D MMM YYYY")} · {start.format("HH:mm")}
+                    {start.format(layout === "document" ? "dddd, D MMMM YYYY" : "ddd, D MMM YYYY")} ·{" "}
+                    {start.format("HH:mm")}
                   </time>
                 </div>
               )}
@@ -88,19 +107,7 @@ export function AppointmentDetailPage(props: DetailProps) {
           {a && (
             <>
               <div className="visitBody">
-                <dl className="visitSummary" aria-label="Appointment details">
-                  <div>
-                    <dt>Client</dt>
-                    <dd>
-                      <CustomerLink customer={a.client} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Salon</dt>
-                    <dd>{a.salon.name}</dd>
-                  </div>
-                  <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
-                </dl>
+                {layout === "inspector" ? <VisitInspector client={a.client.name}>{summary}</VisitInspector> : summary}
                 <div className="visitRecords">
                   <DetailLedger {...props} />
                   <AppointmentNotesCard notes={a.notes} />
