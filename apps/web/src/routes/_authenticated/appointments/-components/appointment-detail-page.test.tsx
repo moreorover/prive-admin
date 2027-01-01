@@ -30,7 +30,7 @@ const appointment = {
   notes: [],
 }
 
-function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailPage>> = {}) {
+function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailPage>> = {}, records = {}) {
   const detailData = {
     appointment,
     appointmentQueryOptions: { queryKey: ["appointment", "appointment-1"] },
@@ -46,6 +46,7 @@ function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailP
     showTransactionsPagination: false,
     totalsByCurrency: new Map(),
     txDefaultCurrency: "EUR",
+    ...records,
   } as never
   const defaultProps = {
     isAdmin: true,
@@ -100,6 +101,57 @@ describe("AppointmentDetailPage", () => {
         expect((await agent.act({ steps: [{ ref, action: "press" }] })).ok).toBe(true)
         expect(onPanel).toHaveBeenLastCalledWith(panel)
       }
+    } finally {
+      root.unmount()
+      host.remove()
+    }
+  })
+  it("keeps both ledgers independently paged and opens actions for the selected rows", async () => {
+    const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
+    const onTransactionsPageChange = vi.fn<(page: number) => void>()
+    const onHairAssignedPageChange = vi.fn<(page: number) => void>()
+    const tx = {
+      id: "tx",
+      customer: appointment.client,
+      name: "Service",
+      currency: "EUR",
+      amount: -1250,
+      notes: "Deposit",
+    }
+    const hair = { id: "assignment", weightInGrams: 20, soldFor: 5000, pricePerGram: 250, profit: 1000 }
+    const host = document.body.appendChild(document.createElement("div"))
+    const root = createRoot(host)
+    try {
+      flushSync(() =>
+        root.render(
+          appointmentPage(
+            { onPanel, onTransactionsPageChange, onHairAssignedPageChange },
+            {
+              txRows: [tx],
+              transactionsTotalCount: 26,
+              hairAssigned: [hair],
+              hairAssignedTotalCount: 26,
+            },
+          ),
+        ),
+      )
+      expect(host.querySelector(".outflow")?.textContent).toBe("€-12.50")
+      expect(host.querySelector(".note")?.textContent).toBe("Deposit")
+      expect(host.querySelector('[data-label="Profit"]')?.textContent).toBe("€10.00")
+      const agent = createAgent()
+      for (const [ref, kind, row] of [
+        ["Edit transaction 1 · Service", "editTx", tx],
+        ["Delete transaction 1 · Service", "deleteTx", tx],
+        ["Edit hair assignment 1", "editHair", hair],
+        ["Delete hair assignment 1", "deleteHair", hair],
+      ] as const) {
+        expect((await agent.act({ steps: [{ ref, action: "press" }] })).ok).toBe(true)
+        expect(onPanel).toHaveBeenLastCalledWith({ kind, row })
+      }
+      const buttons = host.querySelectorAll<HTMLButtonElement>("footer button")
+      for (const button of buttons) if (button.textContent === "Next") button.click()
+      expect(onTransactionsPageChange.mock.calls[0]?.[0]).toBe(2)
+      expect(onHairAssignedPageChange.mock.calls[0]?.[0]).toBe(2)
     } finally {
       root.unmount()
       host.remove()

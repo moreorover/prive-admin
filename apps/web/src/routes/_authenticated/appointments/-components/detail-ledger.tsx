@@ -1,4 +1,5 @@
 import { IconPencil, IconTrash, IconPlus } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import {
   Pagination,
@@ -16,6 +17,8 @@ import type { DetailProps } from "./appointment-detail-page"
 
 import { APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE as pageSize } from "../-data/appointment-detail-data"
 import { CustomerLink } from "./appointment-people-section"
+
+const hairMetrics = ["Weight", "Sold for", "Per gram", "Profit"]
 
 function Pages({
   label,
@@ -71,13 +74,13 @@ export function DetailLedger({
   const a = d.appointment
   if (!a) return null
   return (
-    <div>
+    <div className="visitLedger">
       <article>
         <div className="detailLine">
           <h2>Transactions</h2>
           <Button
             aria-label={"New transaction for " + a.client.name}
-            className="primary"
+
             onClick={() => onPanel({ kind: "newTx", customer: a.client })}
           >
             <IconPlus size={15} />
@@ -89,26 +92,42 @@ export function DetailLedger({
         ) : !d.txRows.length ? (
           <div className="detailLine">No transactions recorded.</div>
         ) : (
-          d.txRows.map((row, i) => {
-            const label = row.name || row.customer?.name || "Transaction"
-            return (
-              <div className="detailLine" key={row.id}>
-                <div className="entry">
-                  {row.customer && <CustomerLink customer={row.customer} />}{" "}
-                  {row.name || !row.customer ? <strong>{label}</strong> : null}
-                  {row.notes && <small className="note">{row.notes}</small>}
-                </div>
-                <strong className={row.amount < 0 ? "outflow" : "inflow"}>
-                  {formatMinor(row.amount, row.currency)}
-                </strong>
-                <Actions
-                  label={"transaction " + (i + 1) + " · " + label}
-                  edit={() => onPanel({ kind: "editTx", row })}
-                  remove={() => onPanel({ kind: "deleteTx", row })}
-                />
-              </div>
-            )
-          })
+          <table aria-label="Transactions">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Transaction</th>
+                <th className="metric">Amount</th>
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {d.txRows.map((row, i) => {
+                const label = row.name || row.customer?.name || "Transaction"
+                return (
+                  <tr key={row.id}>
+                    <td>{row.customer ? <CustomerLink customer={row.customer} /> : "—"}</td>
+                    <td>
+                      {row.name || "Transaction"}
+                      {row.notes && <small className="note">{row.notes}</small>}
+                    </td>
+                    <td className="metric">
+                      <strong className={row.amount < 0 ? "outflow" : "inflow"}>
+                        {formatMinor(row.amount, row.currency)}
+                      </strong>
+                    </td>
+                    <td>
+                      <Actions
+                        label={"transaction " + (i + 1) + " · " + label}
+                        edit={() => onPanel({ kind: "editTx", row })}
+                        remove={() => onPanel({ kind: "deleteTx", row })}
+                      />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         )}
         {d.totalsByCurrency.size > 0 && (
           <div className="detailLine subtotal">
@@ -149,36 +168,58 @@ export function DetailLedger({
         ) : !d.hairAssigned.length ? (
           <div className="detailLine">No hair assigned.</div>
         ) : (
-          d.hairAssigned.map((row, i) => (
-            <div key={row.id} className="detailLine hairLine">
-              <div className="entry">
-                {row.hairOrder && <a href={"/hair-orders/" + row.hairOrder.id}>Order #{row.hairOrder.uid}</a>}
-                {row.client && <CustomerLink customer={row.client} />}
-                {row.soldAt && <small>{dayjs(row.soldAt).format("D MMM YYYY")}</small>}
-                {(!row.weightInGrams || !row.soldFor) && (
-                  <small className="outflow">Missing weight or sale price</small>
-                )}
-              </div>
-              <div className="hairValues">
-                {[
-                  ["Weight", row.weightInGrams + " g"],
-                  ["Sold for", formatMinor(row.soldFor, "EUR")],
-                  ["Per gram", formatMinor(row.pricePerGram, "EUR")],
-                  ["Profit", formatMinor(row.profit, "EUR")],
-                ].map(([key, value]) => (
-                  <div key={key}>
-                    <small>{key}</small>
-                    <strong>{value}</strong>
-                  </div>
+          <table aria-label="Hair assigned" className="visitHair">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Client</th>
+                <th>Sold</th>
+                {hairMetrics.map((label) => (
+                  <th className="metric" key={label}>
+                    {label}
+                  </th>
                 ))}
-              </div>
-              <Actions
-                label={"hair assignment " + (i + 1)}
-                edit={() => onPanel({ kind: "editHair", row })}
-                remove={() => onPanel({ kind: "deleteHair", row })}
-              />
-            </div>
-          ))
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {d.hairAssigned.map((row, i) => (
+                <tr key={row.id}>
+                  <td>
+                    {row.hairOrder ? (
+                      <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: row.hairOrder.id }}>
+                        Order #{row.hairOrder.uid}
+                      </Link>
+                    ) : (
+                      "—"
+                    )}
+                    {(!row.weightInGrams || !row.soldFor) && (
+                      <small className="outflow">Missing weight or sale price</small>
+                    )}
+                  </td>
+                  <td>{row.client ? <CustomerLink customer={row.client} /> : "—"}</td>
+                  <td>{row.soldAt ? dayjs(row.soldAt).format("D MMM YYYY") : "—"}</td>
+                  {[
+                    row.weightInGrams + " g",
+                    formatMinor(row.soldFor, "EUR"),
+                    formatMinor(row.pricePerGram, "EUR"),
+                    formatMinor(row.profit, "EUR"),
+                  ].map((value, index) => (
+                    <td key={hairMetrics[index]} className="metric" data-label={hairMetrics[index]}>
+                      {value}
+                    </td>
+                  ))}
+                  <td>
+                    <Actions
+                      label={"hair assignment " + (i + 1)}
+                      edit={() => onPanel({ kind: "editHair", row })}
+                      remove={() => onPanel({ kind: "deleteHair", row })}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
         <Pages
           label="Hair assignments"
