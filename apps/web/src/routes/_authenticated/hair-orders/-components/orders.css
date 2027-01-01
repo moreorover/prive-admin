@@ -1,28 +1,4 @@
 .desk .orders {
-  & .orderTitle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  & .metrics {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  & .metrics div:nth-child(3) {
-    background: var(--hover);
-    color: var(--accent);
-  }
-  & .orderBody {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(225px, 28%);
-    gap: 16px;
-    align-items: start;
-  }
-  & .orderBody article {
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    min-width: 0;
-  }
   & .orderNumbers {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -35,31 +11,12 @@
     width: 100%;
   }
 }
-@container schedule (max-width:940px) {
-  .desk .orders .orderBody {
+@container schedule (max-width:590px) {
+  .desk .orders .orderNumbers {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@container schedule (max-width:590px) {
-  .desk .orders {
-    & .metrics {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-    & .metrics div {
-      grid-column: span 2;
-    }
-    & .metrics div:nth-child(n + 4) {
-      grid-column: span 3;
-    }
-    & .orderTitle h1 {
-      font-size: 22px;
-    }
-    & .orderNumbers {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-}
-.desk > main > section.directory:has(> .orderList) {
+.desk > main > section.directory:has(> .orders) {
   padding: 0 0 42px;
 }
 .desk .directory .orders {

@@ -148,13 +148,14 @@ function details(panel: OrderPanel | null) {
     availableHairOrders: [order],
   } as unknown as ComponentProps<typeof HairOrderDetailPage>["detailData"]
   const save = vi.fn<(v: unknown) => void>()
+  const changePanel = vi.fn<(v: OrderPanel | null) => void>()
   const recalculate = vi.fn<() => void>()
   mount(
     <HairOrderDetailPage
       detailData={data}
       panel={panel}
       customers={customers}
-      onPanel={noop}
+      onPanel={changePanel}
       pending={false}
       recalculatePending={false}
       onRecalculate={recalculate}
@@ -164,11 +165,14 @@ function details(panel: OrderPanel | null) {
       onUpdateOrder={save}
     />,
   )
-  return { save, recalculate }
+  return { save, recalculate, changePanel }
 }
 it("shows notes and runs price recalculation only on request", () => {
   const { recalculate } = details(null)
+  expect(document.querySelector("tbody")?.textContent).toContain("€72.00")
+  press("Notes 1")
   expect(document.body.textContent).toContain("Test note")
+  press("Assignments 1")
   expect(document.body.textContent).toContain("Recalculate to update")
   expect(recalculate).not.toHaveBeenCalled()
   press("Recalculate")
@@ -197,4 +201,18 @@ it.each([
   expect(readFileSync(new URL(file + ".tsx", import.meta.url), "utf8")).not.toMatch(
     /use(Query|Mutation|\w+Actions)\(|@\/utils\/trpc|@tanstack\/react-query/,
   )
+})
+
+it("routes assignment and order actions to the selected record", () => {
+  const { changePanel } = details(null)
+  press("Edit order")
+  press("Assign hair")
+  press("Edit assignment for Customer A, row 1")
+  press("Delete assignment for Customer A, row 1")
+  expect(changePanel.mock.calls).toEqual([
+    [{ kind: "edit" }],
+    [{ kind: "assign" }],
+    [{ kind: "editSale", row }],
+    [{ kind: "deleteSale", row }],
+  ])
 })

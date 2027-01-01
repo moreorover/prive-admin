@@ -1,0 +1,269 @@
+.desk .directory .orderDetail {
+  & .orderBar {
+    justify-content: flex-start;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .orderBar a,
+  & .orderIdentity,
+  & .orderViews,
+  & .allocationActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .orderBar a {
+    padding-inline-end: 16px;
+    border-inline-end: 1px solid var(--line);
+    font-weight: 550;
+  }
+  & .orderBar button {
+    margin-inline-start: auto;
+  }
+  & .orderWorkspace {
+    display: grid;
+    grid-template-columns: clamp(244px, 24%, 320px) minmax(0, 1fr);
+    min-height: calc(100dvh - 106px);
+  }
+  & aside {
+    background: var(--subtle);
+    border-inline-end: 1px solid var(--line);
+    color: var(--muted);
+  }
+  & .orderFacts {
+    display: grid;
+    gap: 10px;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    align-content: start;
+  }
+  & .orderFacts > a {
+    font-weight: 600;
+  }
+  & .orderFacts h2 {
+    font-size: 13px;
+    color: var(--ink);
+    letter-spacing: normal;
+  }
+  & .orderStock strong {
+    font-size: 17px;
+  }
+  & dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  & dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  & dd {
+    color: var(--ink);
+    font-weight: 550;
+    font-size: 13px;
+    letter-spacing: normal;
+    margin: 0 0 0 auto;
+    text-align: end;
+  }
+  & [role="status"] {
+    color: #824909;
+    margin: 0;
+    font-size: 12px;
+  }
+  & .orderViews {
+    padding: 8px var(--gutter);
+    justify-content: space-between;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+  & [data-slot="tabs-list"] {
+    border: 0;
+  }
+  & [role="tab"] span {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  & article {
+    padding: 12px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & .note {
+    white-space: pre-wrap;
+    margin-bottom: 4px;
+  }
+  & .allocationTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .allocationTable :is(th, td) {
+    padding: 9px 8px;
+    text-align: end;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+  }
+  & .allocationTable tr > :first-child {
+    padding-inline-start: var(--gutter);
+    text-align: start;
+  }
+  & .allocationTable tr > :last-child {
+    padding-inline-end: var(--gutter);
+  }
+  & .allocationTable thead th {
+    color: var(--muted);
+    background: var(--subtle);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  & .allocationTable tbody tr:is(:focus-within, :hover) {
+    background: var(--subtle);
+  }
+  & .saleClient {
+    width: 100%;
+    min-width: 132px;
+  }
+  & .saleClient > a {
+    font-weight: 550;
+  }
+  & .saleClient small {
+    display: block;
+  }
+  & .allocationTable td {
+    white-space: nowrap;
+    min-width: 76px;
+  }
+  & .allocationTable td small {
+    display: none;
+  }
+  & .allocationTable td:nth-child(4) {
+    font-weight: 600;
+  }
+  & .allocationActions {
+    justify-content: end;
+    gap: 2px;
+  }
+  & .allocationActions button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px;
+  }
+  & .allocationActions button:hover {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  & .allocationActions button:last-child:hover,
+  & [data-loss="true"] {
+    color: var(--negative);
+  }
+}
+@container schedule (max-width:900px) {
+  .desk .directory .orderDetail {
+    & .orderWorkspace {
+      display: block;
+      min-height: 0;
+    }
+    & aside {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-inline-end: 0;
+    }
+    & .orderFacts + .orderFacts {
+      border-inline-start: 1px solid var(--line);
+    }
+  }
+}
+@container schedule (max-width:620px) {
+  .desk .directory .orderDetail {
+    & .orderBar {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    & .orderBar a {
+      border: 0;
+      padding: 0;
+    }
+    & .orderIdentity {
+      order: 3;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    & .orderFacts {
+      padding: 12px var(--gutter);
+      gap: 6px;
+    }
+    & .orderViews {
+      gap: 4px;
+    }
+    & .orderViews button {
+      font-size: 12px;
+      padding-inline: 5px;
+    }
+    & .allocationTable thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .allocationTable,
+    & .allocationTable tbody {
+      display: block;
+    }
+    & .allocationTable tbody tr {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: 8px 4px;
+      padding: 10px var(--gutter);
+      border-bottom: 1px solid var(--line);
+    }
+    & .allocationTable tbody tr > :nth-child(n) {
+      text-align: start;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+      white-space: normal;
+    }
+    & .saleClient {
+      grid-area: 1/1/2/4;
+    }
+    & .allocationTable td:last-child {
+      grid-area: 1/4/2/5;
+    }
+    & .allocationTable td small {
+      display: block;
+    }
+    & .allocationActions button {
+      min-width: 32px;
+    }
+  }
+}
+@container schedule (max-width:420px) {
+  .desk .directory .orderDetail {
+    & .orderFacts {
+      padding-inline: 10px;
+    }
+    & .orderFacts dd {
+      font-size: 12px;
+    }
+    & .saleClient {
+      width: calc(100% - 10px);
+    }
+    & .orderViews {
+      padding-inline: 10px;
+    }
+    & [data-slot="tabs-list"] {
+      gap: 2px;
+    }
+    & [role="tab"] {
+      gap: 4px;
+    }
+    & .allocationTable td {
+      font-size: 12px;
+    }
+  }
+}
