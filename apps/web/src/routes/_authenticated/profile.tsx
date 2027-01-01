@@ -1,11 +1,12 @@
 import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { useState } from "react"
+import { useContext, useState } from "react"
 
 import { authClient } from "@/lib/auth-client"
 import { type Currency } from "@/lib/currency"
 
+import { NavigationContext } from "../-components/navigation-context"
 import { ProfilePage } from "./-components/profile-page"
 import {
   useAddPasskeyAction,
@@ -14,7 +15,7 @@ import {
   useRevokeSessionAction,
   useUpdateUserProfileAction,
 } from "./profile/-actions/profile-actions"
-import { profileQueries, sessionsQueryKey } from "./profile/-data/profile-data"
+import { profileQueries, sessionsQueryKey, SessionNotFreshError } from "./profile/-data/profile-data"
 
 export const Route = createFileRoute("/_authenticated/profile")({
   component: RouteComponent,
@@ -36,6 +37,7 @@ function RouteComponent() {
   const { queryClient, session } = Route.useRouteContext()
   const queries = profileQueries(session.user.id)
   const sessions = useQuery(queries.sessions)
+  const { onSignOut } = useContext(NavigationContext)
   const passkeys = useQuery(queries.passkeys)
   const settings = useQuery(queries.settings)
   const initialCurrency: Currency = settings.data?.preferredCurrency === "GBP" ? "GBP" : "EUR"
@@ -93,7 +95,8 @@ function RouteComponent() {
       current={current}
       isPending={isPending}
       sessions={sessions.data ?? []}
-      sessionsStatus={sectionStatus(sessions)}
+      sessionsStatus={sessions.error instanceof SessionNotFreshError ? "sign-in" : sectionStatus(sessions)}
+      onSignOut={onSignOut}
       passkeys={passkeys.data ?? []}
       passkeysStatus={sectionStatus(passkeys)}
       settingsStatus={sectionStatus(settings)}

@@ -83,6 +83,7 @@ export function ProfilePage({
   onPassword,
   current,
   isPending,
+  onSignOut,
   onRetryProfile,
   onRetrySection,
   sessionsStatus,
@@ -118,7 +119,8 @@ export function ProfilePage({
   isPending: boolean
   onRetryProfile?: () => void
   onRetrySection?: (section: "currency" | "passkeys" | "sessions") => void
-  sessionsStatus: LoadState
+  onSignOut?: () => void
+  sessionsStatus: LoadState | "sign-in"
   passkeysStatus: LoadState
   settingsStatus: LoadState
   sessions: ProfileSession[]
@@ -253,7 +255,7 @@ export function ProfilePage({
           </Panel>
 
           <Panel title="Active sessions" description="Devices currently signed in to your account.">
-            {sectionMessage(sessionsStatus, "sessions", () => onRetrySection?.("sessions")) ??
+            {sessionMessage(sessionsStatus, () => onRetrySection?.("sessions"), onSignOut) ??
               (sessions.length === 0 ? (
                 <EmptyState compact>No active sessions.</EmptyState>
               ) : (
@@ -373,6 +375,20 @@ export function ProfilePage({
           />
         )}
       </Suspense>
+    </div>
+  )
+}
+
+function sessionMessage(status: LoadState | "sign-in", retry: () => void, onSignOut?: () => void) {
+  if (status !== "sign-in") return sectionMessage(status, "sessions", retry)
+  return (
+    <div className="pageState" data-compact="" role="status">
+      <span>Sign out and sign back in to view active sessions.</span>
+      {onSignOut && (
+        <Button onClick={onSignOut} data-agent-confirm="Sign out">
+          Sign out
+        </Button>
+      )}
     </div>
   )
 }

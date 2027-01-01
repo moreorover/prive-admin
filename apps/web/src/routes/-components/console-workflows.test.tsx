@@ -616,3 +616,14 @@ it("retries each failed profile section independently by name", async () => {
   }
   expect(retry).toHaveBeenCalledTimes(3)
 })
+
+it("offers sign-out instead of a futile retry when sessions require a recent sign-in", () => {
+  const signOut = vi.fn<() => void>()
+  render(<ProfilePage {...profileProps()} sessionsStatus="sign-in" onSignOut={signOut} />)
+  expect(document.body.textContent).toContain("sign back in to view active sessions")
+  expect(document.body.textContent).not.toContain("Retry sessions")
+  expect(document.body.textContent).not.toContain("No active sessions")
+  expect(signOut).not.toHaveBeenCalled()
+  click("Sign out")
+  expect(signOut).toHaveBeenCalledOnce()
+})
