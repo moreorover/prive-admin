@@ -203,6 +203,7 @@ it("keeps the native copy menu for selections and only stretches the row link fo
 
 it("blocks a release click after a fast swipe or long press while preserving native selection and taps", () => {
   const { host, cell, primary, secondary, cleanup } = renderRow()
+  vi.useFakeTimers()
   function touch(target: Element, type: string, y: number, timeStamp: number) {
     const event = new Event(type, { bubbles: true, cancelable: true })
     const contact = { identifier: 1, clientX: 77, clientY: y }
@@ -229,6 +230,8 @@ it("blocks a release click after a fast swipe or long press while preserving nat
       expect(touch(target, "touchend", 206, 2)).toBe(false)
       expect(touch(target, "touchstart", 390, 10)).toBe(true)
       expect(target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }))).toBe(true)
+      vi.advanceTimersByTime(500)
+      expect(pressed()).toBeNull()
       expect(touch(target, "touchend", 390, 850)).toBe(false)
       expect(pressed()).toBeNull()
       expect(touch(target, "touchstart", 390, 900)).toBe(true)
@@ -238,6 +241,7 @@ it("blocks a release click after a fast swipe or long press while preserving nat
     expect(primary).not.toHaveBeenCalled()
     expect(secondary).not.toHaveBeenCalled()
   } finally {
+    vi.useRealTimers()
     cleanup()
   }
 })

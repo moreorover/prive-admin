@@ -119,12 +119,22 @@ function moveRowFocus(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-type RowTouch = { id: number; x: number; y: number; time: number; pressed: HTMLElement; moved: boolean }
+const longPressMs = 500
+type RowTouch = {
+  timer: ReturnType<typeof setTimeout>
+  id: number
+  x: number
+  y: number
+  time: number
+  pressed: HTMLElement
+  moved: boolean
+}
 const touches = new WeakMap<HTMLElement, RowTouch>()
 
 function clearTouch(row: HTMLElement) {
   const start = touches.get(row)
   if (start) {
+    clearTimeout(start.timer)
     delete start.pressed.dataset.rowPressed
     touches.delete(row)
   }
@@ -145,7 +155,11 @@ export const rowTouch = {
     const action = target.closest<HTMLElement>("button, a")
     const pressed = action && row.contains(action) && !action.hasAttribute("data-row-action") ? action : row
     if (!pressed.matches(":disabled, [aria-disabled=true]")) pressed.dataset.rowPressed = ""
-    touches.set(row, { id: identifier, x: clientX, y: clientY, time: event.timeStamp, pressed, moved: false })
+    // A native long press can take over without delivering touchend to the row.
+    const timer = setTimeout(() => {
+      delete pressed.dataset.rowPressed
+    }, longPressMs)
+    touches.set(row, { timer, id: identifier, x: clientX, y: clientY, time: event.timeStamp, pressed, moved: false })
   },
   onTouchMoveCapture(event: TouchEvent<HTMLElement>) {
     const start = touches.get(event.currentTarget)
@@ -163,7 +177,7 @@ export const rowTouch = {
     const end = event.changedTouches[0]
     if (!start || !end || end.identifier !== start.id || !event.cancelable) return
     // A fast swipe can generate a click on a different control at the release point.
-    if (start.moved || dragged(start, end) || event.timeStamp - start.time >= 500) event.preventDefault()
+    if (start.moved || dragged(start, end) || event.timeStamp - start.time >= longPressMs) event.preventDefault()
   },
 }
 
