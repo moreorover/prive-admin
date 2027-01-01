@@ -118,9 +118,6 @@
     font-size: 12px;
     font-weight: 550;
   }
-  & .allocationTable tbody tr:is(:focus-within, :hover) {
-    background: var(--subtle);
-  }
   & .saleClient {
     width: 100%;
     min-width: 132px;

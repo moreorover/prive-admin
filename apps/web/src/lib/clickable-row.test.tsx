@@ -106,3 +106,26 @@ it("preserves selection, modifier clicks and the secondary mouse button", () => 
     cleanup()
   }
 })
+
+it("leaves cancelled touch presses inert and activates only the tapped control", () => {
+  const { cell, host, primary, secondary, cleanup } = renderRow()
+  const touch = (target: Element, type: string) =>
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: "touch", isPrimary: true }),
+    )
+  try {
+    expect(touch(cell, "pointerdown")).toBe(true)
+    touch(cell, "pointercancel")
+    expect(primary).not.toHaveBeenCalled()
+
+    for (const target of [host.querySelector("button")!, cell]) {
+      touch(target, "pointerdown")
+      touch(target, "pointerup")
+      touch(target, "click")
+    }
+    expect(secondary).toHaveBeenCalledTimes(1)
+    expect(primary).toHaveBeenCalledTimes(1)
+  } finally {
+    cleanup()
+  }
+})

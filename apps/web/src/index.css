@@ -33,12 +33,22 @@
   }
 }
 
-[data-clickable-row] {
+.desk :is([data-clickable-row], .bookingRow, a.metricRow, a.saleRecord) {
   cursor: pointer;
-}
 
-@media (hover: hover) {
-  .desk [data-clickable-row]:hover {
+  &:has(:focus-visible),
+  &:focus-visible {
+    background-color: var(--subtle);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: color-mix(in srgb, var(--hover) 65%, var(--surface));
+    }
+  }
+
+  &:active:not(:has(:where(a, button, input, select, textarea, label):not([data-row-action]):is(:active, [data-open]))),
+  &.bookingRow:active {
     background-color: var(--hover);
   }
 }

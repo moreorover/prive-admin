@@ -133,9 +133,6 @@
   & .salesLedger tbody tr {
     position: relative;
   }
-  & .salesLedger tbody tr:is(:hover, :focus-within) {
-    background: var(--subtle);
-  }
   & .salesLedger .openSale {
     color: var(--ink);
   }

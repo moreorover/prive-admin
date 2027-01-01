@@ -114,7 +114,6 @@
   }
   & .saleRecord:hover {
     text-decoration: none;
-    background: var(--subtle);
   }
   & .saleRecord:hover strong {
     text-decoration: underline;

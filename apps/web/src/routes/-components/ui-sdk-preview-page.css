@@ -368,9 +368,6 @@
     place-items: center;
     color: var(--muted);
   }
-  & .bookingRow:hover {
-    background: var(--hover);
-  }
   & .bookingRow a:hover {
     color: var(--accent);
   }

@@ -142,9 +142,6 @@
     background: var(--subtle);
     min-height: 50px;
   }
-  & .details .detailLine:not(:has(h2), .net):hover {
-    background: var(--subtle);
-  }
   & .detailLine button {
     padding: 5px 8px;
     min-height: var(--control-size);
@@ -295,9 +292,6 @@
   }
   & th:last-child {
     width: 96px;
-  }
-  & tbody tr:hover {
-    background: var(--subtle);
   }
   & small {
     display: block;

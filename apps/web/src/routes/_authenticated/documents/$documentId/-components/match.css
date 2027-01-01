@@ -25,9 +25,6 @@
     padding: 10px var(--gutter);
     border-top: 1px solid var(--line);
   }
-  & .matchRow:hover {
-    background: var(--hover);
-  }
   & .matchRows {
     border-bottom: 1px solid var(--line);
   }

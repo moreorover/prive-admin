@@ -186,9 +186,6 @@
     font-weight: 600;
     background: var(--subtle);
   }
-  & .accountReports tbody tr:hover {
-    background: var(--hover);
-  }
   & .reportLinks {
     padding: 10px var(--gutter);
     gap: 10px 20px;
@@ -235,10 +232,6 @@
     display: block;
     font-weight: 400;
     margin-top: 3px;
-  }
-  & .entityTable tbody tr:is(:hover, :focus-within),
-  & .salonRow:is(:hover, :focus-within) {
-    background: var(--subtle);
   }
   & .salonRow {
     display: flex;

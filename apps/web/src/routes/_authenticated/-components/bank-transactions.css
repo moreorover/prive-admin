@@ -46,7 +46,7 @@
   & .ledger th:last-child {
     width: calc(50px + var(--gutter));
   }
-  & .ledger tbody tr:is(:hover, :focus-within, [data-active="true"]) {
+  & .ledger tbody tr[data-active="true"] {
     background: var(--subtle);
   }
   & .ledgerParty button,

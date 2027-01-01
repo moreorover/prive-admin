@@ -224,9 +224,6 @@
   & td {
     border-top: 1px solid var(--line);
   }
-  & tbody tr:hover {
-    background: var(--hover);
-  }
   & td .opMuted {
     display: block;
   }
