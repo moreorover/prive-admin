@@ -2,6 +2,7 @@ import { Outlet } from "@tanstack/react-router"
 import { lazy, useEffect } from "react"
 
 import { LocaleProvider } from "@/lib/locale-context"
+import { usePageScrollRestoration } from "@/lib/use-scroll-restoration"
 
 const TanStackRouterDevtools =
   process.env.NODE_ENV === "production"
@@ -13,6 +14,7 @@ const TanStackRouterDevtools =
       )
 
 export function RootComponent() {
+  usePageScrollRestoration()
   const locale = navigator.language || "en-US"
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
 

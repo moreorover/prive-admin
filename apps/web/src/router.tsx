@@ -10,6 +10,7 @@ export const router = createTanStackRouter({
   routeTree,
   history: withReturnNavigation(createBrowserHistory()),
   scrollRestoration: true,
+  scrollRestorationBehavior: "instant",
   defaultPreload: "intent",
   defaultPreloadStaleTime: 30_000,
   context: { queryClient, trpc },
