@@ -10,6 +10,7 @@ import {
   type BankAttachmentExportProps,
   type ExportAccount,
 } from "@/components/bank-transactions/bank-attachment-export"
+import { Results, EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { type Currency, formatMinor } from "@/lib/currency"
 import { HeadingBar, Toolbar } from "@/routes/-components/console-layout"
@@ -55,6 +56,7 @@ export function DocumentsPage({
   status,
   page,
   documentsQuery,
+  onRetry,
   uploadDocument,
   unassignPending,
   removePending,
@@ -72,6 +74,7 @@ export function DocumentsPage({
   status: DocumentStatus
   page: number
   documentsQuery: DocumentsQueryResult
+  onRetry?: () => void
   uploadDocument: (file: File) => Promise<unknown>
   unassignPending: boolean
   removePending: boolean
@@ -110,7 +113,7 @@ export function DocumentsPage({
       )}
       <HeadingBar
         title="Documents"
-        count={`${totalCount} document${totalCount === 1 ? "" : "s"}`}
+        count={documentsQuery.data ? `${totalCount} document${totalCount === 1 ? "" : "s"}` : undefined}
         actions={
           <div className="opRow documentActions">
             <BankAttachmentExport {...exportAction} accounts={accounts} />
@@ -133,26 +136,27 @@ export function DocumentsPage({
       </Toolbar>
 
       <div className="opResults">
-        {documentsQuery.isFetching && (
-          <span role="status" className="opMuted">
-            Updating…
-          </span>
-        )}
-        {documentsQuery.isError ? (
-          <span className="opError">Unable to load documents.</span>
-        ) : documents.length > 0 ? (
-          <div className="opTable">
-            <DocumentsTable
-              documents={documents}
-              unassignPending={unassignPending}
-              removePending={removePending}
-              onUnassign={onUnassign}
-              onRemove={onDeleting}
-            />
-          </div>
-        ) : (
-          <span className="opMuted">No {status === "all" ? "" : `${status} `}documents.</span>
-        )}
+        <Results
+          resource="documents"
+          ready={!!documentsQuery.data}
+          failed={documentsQuery.isError}
+          updating={documentsQuery.isFetching}
+          onRetry={onRetry}
+        >
+          {documents.length > 0 ? (
+            <div className="opTable">
+              <DocumentsTable
+                documents={documents}
+                unassignPending={unassignPending}
+                removePending={removePending}
+                onUnassign={onUnassign}
+                onRemove={onDeleting}
+              />
+            </div>
+          ) : (
+            <EmptyState>No {status === "all" ? "" : `${status} `}documents.</EmptyState>
+          )}
+        </Results>
       </div>
 
       {totalCount > PAGE_SIZE ? (

@@ -53,6 +53,7 @@ function RouteComponent() {
       status={status}
       page={page}
       documentsQuery={documentsQuery}
+      onRetry={() => void documentsQuery.refetch()}
       exportAction={exportAction}
       accounts={exportAccounts}
       deleting={deleting}

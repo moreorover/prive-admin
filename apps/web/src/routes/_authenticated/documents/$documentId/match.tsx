@@ -48,6 +48,9 @@ function RouteComponent() {
     <DocumentMatchPage
       page={page}
       documentQuery={documentQuery}
+      retryDocument={() => void documentQuery.refetch()}
+      retryCandidates={() => void matchCandidatesQuery.refetch()}
+      candidatesFetching={matchCandidatesQuery.isFetching}
       matchCandidatesData={matchCandidatesQuery.data}
       matchCandidatesIsError={matchCandidatesQuery.isError}
       assignPending={assign.isPending}

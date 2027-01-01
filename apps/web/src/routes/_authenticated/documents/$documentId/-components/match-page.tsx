@@ -1,10 +1,9 @@
-import type { ReactNode } from "react"
-
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
 import { attachmentPreviewUrl } from "@/components/attachment-preview"
+import { Results, EmptyState } from "@/components/page-state"
 import {
   filterDocumentMatchCandidates,
   formatCandidateAmount,
@@ -32,6 +31,7 @@ type DocumentQuery = {
       }
     | undefined
   isPending: boolean
+  isFetching?: boolean
   isError: boolean
 }
 
@@ -40,6 +40,9 @@ export function DocumentMatchPage({
   documentQuery,
   matchCandidatesData,
   matchCandidatesIsError,
+  retryDocument,
+  retryCandidates,
+  candidatesFetching,
   assignError,
   assignPending,
   onAssign,
@@ -49,6 +52,9 @@ export function DocumentMatchPage({
   documentQuery: DocumentQuery
   matchCandidatesData: DocumentMatchCandidate[] | undefined
   matchCandidatesIsError: boolean
+  retryDocument?: () => void
+  retryCandidates?: () => void
+  candidatesFetching?: boolean
   assignError?: string
   assignPending: boolean
   onAssign: (entryId: string) => void
@@ -78,8 +84,6 @@ export function DocumentMatchPage({
     setFilters((currentFilters) => ({ ...currentFilters, ...nextFilters }))
   }
 
-  const pageIsLoading = documentQuery.isPending
-
   return (
     <div className="opScreen recordPage">
       <div className="recordHeading">
@@ -89,10 +93,14 @@ export function DocumentMatchPage({
         <h1>Match document</h1>
       </div>
       <FormError message={assignError} />
-      <BoxWithLoader visible={pageIsLoading}>
-        {documentQuery.isError ? (
-          <span className="opError">Unable to load document.</span>
-        ) : document ? (
+      <Results
+        resource="document"
+        ready={!!document}
+        failed={documentQuery.isError}
+        updating={documentQuery.isFetching}
+        onRetry={retryDocument}
+      >
+        {document ? (
           <div className="matchDesk">
             <div>
               <div className="opStack">
@@ -154,62 +162,51 @@ export function DocumentMatchPage({
                   />
                 </div>
 
-                {matchCandidatesIsError ? (
-                  <span className="opError">Unable to load match candidates.</span>
-                ) : (
-                  <>
-                    <div className="opBetween">
-                      <span className="opBold">Pending entries</span>
-                      <span className="opMuted">
-                        {start}-{end} of {candidatesTotalCount} shown
-                      </span>
+                <Results
+                  resource="match candidates"
+                  ready={!!matchCandidatesData}
+                  failed={matchCandidatesIsError}
+                  updating={candidatesFetching}
+                  onRetry={retryCandidates}
+                >
+                  <div className="opBetween">
+                    <span className="opBold">Pending entries</span>
+                    <span className="opMuted">
+                      {start}-{end} of {candidatesTotalCount} shown
+                    </span>
+                  </div>
+
+                  {filteredCandidates.length > 0 ? (
+                    <div className="matchRows">
+                      {filteredCandidates.map((candidate) => (
+                        <CandidateRow
+                          key={candidate.id}
+                          candidate={candidate}
+                          assignPending={assignPending}
+                          disabled={!!document.bankStatementEntryId}
+                          onMatch={() => onAssign(candidate.id)}
+                        />
+                      ))}
                     </div>
+                  ) : (
+                    <EmptyState compact>
+                      {candidates.length > 0
+                        ? "No candidates match these filters."
+                        : "No pending entries on this page."}
+                    </EmptyState>
+                  )}
 
-                    {filteredCandidates.length > 0 ? (
-                      <div className="matchRows">
-                        {filteredCandidates.map((candidate) => (
-                          <CandidateRow
-                            key={candidate.id}
-                            candidate={candidate}
-                            assignPending={assignPending}
-                            disabled={!!document.bankStatementEntryId}
-                            onMatch={() => onAssign(candidate.id)}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="opMuted">
-                        {candidates.length > 0
-                          ? "No candidates match these filters."
-                          : "No pending entries on this page."}
-                      </span>
-                    )}
-
-                    {totalPages > 1 ? (
-                      <div className="opEnd">
-                        <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
-                      </div>
-                    ) : null}
-                  </>
-                )}
+                  {totalPages > 1 ? (
+                    <div className="opEnd">
+                      <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
+                    </div>
+                  ) : null}
+                </Results>
               </div>
             </div>
           </div>
         ) : null}
-      </BoxWithLoader>
-    </div>
-  )
-}
-
-function BoxWithLoader({ visible, children }: { visible: boolean; children: ReactNode }) {
-  return (
-    <div style={{ position: "relative" }}>
-      {visible && (
-        <span role="status" className="opMuted">
-          Updating…
-        </span>
-      )}
-      {children}
+      </Results>
     </div>
   )
 }
