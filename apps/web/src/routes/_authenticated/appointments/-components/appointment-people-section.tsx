@@ -1,9 +1,14 @@
-import { IconCash, IconUsers } from "@tabler/icons-react"
+import { IconCash } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
 import type { Customer, DetailProps } from "./appointment-detail-page"
 export function CustomerLink({ customer }: { customer: Customer }) {
-  return <a href={"/customers/" + customer.id}>{customer.name}</a>
+  return (
+    <Link to="/customers/$customerId/appointments" params={{ customerId: customer.id }}>
+      {customer.name}
+    </Link>
+  )
 }
 export function AppointmentPeopleSection({
   appointment: a,
@@ -14,7 +19,7 @@ export function AppointmentPeopleSection({
 }) {
   function person(customer: Customer) {
     return (
-      <div key={customer.id} className="detailLine">
+      <div key={customer.id} className="visitPerson">
         <CustomerLink customer={customer} />
         <Button
           aria-label={"New transaction for " + customer.name}
@@ -27,26 +32,29 @@ export function AppointmentPeopleSection({
     )
   }
   return (
-    <article>
-      <div className="detailLine">
-        <h2>Master</h2>
-        <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
-          Change
-        </Button>
+    <>
+      <div>
+        <div className="staffHeading">
+          <h2>Master</h2>
+          <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
+            Change
+          </Button>
+        </div>
+        {person(a.master)}
       </div>
-      {person(a.master)}
-      <div className="detailLine">
-        <h2>Personnel</h2>
-        <Button aria-label="Pick personnel" onClick={() => onPanel({ kind: "people" })}>
-          <IconUsers size={15} />
-          Pick
-        </Button>
+      <div>
+        <div className="staffHeading">
+          <h2>Personnel</h2>
+          <Button aria-label="Pick personnel" onClick={() => onPanel({ kind: "people" })}>
+            Pick
+          </Button>
+        </div>
+        {a.personnel.length ? (
+          a.personnel.map((p) => person({ id: p.personnelId, name: p.personnel.name }))
+        ) : (
+          <span>No personnel assigned.</span>
+        )}
       </div>
-      {a.personnel.length ? (
-        a.personnel.map((p) => person({ id: p.personnelId, name: p.personnel.name }))
-      ) : (
-        <div className="detailLine">No personnel assigned.</div>
-      )}
-    </article>
+    </>
   )
 }

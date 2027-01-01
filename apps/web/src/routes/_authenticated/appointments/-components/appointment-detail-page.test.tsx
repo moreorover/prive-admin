@@ -1,7 +1,12 @@
 import type { ComponentProps } from "react"
 
+// @vitest-environment happy-dom
+import { createAgent } from "@ui-sdk/react/agent"
 import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { createElement } from "react"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vite-plus/test"
 
@@ -25,7 +30,7 @@ const appointment = {
   notes: [],
 }
 
-function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof AppointmentDetailPage>> = {}) {
+function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailPage>> = {}) {
   const detailData = {
     appointment,
     appointmentQueryOptions: { queryKey: ["appointment", "appointment-1"] },
@@ -66,19 +71,40 @@ function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof Appoin
     onLinkPersonnel: () => {},
   } satisfies ComponentProps<typeof AppointmentDetailPage>
 
-  return renderToStaticMarkup(
-    createElement(
-      LocaleProvider,
-      { value: { locale: "en-US", timeZone: "UTC" } },
-      createElement(AppointmentDetailPage, {
-        ...defaultProps,
-        ...props,
-      } as ComponentProps<typeof AppointmentDetailPage>),
-    ),
+  return (
+    <LocaleProvider value={{ locale: "en-US", timeZone: "UTC" }}>
+      <AppointmentDetailPage {...defaultProps} {...props} />
+    </LocaleProvider>
   )
+}
+function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof AppointmentDetailPage>> = {}) {
+  return renderToStaticMarkup(appointmentPage(props))
 }
 
 describe("AppointmentDetailPage", () => {
+  it("opens the right editor for the appointment, staff and client", async () => {
+    const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
+    const host = document.body.appendChild(document.createElement("div"))
+    const root = createRoot(host)
+    try {
+      flushSync(() => root.render(appointmentPage({ onPanel })))
+      const agent = createAgent()
+      for (const [ref, panel] of [
+        ["Edit appointment", { kind: "edit" }],
+        ["Change master", { kind: "master" }],
+        ["Pick personnel", { kind: "people" }],
+        ["New transaction for Master One", { kind: "newTx", customer: appointment.master }],
+        ["New transaction for Client One", { kind: "newTx", customer: appointment.client }],
+        ["Assign hair", { kind: "assign" }],
+      ] as const) {
+        expect((await agent.act({ steps: [{ ref, action: "press" }] })).ok).toBe(true)
+        expect(onPanel).toHaveBeenLastCalledWith(panel)
+      }
+    } finally {
+      root.unmount()
+      host.remove()
+    }
+  })
   it("shows signed appointment totals regardless of the visible transaction page", () => {
     const html = renderAppointmentDetailPage({
       financeTotals: [
@@ -100,14 +126,14 @@ describe("AppointmentDetailPage", () => {
     "pick-personnel-modal.tsx",
     "appointment-edit-modals.tsx",
   ])("keeps server state in the route owner for %s", (file) => {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8")
+    const source = readFileSync(resolve(import.meta.dirname, file), "utf8")
     expect(source).not.toMatch(/\b(useQuery|useQueries|useSuspenseQuery|useMutation|use\w+Actions)\s*\(/)
     expect(source).not.toMatch(/from ["'](@\/utils\/trpc|@tanstack\/react-query)["']/)
     expect(source).not.toMatch(/from ["'].*\/-actions\//)
   })
 
   it("clears master search before opening the change master dialog", () => {
-    const source = readFileSync(new URL("../$appointmentId.tsx", import.meta.url), "utf8")
+    const source = readFileSync(resolve(import.meta.dirname, "../$appointmentId.tsx"), "utf8")
 
     expect(source).toMatch(/setMasterSearch\(""\)[\s\S]*setPanel\(next\)/)
   })

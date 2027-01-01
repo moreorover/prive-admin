@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconPencil, IconCalendarEvent, IconMapPin } from "@tabler/icons-react"
+import { IconArrowLeft, IconPencil, IconCalendarEvent } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
@@ -73,31 +73,33 @@ export function AppointmentDetailPage(props: DetailProps) {
             </Link>
             <h1>{a?.name ?? "Appointment unavailable"}</h1>
             {a && (
-              <Button onClick={() => onPanel({ kind: "edit" })}>
-                <IconPencil size={15} /> Edit appointment
+              <Button className="primary" onClick={() => onPanel({ kind: "edit" })}>
+                <IconPencil size={15} />
+                Edit appointment
               </Button>
             )}
           </div>
           {a && (
             <>
-              <div className="detailGrid">
-                <div>
-                  <div className="facts">
-                    <CustomerLink customer={a.client} />
-                    <span>
-                      <IconCalendarEvent size={16} />
-                      {start.format("ddd, D MMM YYYY · HH:mm")}
-                    </span>
-                    <span>
-                      <IconMapPin size={16} />
-                      {a.salon.name}
-                    </span>
-                  </div>
-                  <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
-                  <AppointmentNotesCard notes={a.notes} />
-                </div>
-                <DetailLedger {...props} />
+              <div className="visitDate">
+                <IconCalendarEvent size={19} />
+                <time dateTime={start.toISOString()}>
+                  {start.format("ddd, D MMM YYYY")} · {start.format("HH:mm")}
+                </time>
               </div>
+              <div className="visitSummary">
+                <div>
+                  <h2>Client</h2>
+                  <CustomerLink customer={a.client} />
+                </div>
+                <div>
+                  <h2>Salon</h2>
+                  <strong>{a.salon.name}</strong>
+                </div>
+                <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
+              </div>
+              <DetailLedger {...props} />
+              <AppointmentNotesCard notes={a.notes} />
               {panel && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
             </>
           )}

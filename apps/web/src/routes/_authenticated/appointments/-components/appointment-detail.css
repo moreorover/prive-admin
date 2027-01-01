@@ -17,30 +17,99 @@
   & .details a:hover {
     text-decoration: underline;
   }
-  & > main > section.details {
-    padding: 0 0 40px;
-  }
   & .visitHeading {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 16px var(--gutter);
-    border-bottom: 1px solid var(--line);
-  }
-  & .visitHeading h1 {
-    flex: 1 1 200px;
-    min-width: 0;
+    gap: 10px 12px;
+    margin-bottom: 20px;
   }
   & .visitHeading a {
-    padding-inline-end: 12px;
-    border-inline-end: 1px solid var(--line);
+    grid-column: 1/-1;
+    justify-self: start;
   }
-  & .details h2 {
+  & .visitDate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    min-height: var(--control-size);
+  }
+  & .visitDate time {
+    font: inherit;
+  }
+  & .visitSummary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 12px 0 20px;
+  }
+  & .visitSummary > div {
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  & .visitSummary h2 {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: normal;
+    color: var(--muted);
+    line-height: 24px;
+  }
+  & .visitSummary strong {
+    color: var(--ink);
+  }
+  & .visitSummary a,
+  & .visitSummary strong {
+    font-size: 14px;
+  }
+  & .visitPerson,
+  & .staffHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  & .visitSummary button {
+    min-height: 26px;
+    padding: 2px 6px;
+    border-color: transparent;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    margin-inline-end: -6px;
+  }
+  & .visitPerson button {
+    flex: none;
+    color: var(--muted);
+  }
+  & .visitPerson + .visitPerson {
+    margin-top: 4px;
+  }
+  & .visitSummary > div > :nth-child(2) {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+  }
+  & .details article {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 0;
+    margin-bottom: 20px;
+  }
+  & .details article > :first-child {
+    border-radius: 7px 7px 0 0;
+  }
+  & .details article > :last-child {
+    border-radius: 0 0 7px 7px;
+  }
+  & .details article h2 {
     font-size: 15px;
   }
-  & .facts,
-  & .facts span,
   & .rowActions,
   & .hairValues,
   & .personList label,
@@ -50,18 +119,6 @@
     align-items: center;
     gap: 6px;
   }
-  & .facts {
-    display: grid;
-    gap: 8px;
-    padding: 16px var(--gutter);
-    color: var(--ink);
-    border-bottom: 1px solid var(--line);
-  }
-  & .detailGrid {
-    display: grid;
-    grid-template-columns: 268px minmax(0, 1fr);
-  }
-  & .detailGrid > div,
   & .entry,
   & .personList {
     display: grid;
@@ -73,10 +130,6 @@
     flex: 1;
     gap: 3px;
     justify-items: start;
-  }
-  & .details article {
-    border-bottom: 1px solid var(--line);
-    min-width: 0;
   }
   & .detailLine {
     padding: 9px var(--gutter);
@@ -92,11 +145,7 @@
     background: var(--subtle);
     min-height: 50px;
   }
-  & .detailGrid > div:first-child {
-    background: var(--subtle);
-    border-inline-end: 1px solid var(--line);
-  }
-  & .detailGrid > div:last-child .detailLine:not(:has(h2), .net):hover {
+  & .details .detailLine:not(:has(h2), .net):hover {
     background: var(--subtle);
   }
   & .detailLine button {
@@ -196,53 +245,56 @@
     text-align: left;
   }
 }
-@container schedule (max-width:760px) {
-  .desk .visitHeading {
-    gap: 8px;
-    padding-block: 10px;
-  }
-  .desk .visitHeading h1 {
-    font-size: 19px;
-    order: 3;
-    flex-basis: 100%;
-  }
-  .desk .visitHeading a {
-    border: 0;
-    margin-inline-end: auto;
-    padding: 0;
-  }
-  .desk .details .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    padding-block: 10px;
-  }
-  .desk .detailGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .desk .detailGrid > div:first-child {
-    display: contents;
-  }
-
-  .desk .detailGrid > div:first-child > article:last-child {
-    order: 3;
+@container schedule (max-width:900px) {
+  .desk .visitSummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container schedule (max-width:460px) {
-  .desk .detailLine {
-    padding-block: 9px;
-    gap: 6px;
+@container schedule (max-width:740px) {
+  .desk .visitHeading {
+    margin-bottom: 14px;
   }
-  .desk .detailLine .entry {
-    min-width: 38%;
-  }
-  .desk .detailLine h2 {
+  .desk .visitDate {
     font-size: 15px;
+    min-height: 0;
   }
-  .desk .facts {
+  .desk .visitSummary {
+    margin: 10px 0 14px;
+  }
+  .desk .visitSummary > div {
+    padding: 6px 10px;
+  }
+  .desk .visitSummary button {
+    min-height: 36px;
+  }
+  .desk .visitPerson button {
+    min-width: 36px;
+  }
+  .desk .visitSummary a,
+  .desk .visitSummary strong {
     font-size: 13px;
+  }
+}
+@container schedule (max-width:520px) {
+  .desk .visitHeading h1 {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .desk .visitHeading a {
+    grid-column: 1;
+  }
+  .desk .visitHeading button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .desk .detailLine {
+    padding: 9px 10px;
+    gap: 6px;
   }
   .desk .detailLine button {
     font-size: 12px;
+  }
+  .desk .visitSummary > div {
+    padding-inline: 8px;
   }
 }

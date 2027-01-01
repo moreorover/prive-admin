@@ -75,7 +75,11 @@ export function DetailLedger({
       <article>
         <div className="detailLine">
           <h2>Transactions</h2>
-          <Button className="primary" onClick={() => onPanel({ kind: "newTx", customer: a.client })}>
+          <Button
+            aria-label={"New transaction for " + a.client.name}
+            className="primary"
+            onClick={() => onPanel({ kind: "newTx", customer: a.client })}
+          >
             <IconPlus size={15} />
             New transaction
           </Button>
