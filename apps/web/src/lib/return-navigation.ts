@@ -35,6 +35,25 @@ function page(pathname: string) {
   return { key: `/${resource}/${id}`, label }
 }
 
+export function routeFeedback(pathname: string) {
+  const path = pathname.replace(/\/$/, "")
+  const item = getActiveAppNavItem(path)
+  const detail = page(path)
+  const label = detail?.label ?? item?.label ?? (path === "/profile" ? "Profile" : undefined)
+  const resource = path === "/cash" ? "cash transactions" : (label?.toLowerCase() ?? "this page")
+  if (detail && item) {
+    const record = detail.account || (detail.label && Object.values(detailLabels).includes(detail.label))
+    return {
+      resource: record ? resource + " details" : resource,
+      href: item.to,
+      action: "Back to " + item.label.toLowerCase(),
+    }
+  }
+  return path === "/dashboard"
+    ? { resource, href: "/calendar", action: "Go to calendar" }
+    : { resource, href: "/dashboard", action: "Back to dashboard" }
+}
+
 function destination(location: HistoryLocation): Destination | undefined {
   const label = page(location.pathname)?.label ?? getActiveAppNavItem(location.pathname)?.label
   if (label) return { href: location.href, label, index: location.state.__TSR_index }

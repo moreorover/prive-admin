@@ -1,6 +1,7 @@
 import { useQueryErrorResetBoundary } from "@tanstack/react-query"
 import {
   useRouter,
+  useLocation,
   type ErrorComponentProps,
   createBrowserHistory,
   createRouter as createTanStackRouter,
@@ -9,7 +10,7 @@ import {
 import Loader from "./components/loader"
 import { LoadError } from "./components/page-state"
 import { NotFoundPage } from "./components/router-fallbacks"
-import { withReturnNavigation } from "./lib/return-navigation"
+import { routeFeedback, withReturnNavigation } from "./lib/return-navigation"
 import { routeTree } from "./routeTree.gen"
 import { queryClient, trpc } from "./utils/trpc"
 
@@ -21,7 +22,7 @@ export const router = createTanStackRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 30_000,
   context: { queryClient, trpc },
-  defaultPendingComponent: () => <Loader />,
+  defaultPendingComponent: PagePending,
   defaultErrorComponent: PageFailure,
   defaultNotFoundComponent: NotFoundPage,
 })
@@ -32,8 +33,14 @@ declare module "@tanstack/react-router" {
   }
 }
 
+function PagePending() {
+  const { resource } = routeFeedback(useLocation({ select: (location) => location.pathname }))
+  return <Loader label={`Loading ${resource}…`} />
+}
+
 function PageFailure({ reset }: ErrorComponentProps) {
   const router = useRouter()
+  const { resource, href, action } = routeFeedback(useLocation({ select: (location) => location.pathname }))
   const boundary = useQueryErrorResetBoundary()
   return (
     <div className="pageFailure">
@@ -43,9 +50,9 @@ function PageFailure({ reset }: ErrorComponentProps) {
           return router.invalidate().then(reset)
         }}
       >
-        Could not load this page.
+        Could not load {resource}.
       </LoadError>
-      <a href="/dashboard">Back to dashboard</a>
+      <a href={href}>{action}</a>
     </div>
   )
 }

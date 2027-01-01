@@ -5,7 +5,7 @@ import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { it, expect } from "vite-plus/test"
 
-import { withReturnNavigation, returnTarget } from "@/lib/return-navigation"
+import { routeFeedback, withReturnNavigation, returnTarget } from "@/lib/return-navigation"
 
 import { BackLink } from "./back-link"
 import { NavigationContext } from "./navigation-context"
@@ -80,4 +80,15 @@ it("leaves direct visits and sign-in redirects to the fallback link", () => {
   history.push("/login")
   history.push("/appointments/b")
   expect(returnTarget(history, history.location)).toBeUndefined()
+})
+
+it("names failed routes without exposing IDs and offers a different destination", () => {
+  expect(routeFeedback("/dashboard/")).toEqual({ resource: "dashboard", href: "/calendar", action: "Go to calendar" })
+  expect(routeFeedback("/customers/record-id/notes")).toEqual({
+    resource: "customer details",
+    href: "/customers",
+    action: "Back to customers",
+  })
+  expect(routeFeedback("/bank-transactions").resource).toBe("bank transactions")
+  expect(routeFeedback("/unknown/private-id").resource).toBe("this page")
 })
