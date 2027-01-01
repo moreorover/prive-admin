@@ -67,7 +67,17 @@ export function AppointmentDetailPage(props: DetailProps) {
               <IconArrowLeft size={15} />
               Appointments
             </Link>
-            <h1>{a?.name ?? "Appointment unavailable"}</h1>
+            <div className="visitTitle">
+              <h1>{a?.name ?? "Appointment unavailable"}</h1>
+              {a && (
+                <div className="visitDate">
+                  <IconCalendarEvent size={19} />
+                  <time dateTime={start.toISOString()}>
+                    {start.format("ddd, D MMM YYYY")} · {start.format("HH:mm")}
+                  </time>
+                </div>
+              )}
+            </div>
             {a && (
               <Button className="primary" onClick={() => onPanel({ kind: "edit" })}>
                 <IconPencil size={15} />
@@ -77,23 +87,19 @@ export function AppointmentDetailPage(props: DetailProps) {
           </div>
           {a && (
             <>
-              <div className="visitDate">
-                <IconCalendarEvent size={19} />
-                <time dateTime={start.toISOString()}>
-                  {start.format("ddd, D MMM YYYY")} · {start.format("HH:mm")}
-                </time>
-              </div>
-              <div className="visitSummary">
+              <dl className="visitSummary" aria-label="Appointment details">
                 <div>
-                  <h2>Client</h2>
-                  <CustomerLink customer={a.client} />
+                  <dt>Client</dt>
+                  <dd>
+                    <CustomerLink customer={a.client} />
+                  </dd>
                 </div>
                 <div>
-                  <h2>Salon</h2>
-                  <strong>{a.salon.name}</strong>
+                  <dt>Salon</dt>
+                  <dd>{a.salon.name}</dd>
                 </div>
                 <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
-              </div>
+              </dl>
               <DetailLedger {...props} />
               <AppointmentNotesCard notes={a.notes} />
               {panel && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}

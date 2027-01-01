@@ -34,26 +34,28 @@ export function AppointmentPeopleSection({
   return (
     <>
       <div>
-        <div className="staffHeading">
-          <h2>Master</h2>
+        <dt>Master</dt>
+        <dd>{person(a.master)}</dd>
+        <dd>
           <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
             Change
           </Button>
-        </div>
-        {person(a.master)}
+        </dd>
       </div>
       <div>
-        <div className="staffHeading">
-          <h2>Personnel</h2>
+        <dt>Personnel</dt>
+        <dd>
+          {a.personnel.length ? (
+            a.personnel.map((p) => person({ id: p.personnelId, name: p.personnel.name }))
+          ) : (
+            <span>Unassigned</span>
+          )}
+        </dd>
+        <dd>
           <Button aria-label="Pick personnel" onClick={() => onPanel({ kind: "people" })}>
             Pick
           </Button>
-        </div>
-        {a.personnel.length ? (
-          a.personnel.map((p) => person({ id: p.personnelId, name: p.personnel.name }))
-        ) : (
-          <span>No personnel assigned.</span>
-        )}
+        </dd>
       </div>
     </>
   )

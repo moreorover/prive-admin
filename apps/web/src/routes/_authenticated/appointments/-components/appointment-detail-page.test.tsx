@@ -79,6 +79,16 @@ describe("AppointmentDetailPage", () => {
     const root = createRoot(host)
     try {
       flushSync(() => root.render(appointmentPage({ onPanel })))
+      const summary = host.querySelector('dl[aria-label="Appointment details"]')
+      expect(Array.from(summary!.querySelectorAll("dt"), (term) => term.textContent)).toEqual([
+        "Client",
+        "Salon",
+        "Master",
+        "Personnel",
+      ])
+      expect(summary?.textContent).toContain(appointment.client.name)
+      expect(summary?.textContent).toContain(appointment.salon.name)
+      expect(summary?.textContent).toContain(appointment.master.name)
       const agent = createAgent()
       for (const [ref, panel] of [
         ["Edit appointment", { kind: "edit" }],
