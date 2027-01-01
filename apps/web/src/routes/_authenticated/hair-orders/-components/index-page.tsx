@@ -5,6 +5,7 @@ import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import dayjs from "dayjs"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 
 import { pageSize, type OrderSearch } from "../-data/order-list"
@@ -93,9 +94,9 @@ export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen
           </thead>
           <tbody>
             {data?.items.map((order) => (
-              <tr key={order.id} data-return-row={order.id}>
+              <tr key={order.id} {...clickableRow} data-return-row={order.id}>
                 <th scope="row">
-                  <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: order.id }}>
+                  <Link data-row-action="" to="/hair-orders/$hairOrderId" params={{ hairOrderId: order.id }}>
                     #{order.uid}
                     <IconChevronRight aria-hidden size={15} />
                   </Link>

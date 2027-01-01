@@ -6,6 +6,7 @@ import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 import { useState } from "react"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { FormActions } from "@/routes/-components/form-actions"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
@@ -68,10 +69,10 @@ export function CustomerAppointmentsPage(props: Props) {
           </thead>
           <tbody>
             {data.items.map((a) => (
-              <tr key={a.id} data-return-row={a.id}>
+              <tr key={a.id} {...clickableRow} data-return-row={a.id}>
                 <td>{dayjs(a.startsAt).format("D MMM YYYY · HH:mm")}</td>
                 <th scope="row">
-                  <Link to="/appointments/$appointmentId" params={{ appointmentId: a.id }}>
+                  <Link data-row-action="" to="/appointments/$appointmentId" params={{ appointmentId: a.id }}>
                     {a.name}
                     <IconChevronRight aria-hidden size={15} />
                   </Link>

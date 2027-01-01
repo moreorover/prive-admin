@@ -8,6 +8,7 @@ import type { StatementEntry } from "@/components/bank-transactions/types"
 
 import Loader from "@/components/loader"
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
+import { clickableRow } from "@/lib/clickable-row"
 
 import type { BankTransactionsPage } from "./bank-transactions-page"
 
@@ -55,14 +56,14 @@ function EntryRow({ entry, position, review }: RowProps) {
   const date = dayjs(entry.date)
   const counterparty = entry.counterpartyName || entry.purpose || "Transaction details"
   return (
-    <tr data-active={review.openAttachmentEntryId === entry.id}>
+    <tr {...clickableRow} data-active={review.openAttachmentEntryId === entry.id}>
       <td className="ledgerDate">
         <time dateTime={entry.date}>
           {date.format("D MMM")} <small>{date.format("YYYY")}</small>
         </time>
       </td>
       <td className="ledgerParty">
-        <Button aria-haspopup="dialog" onClick={open}>
+        <Button data-row-action="" aria-haspopup="dialog" onClick={open}>
           <strong>{counterparty}</strong>
           {entry.counterpartyName && entry.purpose && <small>{entry.purpose}</small>}
         </Button>

@@ -1,6 +1,8 @@
 import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
+import { clickableRow } from "@/lib/clickable-row"
+
 export function SalonsTab({
   salons,
   entityId,
@@ -22,12 +24,13 @@ export function SalonsTab({
       <div className="entitySalons">
         {salons.length ? (
           salons.map((s) => (
-            <div key={s.id} data-return-row={s.id} className="salonRow">
+            <div key={s.id} {...clickableRow} data-return-row={s.id} className="salonRow">
               <div className="salonName">
                 <strong>{s.name}</strong>
                 <small>{s.address || "—"}</small>
               </div>
               <Link
+                data-row-action=""
                 to="/salons/$salonId"
                 params={{ salonId: s.id }}
                 search={{ entityId }}

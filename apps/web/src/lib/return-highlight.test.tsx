@@ -12,6 +12,7 @@ import { Button } from "@ui-sdk/react/button"
 import { createRoot } from "react-dom/client"
 import { it, expect, vi } from "vite-plus/test"
 
+import { clickableRow } from "./clickable-row"
 import { installReturnHighlight } from "./return-highlight"
 import { withReturnNavigation, returnTarget } from "./return-navigation"
 
@@ -35,8 +36,9 @@ it("highlights the exact source on nested returns, including a calendar button a
     component: () => (
       <main>
         {["first", "second"].map((id) => (
-          <div key={id} data-return-row={id}>
-            <Link to="/customers/$customerId/appointments" params={{ customerId: "one" }}>
+          <div key={id} {...clickableRow} data-return-row={id}>
+            <span>Details</span>
+            <Link data-row-action="" to="/customers/$customerId/appointments" params={{ customerId: "one" }}>
               {id}
             </Link>
           </div>
@@ -63,7 +65,7 @@ it("highlights the exact source on nested returns, including a calendar button a
     expect((await agent.act({ steps: [{ ref: "Open visit", action: "press" }] })).ok).toBe(true)
     await vi.waitFor(() => expect(host.querySelectorAll("a")).toHaveLength(2))
     expect(highlighted()).toEqual([])
-    host.querySelectorAll("a")[1]!.click()
+    host.querySelectorAll<HTMLElement>("main span")[1]!.click()
     await vi.waitFor(() => expect(host.textContent).toBe("Customer"))
     history.back()
     await vi.waitFor(() => expect(highlighted()).toEqual(["second"]))

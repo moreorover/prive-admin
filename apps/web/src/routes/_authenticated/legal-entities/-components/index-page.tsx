@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
 import { LEGAL_ENTITY_SECTIONS } from "@/lib/legal-entity-navigation"
 
@@ -101,9 +102,13 @@ export function LegalEntitiesIndex({
             </thead>
             <tbody>
               {rows.map((e) => (
-                <tr key={e.id} data-return-row={e.id}>
+                <tr key={e.id} {...clickableRow} data-return-row={e.id}>
                   <th scope="row">
-                    <Link to="/legal-entities/$legalEntityId/overview" params={{ legalEntityId: e.id }}>
+                    <Link
+                      data-row-action=""
+                      to="/legal-entities/$legalEntityId/overview"
+                      params={{ legalEntityId: e.id }}
+                    >
                       {e.name}
                     </Link>
                     <small>{e.type}</small>

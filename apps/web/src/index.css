@@ -32,3 +32,13 @@
     outline-offset: -1px;
   }
 }
+
+[data-clickable-row] {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .desk [data-clickable-row]:hover {
+    background-color: var(--hover);
+  }
+}

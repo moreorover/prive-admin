@@ -1,0 +1,108 @@
+import { createAgent } from "@ui-sdk/react/agent"
+// @vitest-environment happy-dom
+import { Button } from "@ui-sdk/react/button"
+import { createPortal, flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
+import { it, expect, vi, afterEach } from "vite-plus/test"
+
+import { clickableRow } from "./clickable-row"
+
+function renderRow() {
+  const primary = vi.fn<() => void>()
+  const secondary = vi.fn<() => void>()
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  flushSync(() =>
+    root.render(
+      <div tabIndex={-1}>
+        <table>
+          <tbody>
+            <tr {...clickableRow}>
+              <td>
+                <a
+                  data-row-action=""
+                  href="/customers/one"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    primary()
+                  }}
+                >
+                  Customer
+                </a>
+              </td>
+              <td>
+                <span>Details</span>
+              </td>
+              <td>
+                <a
+                  href="tel:123"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    secondary()
+                  }}
+                >
+                  Phone
+                </a>
+                <Button onClick={secondary}>Edit</Button>
+                <input aria-label="Select" type="checkbox" />
+                {createPortal(<div id="portal">Other content</div>, document.body)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>,
+    ),
+  )
+  return {
+    primary,
+    secondary,
+    host,
+    cell: host.querySelector("span")!,
+    cleanup() {
+      root.unmount()
+      host.remove()
+    },
+  }
+}
+afterEach(() => vi.restoreAllMocks())
+
+it("delegates plain clicks once and leaves secondary links, buttons, form controls and portals alone", async () => {
+  const { primary, secondary, host, cell, cleanup } = renderRow()
+  try {
+    cell.click()
+    expect(primary).toHaveBeenCalledTimes(1)
+    host.querySelector("a")!.click()
+    host.querySelectorAll("a")[1]!.click()
+    const agent = createAgent()
+    expect((await agent.act({ steps: [{ ref: "Edit", action: "press" }] })).ok).toBe(true)
+    host.querySelector("input")!.click()
+    document.getElementById("portal")!.click()
+    expect(host.querySelector("input")?.checked).toBe(true)
+    expect(secondary).toHaveBeenCalledTimes(2)
+    expect(primary).toHaveBeenCalledTimes(2)
+  } finally {
+    cleanup()
+  }
+})
+it("preserves selection, modifier clicks and the secondary mouse button", () => {
+  const { cell, primary, cleanup } = renderRow()
+  const open = vi.spyOn(window, "open").mockReturnValue(null)
+  const selection = document.getSelection()!
+  try {
+    const range = document.createRange()
+    range.selectNodeContents(cell)
+    selection.addRange(range)
+    expect(selection.isCollapsed).toBe(false)
+    cell.click()
+    selection.removeAllRanges()
+    cell.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 2 }))
+    expect(open).not.toHaveBeenCalled()
+    cell.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }))
+    cell.dispatchEvent(new MouseEvent("click", { bubbles: true, metaKey: true }))
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(primary).not.toHaveBeenCalled()
+  } finally {
+    selection.removeAllRanges()
+    cleanup()
+  }
+})

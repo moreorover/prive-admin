@@ -77,17 +77,19 @@ it.each(["Ignore", "Mark as internal", "Restore to pending"])("routes %s to the 
   expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledWith(entry.id)
   click("Actions for transaction 1")
   click(label)
+  expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledTimes(1)
   const handler =
     label === "Ignore" ? review.onIgnore : label === "Mark as internal" ? review.onSetInternal : review.onUndo
   expect(handler.mock.calls).toEqual(label === "Mark as internal" ? [[entry.id, true]] : [[entry.id]])
 })
-it("opens the same review from the counterparty and the empty document action", () => {
+it("opens one review per click on the amount, counterparty or document action", () => {
   const review = reviewProps()
   render(<TransactionRows {...review} entries={[{ ...entry, id: "debit", direction: "D" }]} />)
   expect(document.querySelector(".transactionAmount")?.textContent).toBe("−€123.45 EUR")
+  flushSync(() => document.querySelector<HTMLElement>(".transactionAmount")!.click())
   flushSync(() => document.querySelector<HTMLButtonElement>(".ledgerParty button")!.click())
   click("Attach document to transaction 1")
-  expect(review.onOpenAttachmentEntryChange.mock.calls).toEqual([["debit"], ["debit"]])
+  expect(review.onOpenAttachmentEntryChange.mock.calls).toEqual([["debit"], ["debit"], ["debit"]])
 })
 
 it("shows the amount, purpose and bank reference alongside file actions", () => {

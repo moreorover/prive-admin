@@ -10,6 +10,7 @@ import {
   type BankAttachmentExportProps,
   type ExportAccount,
 } from "@/components/bank-transactions/bank-attachment-export"
+import { clickableRow } from "@/lib/clickable-row"
 import { type Currency, formatMinor } from "@/lib/currency"
 import { HeadingBar, Toolbar } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
@@ -222,10 +223,15 @@ function DocumentsTable({
       </thead>
       <tbody>
         {documents.map(({ attachment, assignmentState, entry, bankAccount, legalEntity }) => (
-          <tr key={attachment.id} data-return-row={attachment.id} data-assignment={assignmentState}>
+          <tr key={attachment.id} {...clickableRow} data-return-row={attachment.id} data-assignment={assignmentState}>
             <td data-label="File">
               <div className="opStack opTight">
-                <a href={attachmentPreviewUrl(attachment)} target="_blank" rel="noopener noreferrer">
+                <a
+                  data-row-action={assignmentState === "assigned" ? "" : undefined}
+                  href={attachmentPreviewUrl(attachment)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <span>{attachment.originalName}</span>
                 </a>
                 <span className="opMuted">Uploaded {new Date(attachment.uploadedAt).toLocaleString()}</span>
@@ -233,7 +239,12 @@ function DocumentsTable({
             </td>
             <td data-label="Assignment">
               {assignmentState === "unassigned" ? (
-                <Link to="/documents/$documentId/match" params={{ documentId: attachment.id }} className="opLink">
+                <Link
+                  data-row-action=""
+                  to="/documents/$documentId/match"
+                  params={{ documentId: attachment.id }}
+                  className="opLink"
+                >
                   Match
                 </Link>
               ) : (

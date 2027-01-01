@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 
 import { PAGE_SIZE } from "../-data/index-data"
@@ -65,9 +66,10 @@ export function HairSalesPage({ page, data, isLoading, onReset, ...filters }: Pr
             {data?.items.map((sale) => {
               const date = dayjs(sale.soldAt).format("D MMM YYYY")
               return (
-                <tr key={sale.id} data-return-row={sale.id}>
+                <tr key={sale.id} {...clickableRow} data-return-row={sale.id}>
                   <th scope="row">
                     <Link
+                      data-row-action=""
                       className="openSale"
                       to="/hair-sales/$hairSaleId"
                       params={{ hairSaleId: sale.id }}

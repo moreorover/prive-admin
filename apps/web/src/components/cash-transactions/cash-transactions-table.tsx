@@ -9,6 +9,7 @@ import { createContext, useContext } from "react"
 import type { CompoundTableColumnComponent } from "@/components/compound-table-helpers"
 
 import { CompoundTable } from "@/components/compound-table"
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 import { Pages } from "@/routes/_authenticated/customers/-components/customer-controls"
 
@@ -119,7 +120,7 @@ function CashTransactionsTableRoot({ items, children }: CashTransactionsTableRoo
       emptyMessage={<span className="opMuted">No cash transactions.</span>}
       renderRow={(row, columns) => (
         <CashTransactionRowContext.Provider key={row.id} value={row}>
-          <tr data-return-row={row.id}>
+          <tr {...clickableRow} data-return-row={row.id}>
             {columns.map((column) => (
               <column.type.Cell key={column.type.columnKey} {...column.props} />
             ))}
@@ -150,7 +151,7 @@ const Customer = createColumn("customer", "Customer", () => {
   const row = useCashTransactionRow()
   return (
     <td data-label="Customer">
-      <Link to="/customers/$customerId/appointments" params={{ customerId: row.customer.id }}>
+      <Link data-row-action="" to="/customers/$customerId/appointments" params={{ customerId: row.customer.id }}>
         {row.customer.name}
       </Link>
     </td>

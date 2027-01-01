@@ -1,5 +1,7 @@
 import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+
+import { clickableRow } from "@/lib/clickable-row"
 type BankAccount = { id: string; displayName: string; iban: string; currency: string; bankName: string | null }
 export function BankAccountsTab({
   legalEntityId,
@@ -38,9 +40,10 @@ export function BankAccountsTab({
           </thead>
           <tbody>
             {accounts.map((account) => (
-              <tr key={account.id} data-return-row={account.id}>
+              <tr key={account.id} {...clickableRow} data-return-row={account.id}>
                 <th scope="row">
                   <Link
+                    data-row-action=""
                     className="accountName"
                     to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
                     params={{ legalEntityId, bankAccountId: account.id }}

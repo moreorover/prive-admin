@@ -5,6 +5,7 @@ import dayjs from "dayjs"
 import { lazy, Suspense } from "react"
 
 import Loader from "@/components/loader"
+import { clickableRow } from "@/lib/clickable-row"
 
 import type { CustomerCreateValues } from "./customer-form-dialog"
 
@@ -78,9 +79,9 @@ export function CustomersPage({
           </thead>
           <tbody>
             {data?.items.map((c) => (
-              <tr key={c.id} data-return-row={c.id}>
+              <tr key={c.id} {...clickableRow} data-return-row={c.id}>
                 <th scope="row">
-                  <Link to="/customers/$customerId/appointments" params={{ customerId: c.id }}>
+                  <Link data-row-action="" to="/customers/$customerId/appointments" params={{ customerId: c.id }}>
                     {c.name}
                     <IconChevronRight aria-hidden size={15} />
                   </Link>

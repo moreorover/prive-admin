@@ -4,6 +4,7 @@ import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/react/menu"
 import { useState } from "react"
 
 import { ClientDate } from "@/components/client-date"
+import { clickableRow } from "@/lib/clickable-row"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Toolbar } from "@/routes/-components/console-layout"
 import { Pages } from "@/routes/_authenticated/customers/-components/customer-controls"
@@ -86,7 +87,7 @@ export function AdminUsersPage({
           </thead>
           <tbody>
             {users.map((user) => (
-              <tr key={user.id}>
+              <tr key={user.id} {...clickableRow}>
                 <td data-label="User">
                   <span className="opBold">{user.name}</span>
                   <span className="opMuted">{user.email}</span>
@@ -108,7 +109,7 @@ export function AdminUsersPage({
                 </td>
                 <td>
                   <Menu>
-                    <MenuTrigger aria-label={`Actions for ${user.name}`}>
+                    <MenuTrigger data-row-action="" aria-label={`Actions for ${user.name}`}>
                       <IconDots size={18} />
                     </MenuTrigger>
 
