@@ -57,16 +57,8 @@
     padding-inline: 10px calc(var(--gutter) + 32px);
     text-align: end;
   }
-  & tbody tr {
-    position: relative;
-  }
   & th a {
     color: var(--ink);
-  }
-  & th a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
   }
   & th svg {
     position: absolute;
@@ -74,9 +66,6 @@
     top: 50%;
     transform: translateY(-50%);
     color: var(--muted);
-  }
-  & td a {
-    position: relative;
   }
   & a:hover {
     color: var(--accent);

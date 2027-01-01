@@ -136,16 +136,10 @@
     padding-inline-end: var(--gutter);
   }
   & .visitHistory tbody tr {
-    position: relative;
     border-top: 1px solid var(--line);
   }
   & .visitHistory a {
     color: var(--ink);
-  }
-  & .visitHistory a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
   }
   & .visitHistory svg {
     position: absolute;

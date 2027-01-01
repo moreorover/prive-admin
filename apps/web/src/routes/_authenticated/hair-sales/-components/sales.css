@@ -130,16 +130,8 @@
     padding-inline-end: calc(var(--gutter) + 22px);
     width: calc(102px + var(--gutter));
   }
-  & .salesLedger tbody tr {
-    position: relative;
-  }
   & .salesLedger .openSale {
     color: var(--ink);
-  }
-  & .openSale::after {
-    content: "";
-    position: absolute;
-    inset: 0;
   }
   & .openSale svg {
     position: absolute;
@@ -149,7 +141,6 @@
     color: var(--muted);
   }
   & .salesLedger td a {
-    position: relative;
     font-weight: 550;
   }
   & .salesLedger td small {

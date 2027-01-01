@@ -33,6 +33,23 @@
   }
 }
 
+/* Keep the browser's link menu and tab gestures across the row. */
+[data-clickable-row]:has(a[data-row-action][href]) {
+  position: relative;
+  isolation: isolate;
+
+  & a[data-row-action][href]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  & :is(a, button, input, select, textarea, label, [tabindex], [data-row-ignore]):not([data-row-action]) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 .desk :is([data-clickable-row], .bookingRow, a.metricRow, a.saleRecord) {
   cursor: pointer;
 

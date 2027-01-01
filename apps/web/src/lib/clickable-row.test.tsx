@@ -99,7 +99,9 @@ it("preserves selection, modifier clicks and the secondary mouse button", () => 
     expect(open).not.toHaveBeenCalled()
     cell.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }))
     cell.dispatchEvent(new MouseEvent("click", { bubbles: true, metaKey: true }))
-    expect(open).toHaveBeenCalledTimes(2)
+    cell.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }))
+    expect(open).toHaveBeenCalledTimes(3)
+    expect(open).toHaveBeenCalledWith(new URL("/customers/one", document.baseURI).href, "_blank", "noopener")
     expect(primary).not.toHaveBeenCalled()
   } finally {
     selection.removeAllRanges()
@@ -125,6 +127,27 @@ it("leaves cancelled touch presses inert and activates only the tapped control",
     }
     expect(secondary).toHaveBeenCalledTimes(1)
     expect(primary).toHaveBeenCalledTimes(1)
+  } finally {
+    cleanup()
+  }
+})
+
+it("leaves native tab gestures and context menus to each link without opening a second tab", () => {
+  const { host, primary, secondary, cleanup } = renderRow()
+  const open = vi.spyOn(window, "open").mockReturnValue(null)
+  try {
+    for (const link of host.querySelectorAll("a")) {
+      for (const type of ["contextmenu", "auxclick"]) {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: type === "contextmenu" ? 2 : 1 })
+        expect(link.dispatchEvent(event)).toBe(true)
+      }
+      for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+        link.dispatchEvent(new MouseEvent("click", { bubbles: true, ...modifier }))
+      }
+    }
+    expect(primary).toHaveBeenCalledTimes(2)
+    expect(secondary).toHaveBeenCalledTimes(2)
+    expect(open).not.toHaveBeenCalled()
   } finally {
     cleanup()
   }

@@ -147,16 +147,8 @@
     padding-inline-end: calc(var(--gutter) + 24px);
     width: calc(118px + var(--gutter));
   }
-  & .orderTable tbody tr {
-    position: relative;
-  }
   & .orderTable td:is(:nth-child(2), :last-child) {
     font-weight: 550;
-  }
-  & .orderTable a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
   }
   & .orderTable svg {
     position: absolute;
