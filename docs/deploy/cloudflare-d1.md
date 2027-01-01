@@ -2,7 +2,7 @@
 
 ## Resources
 
-- Unified production Worker: `prive-admin-web-prod`
+- Parent Worker for production and PR previews: `prive-admin`
 - Production D1 database: `prive-admin-prod`
 - Production R2 uploads bucket: `prive-admin-prod`
 - Upload bucket binding: `UPLOADS_BUCKET`
@@ -137,7 +137,7 @@ own approval before the workflow can access credentials or change preview data.
 
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. The GitHub deployment links to
-`https://pr-<number>-prive-admin-web-prod.moreorover.workers.dev`. These URLs are public.
+`https://pr-<number>-prive-admin.moreorover.workers.dev`. These URLs are public.
 PR previews share the preview signing key. Each uses its own auth origin and session database.
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
