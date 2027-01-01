@@ -29,7 +29,10 @@ export function RootComponent() {
       <LocaleProvider value={{ locale, timeZone }}>
         <Outlet />
       </LocaleProvider>
-      <TanStackRouterDevtools position="bottom-right" />
+      <TanStackRouterDevtools
+        position="bottom-right"
+        toggleButtonProps={{ style: { position: "static", margin: "8px 8px 8px auto" } }}
+      />
     </>
   )
 }
