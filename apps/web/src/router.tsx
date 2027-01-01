@@ -1,7 +1,7 @@
 import { createBrowserHistory, createRouter as createTanStackRouter } from "@tanstack/react-router"
 
 import Loader from "./components/loader"
-import { NotFoundPage } from "./components/router-fallbacks"
+import { NotFoundPage, PageFailure } from "./components/router-fallbacks"
 import { withReturnNavigation } from "./lib/return-navigation"
 import { routeTree } from "./routeTree.gen"
 import { queryClient, trpc } from "./utils/trpc"
@@ -15,6 +15,7 @@ export const router = createTanStackRouter({
   defaultPreloadStaleTime: 30_000,
   context: { queryClient, trpc },
   defaultPendingComponent: () => <Loader />,
+  defaultErrorComponent: PageFailure,
   defaultNotFoundComponent: NotFoundPage,
 })
 

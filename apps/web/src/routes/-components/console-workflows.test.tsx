@@ -11,6 +11,7 @@ import {
   CashTransactionForm,
   type CashTransactionFormSubmit,
 } from "@/components/cash-transactions/cash-transaction-form"
+import { LoadError } from "@/components/page-state"
 import SignInForm from "@/components/sign-in-form"
 
 import { CalendarPage } from "../_authenticated/-components/calendar-page"
@@ -552,4 +553,12 @@ it("retains a rejected profile draft until a successful retry", async () => {
   click("Save changes")
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
   expect(save).toHaveBeenCalledTimes(2)
+})
+
+it("offers an accessible retry when page data fails to load", async () => {
+  const retry = vi.fn<() => void>()
+  render(<LoadError onRetry={retry}>Could not load this page.</LoadError>)
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain("Could not load this page.")
+  expect((await createAgent().act({ steps: [{ ref: "Try again", action: "press" }] })).ok).toBe(true)
+  expect(retry).toHaveBeenCalledOnce()
 })

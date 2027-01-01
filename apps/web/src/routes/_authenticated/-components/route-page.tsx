@@ -1,6 +1,4 @@
-import { IconRefresh } from "@tabler/icons-react"
-import { useQueryErrorResetBoundary } from "@tanstack/react-query"
-import { Outlet, useRouter, useLocation, type ErrorComponentProps } from "@tanstack/react-router"
+import { Outlet, useRouter, useLocation } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
 import { getActiveAppNavItem } from "@/lib/app-navigation"
@@ -51,32 +49,5 @@ export function AuthenticatedLayout({
         </DirectoryLayout>
       )}
     </NavigationContext.Provider>
-  )
-}
-export function AuthenticatedErrorComponent({ error, reset }: ErrorComponentProps) {
-  const router = useRouter()
-  const boundary = useQueryErrorResetBoundary()
-  return (
-    <div className="desk">
-      <main>
-        <section className="opScreen">
-          <h1>Something went wrong</h1>
-          <p role="alert">{error instanceof Error ? error.message : "An unexpected error occurred."}</p>
-          <div className="opRow">
-            <Button
-              onClick={() => {
-                boundary.reset()
-                reset()
-                void router.invalidate()
-              }}
-            >
-              <IconRefresh size={14} />
-              Try again
-            </Button>
-            <a href="/dashboard">Dashboard</a>
-          </div>
-        </section>
-      </main>
-    </div>
   )
 }
