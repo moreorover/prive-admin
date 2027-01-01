@@ -151,3 +151,18 @@ it("renders totals and signed balances in the account currency", () => {
   expect(document.querySelector("tbody")?.textContent).toContain("Jan€12.34€18.00€-5.66")
   expect(document.querySelector("tfoot")?.textContent).toContain("Total€12.34€18.00€-5.66")
 })
+
+it("restores section links after clearing an empty directory search", async () => {
+  const fill = render(<LegalEntitiesIndex isAdmin loading={false} entities={[entity]} unassignedCount={0} />)
+  await fill("Search legal entities", "absent")
+  expect(document.querySelector("tbody")).toBeNull()
+  const clear = document.querySelector<HTMLButtonElement>("button")
+  expect(clear?.textContent).toBe("Clear search")
+  flushSync(() => clear!.click())
+  expect(Array.from(document.querySelectorAll("nav a"), (a) => a.textContent)).toEqual([
+    "Overview",
+    "Bank accounts",
+    "Salons",
+  ])
+  expect(document.querySelector('a[href="/documents"]')).toBeNull()
+})
