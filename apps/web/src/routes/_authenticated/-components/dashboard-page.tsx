@@ -2,6 +2,7 @@ import { IconChevronLeft, IconChevronRight, IconEye } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
+import { EmptyState } from "@/components/page-state"
 import { selectableRow } from "@/lib/clickable-row"
 import { formatMinor, type Currency } from "@/lib/currency"
 import {
@@ -149,7 +150,7 @@ function TransactionStatsSection({
           })}
         </div>
       ) : (
-        <span className="opMuted">No transaction data for this month.</span>
+        <EmptyState compact>No transaction data for this month.</EmptyState>
       )}
     </Panel>
   )

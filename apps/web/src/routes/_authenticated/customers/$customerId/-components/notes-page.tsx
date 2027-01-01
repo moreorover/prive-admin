@@ -4,6 +4,7 @@ import { Textarea } from "@ui-sdk/react/textarea"
 import dayjs from "dayjs"
 import { useState } from "react"
 
+import { EmptyState } from "@/components/page-state"
 import { FormActions } from "@/routes/-components/form-actions"
 import { FormField } from "@/routes/-components/form-field"
 
@@ -76,7 +77,7 @@ export function NotesPage({
           </div>
         ))}
         {!notes.length && (
-          <div className="empty">{searchValue.trim() ? "No notes match your search." : "No notes yet."}</div>
+          <EmptyState>{searchValue.trim() ? "No notes match your search." : "No notes yet."}</EmptyState>
         )}
       </div>
       <Pages count={data?.totalCount ?? 0} page={page} size={PAGE_SIZE} change={onPageChange} />

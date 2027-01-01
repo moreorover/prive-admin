@@ -3,6 +3,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
 
+import { PageData } from "@/components/page-state"
+
 import { useCreateCustomerAction } from "./-actions/customer-actions"
 import { CustomersPage } from "./-components/index-page"
 import { PAGE_SIZE, customersListQueryOptions, searchSchema } from "./-data/index-data"
@@ -29,7 +31,8 @@ function RouteComponent() {
   const page = search.page ?? 1
   const searchValue = search.search ?? ""
   const [draftSearch, setDraftSearch] = useState(searchValue)
-  const data = useQuery(customersListQueryOptions(page, searchValue)).data
+  const dataQuery = useQuery(customersListQueryOptions(page, searchValue))
+  const data = dataQuery.data
   const [open, setOpen] = useState(false)
   const createCustomer = useCreateCustomerAction({ onCreated: () => setOpen(false) })
   const navigateToSearch = useDebouncedCallback((nextSearch: string) => {
@@ -41,26 +44,28 @@ function RouteComponent() {
   }, [searchValue])
 
   return (
-    <CustomersPage
-      page={page}
-      searchValue={draftSearch}
-      data={data}
-      createCustomerPending={createCustomer.isPending}
-      open={open}
-      onOpen={(value) => {
-        createCustomer.reset()
-        setOpen(value)
-      }}
-      error={createCustomer.error?.message}
-      onCreateCustomer={createCustomer.mutate}
-      onSearchChange={(nextSearch) => {
-        setDraftSearch(nextSearch)
-        navigateToSearch(nextSearch)
-      }}
-      onPageChange={(nextPage) => {
-        navigateToSearch.cancel()
-        navigate({ search: { page: nextPage, search: searchValue } })
-      }}
-    />
+    <PageData resource="customers" queries={[dataQuery]}>
+      <CustomersPage
+        page={page}
+        searchValue={draftSearch}
+        data={data}
+        createCustomerPending={createCustomer.isPending}
+        open={open}
+        onOpen={(value) => {
+          createCustomer.reset()
+          setOpen(value)
+        }}
+        error={createCustomer.error?.message}
+        onCreateCustomer={createCustomer.mutate}
+        onSearchChange={(nextSearch) => {
+          setDraftSearch(nextSearch)
+          navigateToSearch(nextSearch)
+        }}
+        onPageChange={(nextPage) => {
+          navigateToSearch.cancel()
+          navigate({ search: { page: nextPage, search: searchValue } })
+        }}
+      />
+    </PageData>
   )
 }

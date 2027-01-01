@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 
+import { PageData } from "@/components/page-state"
 import { monthKeyFromDate, parseMonthKey, selectedYearInputs } from "@/lib/dashboard-monthly-stats"
 import { optionalMonth } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
@@ -48,32 +49,48 @@ function RouteComponent() {
   const selectedMonthKey = search.month ?? monthKeyFromDate(new Date())
   const selected = parseMonthKey(selectedMonthKey)
   const { currentYear, previousYear } = selectedYearInputs(selected)
-  const transactionData = useQuery(trpc.dashboard.transactionStats.queryOptions({ year: currentYear })).data
-  const previousTransactionData = useQuery({
+  const transactionDataQuery = useQuery(trpc.dashboard.transactionStats.queryOptions({ year: currentYear }))
+  const transactionData = transactionDataQuery.data
+  const previousTransactionDataQuery = useQuery({
     ...trpc.dashboard.transactionStats.queryOptions({ year: previousYear ?? currentYear }),
     enabled: !!previousYear,
-  }).data
-  const appointmentsData = useQuery(trpc.dashboard.hairAssignedStats.queryOptions({ year: currentYear })).data
-  const previousAppointmentsData = useQuery({
+  })
+  const previousTransactionData = previousTransactionDataQuery.data
+  const appointmentsDataQuery = useQuery(trpc.dashboard.hairAssignedStats.queryOptions({ year: currentYear }))
+  const appointmentsData = appointmentsDataQuery.data
+  const previousAppointmentsDataQuery = useQuery({
     ...trpc.dashboard.hairAssignedStats.queryOptions({ year: previousYear ?? currentYear }),
     enabled: !!previousYear,
-  }).data
-  const salesData = useQuery(trpc.dashboard.hairAssignedThroughSaleStats.queryOptions({ year: currentYear })).data
-  const previousSalesData = useQuery({
+  })
+  const previousAppointmentsData = previousAppointmentsDataQuery.data
+  const salesDataQuery = useQuery(trpc.dashboard.hairAssignedThroughSaleStats.queryOptions({ year: currentYear }))
+  const salesData = salesDataQuery.data
+  const previousSalesDataQuery = useQuery({
     ...trpc.dashboard.hairAssignedThroughSaleStats.queryOptions({ year: previousYear ?? currentYear }),
     enabled: !!previousYear,
-  }).data
+  })
+  const previousSalesData = previousSalesDataQuery.data
 
   return (
-    <DashboardPage
-      selectedMonthKey={selectedMonthKey}
-      transactionData={transactionData}
-      previousTransactionData={previousTransactionData}
-      appointmentsData={appointmentsData}
-      previousAppointmentsData={previousAppointmentsData}
-      salesData={salesData}
-      previousSalesData={previousSalesData}
-      onSearchChange={(month) => navigate({ search: { month } })}
-    />
+    <PageData
+      resource="dashboard"
+      queries={[
+        transactionDataQuery,
+        appointmentsDataQuery,
+        salesDataQuery,
+        ...(previousYear ? [previousTransactionDataQuery, previousAppointmentsDataQuery, previousSalesDataQuery] : []),
+      ]}
+    >
+      <DashboardPage
+        selectedMonthKey={selectedMonthKey}
+        transactionData={transactionData}
+        previousTransactionData={previousTransactionData}
+        appointmentsData={appointmentsData}
+        previousAppointmentsData={previousAppointmentsData}
+        salesData={salesData}
+        previousSalesData={previousSalesData}
+        onSearchChange={(month) => navigate({ search: { month } })}
+      />
+    </PageData>
   )
 }

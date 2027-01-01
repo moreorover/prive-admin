@@ -4,6 +4,7 @@ import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/react/menu"
 import { useState } from "react"
 
 import { ClientDate } from "@/components/client-date"
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { useFormRequest } from "@/lib/use-form-request"
 import { Entry } from "@/routes/-components/console-fields"
@@ -204,7 +205,12 @@ export function AdminUsersPage({
             ))}
             {users.length === 0 && (
               <tr>
-                <td colSpan={5}>{searchValue ? "No users match your search." : "No users found."}</td>
+                <td colSpan={5}>
+                  <EmptyState>
+                    {searchValue ? "No users match your search." : "No users found."}
+                    {searchValue && <Button onClick={() => onSearchChange("")}>Clear search</Button>}
+                  </EmptyState>
+                </td>
               </tr>
             )}
           </tbody>

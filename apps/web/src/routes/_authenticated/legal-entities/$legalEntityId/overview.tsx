@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 
+import { PageData } from "@/components/page-state"
 import { trpc } from "@/utils/trpc"
 
 import { OverviewTab } from "./-components/overview-page"
@@ -27,16 +28,18 @@ function RouteComponent() {
   const navigate = Route.useNavigate()
   const currentYear = new Date().getFullYear()
   const year = search.year ?? currentYear
-  const bankAccounts =
-    useQuery(trpc.reports.bankAccountMonthlyBreakdown.queryOptions({ year, legalEntityId })).data ?? []
+  const bankAccountsQuery = useQuery(trpc.reports.bankAccountMonthlyBreakdown.queryOptions({ year, legalEntityId }))
+  const bankAccounts = bankAccountsQuery.data ?? []
 
   return (
-    <OverviewTab
-      legalEntityId={legalEntityId}
-      year={year}
-      currentYear={currentYear}
-      bankAccounts={bankAccounts}
-      onYearChange={(next) => navigate({ search: { year: next } })}
-    />
+    <PageData resource="bank accounts" queries={[bankAccountsQuery]}>
+      <OverviewTab
+        legalEntityId={legalEntityId}
+        year={year}
+        currentYear={currentYear}
+        bankAccounts={bankAccounts}
+        onYearChange={(next) => navigate({ search: { year: next } })}
+      />
+    </PageData>
   )
 }

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 
+import { PageData } from "@/components/page-state"
 import { trpc } from "@/utils/trpc"
 
 import { LegalEntitiesIndex } from "./-components/index-page"
@@ -29,14 +30,17 @@ function RouteComponent() {
   ).data
 
   return (
-    <LegalEntitiesIndex
-      initialSearch={search}
-      onSearch={(value) => void navigate({ search: { search: value || undefined }, replace: true, resetScroll: false })}
-      isAdmin={Route.useRouteContext().isAdmin}
-      entities={legalEntitiesQuery.data ?? []}
-      loading={legalEntitiesQuery.isPending}
-      error={legalEntitiesQuery.error?.message}
-      unassignedCount={unassignedAttachments?.totalCount ?? 0}
-    />
+    <PageData resource="legal entities" queries={[legalEntitiesQuery]}>
+      <LegalEntitiesIndex
+        initialSearch={search}
+        onSearch={(value) =>
+          void navigate({ search: { search: value || undefined }, replace: true, resetScroll: false })
+        }
+        isAdmin={Route.useRouteContext().isAdmin}
+        entities={legalEntitiesQuery.data ?? []}
+        loading={legalEntitiesQuery.isPending}
+        unassignedCount={unassignedAttachments?.totalCount ?? 0}
+      />
+    </PageData>
   )
 }

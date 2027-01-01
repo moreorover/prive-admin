@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 })
 
 function RouteComponent() {
-  const { data: current, isPending } = authClient.useSession()
+  const { data: current, isPending, refetch } = authClient.useSession()
   const [terminatingId, setTerminatingId] = useState<string | undefined>()
   const { queryClient, session } = Route.useRouteContext()
   const queries = profileQueries(session.user.id)
@@ -84,6 +84,8 @@ function RouteComponent() {
           })
           .finally(() => setPasswordPending(false))
       }}
+      onRetryProfile={() => void refetch()}
+      onRetrySection={(section) => void { currency: settings, sessions, passkeys }[section].refetch()}
       current={current}
       isPending={isPending}
       sessions={sessions.data ?? []}

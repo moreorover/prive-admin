@@ -3,6 +3,7 @@ import { Button } from "@ui-sdk/react/button"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
+import { EmptyState } from "@/components/page-state"
 import { formatMinor } from "@/lib/currency"
 
 import { HAIR_SALES_PAGE_SIZE, useHairSalesData } from "../-data/hair-sales-data"
@@ -73,7 +74,7 @@ export function HairSalesPage({
           />
         ))}
         {!data.hairAssigned.length && (
-          <div className="empty">{searchValue.trim() ? "No hair sales match your search." : "No hair sales yet."}</div>
+          <EmptyState>{searchValue.trim() ? "No hair sales match your search." : "No hair sales yet."}</EmptyState>
         )}
       </div>
       <Pages count={data.totalCount} page={data.clampedPage} size={HAIR_SALES_PAGE_SIZE} change={onPageChange} />

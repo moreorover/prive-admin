@@ -5,6 +5,7 @@ import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import dayjs from "dayjs"
 
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 
@@ -115,7 +116,7 @@ export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen
           </tbody>
         </table>
       ) : (
-        <div className="empty">{filtered ? "No orders match these filters." : "No hair orders yet."}</div>
+        <EmptyState>{filtered ? "No orders match these filters." : "No hair orders yet."}</EmptyState>
       )}
       <Pages page={search.page ?? 1} change={(page) => onSearch({ ...search, page })} size={pageSize} count={count} />
       {open && (

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 
+import { PageData } from "@/components/page-state"
 import { trpc } from "@/utils/trpc"
 
 import { entityDirectory } from "../../-data/directory"
@@ -28,11 +29,13 @@ export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntit
 
 function RouteComponent() {
   const { bankAccountId, legalEntityId } = Route.useParams()
-  const legalEntitiesData = useQuery(entityDirectory(Route.useRouteContext().queryClient)).data
-  const bankAccount = useQuery({
+  const legalEntitiesDataQuery = useQuery(entityDirectory(Route.useRouteContext().queryClient))
+  const legalEntitiesData = legalEntitiesDataQuery.data
+  const bankAccountQuery = useQuery({
     ...trpc.bankAccounts.get.queryOptions({ id: bankAccountId }),
     enabled: bankAccountId !== "new",
-  }).data
+  })
+  const bankAccount = bankAccountQuery.data
   const [editing, setEditing] = useState<string | null>(null)
   const navigate = Route.useNavigate()
   const { create, update } = useBankAccountActions({
@@ -55,22 +58,27 @@ function RouteComponent() {
   })
 
   return (
-    <BankAccountPage
-      key={legalEntityId + ":" + bankAccountId}
-      editing={editing === bankAccountId}
-      onEdit={(open) => {
-        update.reset()
-        setEditing(open ? bankAccountId : null)
-      }}
-      error={bankAccountId === "new" ? create.error?.message : update.error?.message}
-      bankAccountId={bankAccountId}
-      legalEntityId={legalEntityId}
-      legalEntities={legalEntitiesData ?? []}
-      bankAccount={bankAccount}
-      createPending={create.isPending}
-      updatePending={update.isPending}
-      onCreate={(values) => create.mutate(values)}
-      onUpdate={(values) => update.mutate(values)}
-    />
+    <PageData
+      resource="bank account"
+      queries={[legalEntitiesDataQuery, ...(bankAccountId === "new" ? [] : [bankAccountQuery])]}
+    >
+      <BankAccountPage
+        key={legalEntityId + ":" + bankAccountId}
+        editing={editing === bankAccountId}
+        onEdit={(open) => {
+          update.reset()
+          setEditing(open ? bankAccountId : null)
+        }}
+        error={bankAccountId === "new" ? create.error?.message : update.error?.message}
+        bankAccountId={bankAccountId}
+        legalEntityId={legalEntityId}
+        legalEntities={legalEntitiesData ?? []}
+        bankAccount={bankAccount}
+        createPending={create.isPending}
+        updatePending={update.isPending}
+        onCreate={(values) => create.mutate(values)}
+        onUpdate={(values) => update.mutate(values)}
+      />
+    </PageData>
   )
 }

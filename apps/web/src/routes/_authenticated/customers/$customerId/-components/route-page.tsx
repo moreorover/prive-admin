@@ -5,6 +5,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu"
 import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/react/tabs"
 import dayjs from "dayjs"
 
+import { LoadError } from "@/components/page-state"
 import { CURRENCIES, formatMinor } from "@/lib/currency"
 import { BackLink } from "@/routes/-components/back-link"
 
@@ -68,7 +69,7 @@ export function CustomerDetailPage({
       ? "hair-sales"
       : "appointments"
 
-  if (!customer || !summary) return <h1>Customer unavailable</h1>
+  if (!customer || !summary) return <LoadError>Customer unavailable.</LoadError>
   const sums = CURRENCIES.filter((c) => summary.transactionSumsMinor[c] !== 0).map((c) =>
     formatMinor(summary.transactionSumsMinor[c], c),
   )

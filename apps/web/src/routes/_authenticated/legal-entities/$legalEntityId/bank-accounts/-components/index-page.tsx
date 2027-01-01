@@ -1,6 +1,7 @@
 import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 type BankAccount = { id: string; displayName: string; iban: string; currency: string; bankName: string | null }
 export function BankAccountsTab({
@@ -67,7 +68,7 @@ export function BankAccountsTab({
           </tbody>
         </table>
       ) : (
-        <div className="empty">No bank accounts.</div>
+        <EmptyState>No bank accounts.</EmptyState>
       )}
     </>
   )

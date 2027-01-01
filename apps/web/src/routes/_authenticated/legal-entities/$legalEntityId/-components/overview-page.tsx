@@ -13,6 +13,7 @@ import {
 } from "@ui-sdk/react/number-input"
 import dayjs from "dayjs"
 
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { type Currency, formatMinor } from "@/lib/currency"
 
@@ -69,7 +70,7 @@ export function OverviewTab({
         </NumberInput>
       </div>
       {!bankAccounts.length ? (
-        <div className="empty">No bank accounts.</div>
+        <EmptyState>No bank accounts.</EmptyState>
       ) : (
         <Accordion
           className="accountReports"

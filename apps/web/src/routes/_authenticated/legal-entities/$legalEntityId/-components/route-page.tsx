@@ -4,6 +4,7 @@ import { Button } from "@ui-sdk/react/button"
 import { Input } from "@ui-sdk/react/input"
 import { Select, SelectTrigger, SelectContent, SelectList, SelectItem, SelectInput } from "@ui-sdk/react/select"
 
+import { LoadError } from "@/components/page-state"
 import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
 import { LEGAL_ENTITY_SECTIONS, type LegalEntitySectionValue } from "@/lib/legal-entity-navigation"
 import { legalEntityUpdateSchema } from "@/lib/schemas"
@@ -93,13 +94,9 @@ export function LegalEntityLayout({
           )}
         </div>
         {error ? (
-          <p className="empty" role="alert">
-            {error}
-          </p>
+          <LoadError>Could not load legal entity.</LoadError>
         ) : !entity ? (
-          <p className="empty" role="status">
-            Loading legal entity…
-          </p>
+          <LoadError>Legal entity unavailable.</LoadError>
         ) : (
           <>
             <div className="entityWorkspace">

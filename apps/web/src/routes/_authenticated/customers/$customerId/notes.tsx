@@ -3,6 +3,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
 
+import { PageData } from "@/components/page-state"
+
 import { useCustomerNoteActions } from "./-actions/note-actions"
 import { NotesPage } from "./-components/notes-page"
 import { PAGE_SIZE, notesQueryOptions, searchSchema } from "./-data/notes-data"
@@ -36,7 +38,8 @@ function RouteComponent() {
   const page = search.page ?? 1
   const searchValue = search.search ?? ""
   const [draftSearch, setDraftSearch] = useState(searchValue)
-  const data = useQuery(notesQueryOptions(customerId, page, searchValue)).data
+  const dataQuery = useQuery(notesQueryOptions(customerId, page, searchValue))
+  const data = dataQuery.data
   const navigateToSearch = useDebouncedCallback((nextSearch: string) => {
     navigate({ search: { page: 1, search: nextSearch }, replace: true })
   }, searchNavigationDebounceMs)
@@ -56,45 +59,47 @@ function RouteComponent() {
   }, [searchValue])
 
   return (
-    <NotesPage
-      customerId={customerId}
-      page={page}
-      searchValue={draftSearch}
-      data={data}
-      createPending={createNote.isPending}
-      open={open}
-      onOpen={(value) => {
-        createNote.reset()
-        setOpen(value)
-      }}
-      deleting={deleting}
-      onDeleting={(id) => {
-        deleteNote.reset()
-        setDeleting(id)
-      }}
-      error={(open ? createNote : deleteNote).error?.message}
-      deletePending={deleteNote.isPending}
-      onCreateNote={createNote.mutate}
-      onDeleteNote={(id) =>
-        deleteNote.mutate(
-          { id },
-          {
-            onSuccess: () => {
-              setDeleting(null)
-              if (page > 1 && data?.items.length === 1)
-                navigate({ search: { page: page - 1, search: searchValue }, replace: true })
+    <PageData resource="notes" queries={[dataQuery]}>
+      <NotesPage
+        customerId={customerId}
+        page={page}
+        searchValue={draftSearch}
+        data={data}
+        createPending={createNote.isPending}
+        open={open}
+        onOpen={(value) => {
+          createNote.reset()
+          setOpen(value)
+        }}
+        deleting={deleting}
+        onDeleting={(id) => {
+          deleteNote.reset()
+          setDeleting(id)
+        }}
+        error={(open ? createNote : deleteNote).error?.message}
+        deletePending={deleteNote.isPending}
+        onCreateNote={createNote.mutate}
+        onDeleteNote={(id) =>
+          deleteNote.mutate(
+            { id },
+            {
+              onSuccess: () => {
+                setDeleting(null)
+                if (page > 1 && data?.items.length === 1)
+                  navigate({ search: { page: page - 1, search: searchValue }, replace: true })
+              },
             },
-          },
-        )
-      }
-      onSearchChange={(nextSearch) => {
-        setDraftSearch(nextSearch)
-        navigateToSearch(nextSearch)
-      }}
-      onPageChange={(nextPage) => {
-        navigateToSearch.cancel()
-        navigate({ search: { page: nextPage, search: searchValue } })
-      }}
-    />
+          )
+        }
+        onSearchChange={(nextSearch) => {
+          setDraftSearch(nextSearch)
+          navigateToSearch(nextSearch)
+        }}
+        onPageChange={(nextPage) => {
+          navigateToSearch.cancel()
+          navigate({ search: { page: nextPage, search: searchValue } })
+        }}
+      />
+    </PageData>
   )
 }

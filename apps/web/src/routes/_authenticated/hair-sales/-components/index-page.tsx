@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
+import Loader from "@/components/loader"
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 
@@ -48,7 +50,9 @@ export function HairSalesPage({ page, data, isLoading, onReset, ...filters }: Pr
         {filtered && <Button onClick={onReset}>Clear filters</Button>}
       </div>
       <SaleFilters {...filters} />
-      {count ? (
+      {isLoading ? (
+        <Loader label="Loading hair sales…" />
+      ) : data?.items.length ? (
         <table className="salesLedger" aria-label="Hair sales">
           <thead>
             <tr>
@@ -123,9 +127,7 @@ export function HairSalesPage({ page, data, isLoading, onReset, ...filters }: Pr
           </tbody>
         </table>
       ) : (
-        <div className="empty">
-          {isLoading ? "Loading sales…" : filtered ? "No hair sales match these filters." : "No hair sales yet."}
-        </div>
+        <EmptyState>{filtered ? "No hair sales match these filters." : "No hair sales yet."}</EmptyState>
       )}
       <Pages count={count} page={page} size={PAGE_SIZE} change={(next) => filters.onSearchChange({ page: next })} />
     </div>

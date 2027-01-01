@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useState } from "react"
 
+import { PageData } from "@/components/page-state"
+
 import { useCreateHairOrderAction } from "./-actions/hair-order-actions"
 import { HairOrdersPage } from "./-components/index-page"
 import { orderListOptions, orderSearch, pageSize, useOrderCustomers } from "./-data/order-list"
@@ -29,20 +31,22 @@ function RouteComponent() {
     },
   })
   return (
-    <HairOrdersPage
-      search={search}
-      onSearch={(next) => navigate({ search: next })}
-      data={orders.data}
-      open={open}
-      onOpen={(value) => {
-        customers.setSearch("")
-        create.reset()
-        setOpen(value)
-      }}
-      customers={customers}
-      pending={create.isPending}
-      error={create.error?.message}
-      onCreate={create.mutate}
-    />
+    <PageData resource="hair orders" queries={[orders]}>
+      <HairOrdersPage
+        search={search}
+        onSearch={(next) => navigate({ search: next })}
+        data={orders.data}
+        open={open}
+        onOpen={(value) => {
+          customers.setSearch("")
+          create.reset()
+          setOpen(value)
+        }}
+        customers={customers}
+        pending={create.isPending}
+        error={create.error?.message}
+        onCreate={create.mutate}
+      />
+    </PageData>
   )
 }

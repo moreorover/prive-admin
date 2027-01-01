@@ -11,7 +11,7 @@ import {
   CashTransactionForm,
   type CashTransactionFormSubmit,
 } from "@/components/cash-transactions/cash-transaction-form"
-import { LoadError } from "@/components/page-state"
+import { LoadError, PageData, EmptyState } from "@/components/page-state"
 import SignInForm from "@/components/sign-in-form"
 
 import { CalendarPage } from "../_authenticated/-components/calendar-page"
@@ -561,4 +561,38 @@ it("offers an accessible retry when page data fails to load", async () => {
   expect(document.querySelector('[role="alert"]')?.textContent).toContain("Could not load this page.")
   expect((await createAgent().act({ steps: [{ ref: "Try again", action: "press" }] })).ok).toBe(true)
   expect(retry).toHaveBeenCalledOnce()
+})
+
+it("waits for results before announcing an empty page", () => {
+  render(
+    <PageData
+      resource="customers"
+      queries={[{ data: undefined, isFetching: true, isError: false, refetch: async () => undefined }]}
+    >
+      <EmptyState>No customers yet.</EmptyState>
+    </PageData>,
+  )
+  expect(document.body.textContent).toContain("Loading customers…")
+  expect(document.body.textContent).not.toContain("No customers")
+})
+
+it("keeps cached results and retries only failed requests", async () => {
+  const refetch = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+  const successful = vi.fn<() => Promise<void>>()
+  render(
+    <PageData
+      resource="sales"
+      queries={[
+        { data: [1], isFetching: false, isError: true, refetch },
+        { data: [], isFetching: false, isError: false, refetch: successful },
+      ]}
+    >
+      <span>Existing sale</span>
+    </PageData>,
+  )
+  expect(document.body.textContent).toContain("Existing sale")
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain("Could not update sales")
+  expect((await createAgent().act({ steps: [{ ref: "Try again", action: "press" }] })).ok).toBe(true)
+  expect(refetch).toHaveBeenCalledOnce()
+  expect(successful).not.toHaveBeenCalled()
 })

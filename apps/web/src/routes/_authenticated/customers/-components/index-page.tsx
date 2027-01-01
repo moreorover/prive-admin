@@ -5,6 +5,7 @@ import dayjs from "dayjs"
 import { lazy, Suspense } from "react"
 
 import Loader from "@/components/loader"
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 
 import type { CustomerCreateValues } from "./customer-form-dialog"
@@ -93,10 +94,10 @@ export function CustomersPage({
           </tbody>
         </table>
       ) : (
-        <div className="empty">
+        <EmptyState>
           {searchValue.trim() ? "No customers match your search." : "No customers yet."}
           {searchValue && <Button onClick={() => onSearchChange("")}>Clear search</Button>}
-        </div>
+        </EmptyState>
       )}
       <Pages page={page} count={count} size={PAGE_SIZE} change={onPageChange} />
       {open && (

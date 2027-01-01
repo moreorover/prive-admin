@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
+import { PageData } from "@/components/page-state"
+
 import { salonDirectory } from "../-data/directory"
 import { SalonsTab } from "./-components/salons-page"
 
@@ -12,7 +14,13 @@ export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntit
 })
 
 function RouteComponent() {
-  const salonsData = useQuery(salonDirectory(Route.useRouteContext().queryClient)).data
+  const salonsDataQuery = useQuery(salonDirectory(Route.useRouteContext().queryClient))
+  const salonsData = salonsDataQuery.data
 
-  return <SalonsTab entityId={Route.useParams().legalEntityId} salons={salonsData ?? []} />
+  return (
+    <PageData resource="salons" queries={[salonsDataQuery]}>
+      {" "}
+      <SalonsTab entityId={Route.useParams().legalEntityId} salons={salonsData ?? []} />
+    </PageData>
+  )
 }

@@ -1,6 +1,7 @@
 import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 
 export function SalonsTab({
@@ -41,7 +42,7 @@ export function SalonsTab({
             </div>
           ))
         ) : (
-          <div className="empty">No salons.</div>
+          <EmptyState>No salons.</EmptyState>
         )}
       </div>
     </>

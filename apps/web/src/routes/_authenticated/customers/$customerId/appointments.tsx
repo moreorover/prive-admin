@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 import { useEffect, useState } from "react"
 import { useDebouncedCallback, useDebounce } from "use-debounce"
 
+import { PageData } from "@/components/page-state"
 import { trpc } from "@/utils/trpc"
 
 import { useCreateAppointmentAction } from "../../-actions/appointment-actions"
@@ -53,7 +54,8 @@ function RouteComponent() {
   const [draftSearch, setDraftSearch] = useState(searchValue)
   const [masterSearch, setMasterSearch] = useState("")
   const [debouncedMasterSearch] = useDebounce(masterSearch, searchDebounceMs)
-  const data = useQuery(appointmentsQueryOptions(customerId, page, searchValue)).data
+  const dataQuery = useQuery(appointmentsQueryOptions(customerId, page, searchValue))
+  const data = dataQuery.data
   const roleAwareData = data
     ? {
         ...data,
@@ -99,41 +101,43 @@ function RouteComponent() {
   }, [searchValue])
 
   return (
-    <CustomerAppointmentsPage
-      customerId={customerId}
-      page={page}
-      searchValue={draftSearch}
-      data={roleAwareData}
-      createDialogOpen={createDialogOpen}
-      masterSearch={masterSearch}
-      masterCustomersData={masterCustomersData.data}
-      salonsData={salonsData.data}
-      visits={availability.data}
-      date={day}
-      onDate={setDay}
-      error={
-        createAppointment.error?.message ??
-        (availability.isError || masterCustomersData.isError || salonsData.isError
-          ? "Could not load booking options. Reopen to retry."
-          : undefined)
-      }
-      createPending={createAppointment.isPending}
-      onCreateAppointment={(values) => createAppointment.mutate(values)}
-      onCreateDialogOpenChange={(open) => {
-        setMasterSearch("")
-        createAppointment.reset()
-        setDay(dayjs().add(1, "hour").format("YYYY-MM-DD"))
-        setCreateDialogOpen(open)
-      }}
-      onMasterSearchChange={setMasterSearch}
-      onSearchChange={(nextSearch) => {
-        setDraftSearch(nextSearch)
-        navigateToSearch(nextSearch)
-      }}
-      onPageChange={(nextPage) => {
-        navigateToSearch.cancel()
-        navigate({ search: { page: nextPage, search: searchValue } })
-      }}
-    />
+    <PageData resource="appointments" queries={[dataQuery]}>
+      <CustomerAppointmentsPage
+        customerId={customerId}
+        page={page}
+        searchValue={draftSearch}
+        data={roleAwareData}
+        createDialogOpen={createDialogOpen}
+        masterSearch={masterSearch}
+        masterCustomersData={masterCustomersData.data}
+        salonsData={salonsData.data}
+        visits={availability.data}
+        date={day}
+        onDate={setDay}
+        error={
+          createAppointment.error?.message ??
+          (availability.isError || masterCustomersData.isError || salonsData.isError
+            ? "Could not load booking options. Reopen to retry."
+            : undefined)
+        }
+        createPending={createAppointment.isPending}
+        onCreateAppointment={(values) => createAppointment.mutate(values)}
+        onCreateDialogOpenChange={(open) => {
+          setMasterSearch("")
+          createAppointment.reset()
+          setDay(dayjs().add(1, "hour").format("YYYY-MM-DD"))
+          setCreateDialogOpen(open)
+        }}
+        onMasterSearchChange={setMasterSearch}
+        onSearchChange={(nextSearch) => {
+          setDraftSearch(nextSearch)
+          navigateToSearch(nextSearch)
+        }}
+        onPageChange={(nextPage) => {
+          navigateToSearch.cancel()
+          navigate({ search: { page: nextPage, search: searchValue } })
+        }}
+      />
+    </PageData>
   )
 }

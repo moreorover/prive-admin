@@ -2,6 +2,7 @@ import { IconPencil } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
+import { LoadError } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { BackLink } from "@/routes/-components/back-link"
 
@@ -63,7 +64,7 @@ export function BankAccountPage({
         </div>
       </>
     )
-  if (!bankAccount) return <p role="status">Loading bank account…</p>
+  if (!bankAccount) return <LoadError>Bank account unavailable.</LoadError>
   return (
     <>
       <BackLink

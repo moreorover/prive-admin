@@ -5,6 +5,7 @@ import { Suspense, useState } from "react"
 import type { Currency } from "@/lib/currency"
 
 import Loader from "@/components/loader"
+import { EmptyState, LoadError } from "@/components/page-state"
 import { useFormRequest } from "@/lib/use-form-request"
 import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 
@@ -62,9 +63,14 @@ type CurrentSession = {
 
 type LoadState = "pending" | "error" | "success"
 
-function sectionMessage(status: LoadState, name: string) {
-  if (status === "pending") return <span role="status">Loading {name}…</span>
-  if (status === "error") return <span role="alert">Could not load {name}.</span>
+function sectionMessage(status: LoadState, name: string, retry: () => void) {
+  if (status === "pending") return <Loader compact label={`Loading ${name}…`} />
+  if (status === "error")
+    return (
+      <LoadError compact onRetry={retry}>
+        Could not load {name}.
+      </LoadError>
+    )
   return null
 }
 
@@ -77,6 +83,8 @@ export function ProfilePage({
   onPassword,
   current,
   isPending,
+  onRetryProfile,
+  onRetrySection,
   sessionsStatus,
   passkeysStatus,
   settingsStatus,
@@ -108,6 +116,8 @@ export function ProfilePage({
   onPassword: PasswordChange
   current: CurrentSession | null | undefined
   isPending: boolean
+  onRetryProfile?: () => void
+  onRetrySection?: (section: "currency" | "passkeys" | "sessions") => void
   sessionsStatus: LoadState
   passkeysStatus: LoadState
   settingsStatus: LoadState
@@ -136,9 +146,8 @@ export function ProfilePage({
   const revoke = useFormRequest()
   const [passkeyToRevoke, setPasskeyToRevoke] = useState<ProfilePasskey | null>(null)
 
-  if (isPending || !current) {
-    return <span role="status">Loading…</span>
-  }
+  if (isPending) return <Loader label="Loading profile…" />
+  if (!current) return <LoadError onRetry={onRetryProfile}>Could not load profile.</LoadError>
 
   const user = current.user
   const currentSessionId = current.session.id
@@ -155,9 +164,10 @@ export function ProfilePage({
               <div className="opStack opTight">
                 <span className="opBold">{user.name}</span>
                 <span className="opMuted">{user.email}</span>
-                <span className="opMuted">
-                  Preferred currency: {sectionMessage(settingsStatus, "currency") ?? preferredCurrency}
-                </span>
+                <div className="opMuted">
+                  Preferred currency:{" "}
+                  {sectionMessage(settingsStatus, "currency", () => onRetrySection?.("currency")) ?? preferredCurrency}
+                </div>
                 <div className="opRow">
                   <span className="opMuted">Two-factor authentication:</span>
                   <span className="opBadge">{twoFactorEnabled ? "Enabled" : "Not enabled"}</span>
@@ -204,9 +214,9 @@ export function ProfilePage({
               </Button>
             }
           >
-            {sectionMessage(passkeysStatus, "passkeys") ??
+            {sectionMessage(passkeysStatus, "passkeys", () => onRetrySection?.("passkeys")) ??
               (passkeys.length === 0 ? (
-                <span className="opMuted">No passkeys registered yet.</span>
+                <EmptyState compact>No passkeys registered yet.</EmptyState>
               ) : (
                 <div className="opStack">
                   {passkeys.map((passkey) => (
@@ -242,9 +252,9 @@ export function ProfilePage({
           </Panel>
 
           <Panel title="Active sessions" description="Devices currently signed in to your account.">
-            {sectionMessage(sessionsStatus, "sessions") ??
+            {sectionMessage(sessionsStatus, "sessions", () => onRetrySection?.("sessions")) ??
               (sessions.length === 0 ? (
-                <span className="opMuted">No active sessions.</span>
+                <EmptyState compact>No active sessions.</EmptyState>
               ) : (
                 <div className="opStack">
                   {sessions.map((s) => {

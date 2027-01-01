@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
+import Loader from "@/components/loader"
+import { EmptyState, LoadError } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
 import { LEGAL_ENTITY_SECTIONS } from "@/lib/legal-entity-navigation"
@@ -77,18 +79,14 @@ export function LegalEntitiesIndex({
           )}
         </div>
         {loading ? (
-          <p className="empty" role="status">
-            Loading legal entities…
-          </p>
+          <Loader label="Loading legal entities…" />
         ) : error ? (
-          <p className="empty" role="alert">
-            Unable to load legal entities. {error}
-          </p>
+          <LoadError>Could not load legal entities.</LoadError>
         ) : !rows.length ? (
-          <div className="empty">
+          <EmptyState>
             {entities.length ? "No matching legal entities" : "No legal entities"}
             {search && <Button onClick={() => setSearch("")}>Clear search</Button>}
-          </div>
+          </EmptyState>
         ) : (
           <table aria-label="Legal entities">
             <thead>

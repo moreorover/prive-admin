@@ -3,6 +3,7 @@ import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 import { useState } from "react"
 
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor, type Currency } from "@/lib/currency"
 import { dateRangeError } from "@/lib/date-range-error"
@@ -198,7 +199,7 @@ export function AppointmentFinancePage({ search, personnel, onSearch }: Props) {
           </table>
         </div>
       ) : (
-        <span className="opMuted payoutNote">No personnel payouts or credits recorded for {periodLabel}.</span>
+        <EmptyState compact>No personnel payouts or credits recorded for {periodLabel}.</EmptyState>
       )}
       {personnel.totalCount > personnel.pageSize && (
         <div className="opCenter">

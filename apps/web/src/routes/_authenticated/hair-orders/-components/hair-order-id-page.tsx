@@ -7,6 +7,7 @@ import { useState, type ComponentProps } from "react"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
+import { EmptyState, LoadError } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 import { BackLink } from "@/routes/-components/back-link"
@@ -23,7 +24,7 @@ import "./order-detail.css"
 
 export type OrderPanel = { kind: "edit" | "assign" } | { kind: "editSale" | "deleteSale"; row: HairAssignedRow }
 type Props = {
-  detailData: ReturnType<typeof useHairOrderDetailData>
+  detailData: Omit<ReturnType<typeof useHairOrderDetailData>, "orderQuery">
   customers: Customers
   panel: OrderPanel | null
   onPanel: (next: OrderPanel | null) => void
@@ -49,7 +50,7 @@ export function HairOrderDetailPage(props: Props) {
     onDelete,
   } = props
   const close = () => onPanel(null)
-  if (!o) return <h1>Hair order unavailable</h1>
+  if (!o) return <LoadError>Hair order unavailable.</LoadError>
   const cost = o.weightReceived ? Math.round(o.total / o.weightReceived) : 0
   const stale =
     o.pricePerGram !== cost || o.hairAssigned.some((item) => item.profit !== item.soldFor - item.weightInGrams * cost)
@@ -143,7 +144,7 @@ export function HairOrderDetailPage(props: Props) {
             {o.hairAssigned.length ? (
               <AssignmentTable rows={o.hairAssigned} disabled={recalculatePending} onPanel={onPanel} />
             ) : (
-              <div className="empty">No hair assigned yet.</div>
+              <EmptyState compact>No hair assigned yet.</EmptyState>
             )}
           </TabsPanel>
           <TabsPanel value="notes">
@@ -155,7 +156,7 @@ export function HairOrderDetailPage(props: Props) {
                 </small>
               </article>
             ))}
-            {!o.notes.length && <div className="empty">No notes.</div>}
+            {!o.notes.length && <EmptyState compact>No notes.</EmptyState>}
           </TabsPanel>
         </Tabs>
       </div>

@@ -2,6 +2,7 @@ import { IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import dayjs from "dayjs"
 
+import { LoadError } from "@/components/page-state"
 import { selectableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 import { BackLink } from "@/routes/-components/back-link"
@@ -42,7 +43,7 @@ export function HairSaleDetailPage({
       <div className="recordPage saleDetail">
         <div className="recordHeading saleBar">
           {back}
-          <h1>Hair sale unavailable</h1>
+          <LoadError>Hair sale unavailable.</LoadError>
         </div>
       </div>
     )

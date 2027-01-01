@@ -11,7 +11,8 @@ export function hairOrderDetailQueryOptions(hairOrderId: string) {
 export function useHairOrderDetailData(hairOrderId: string, availableHairOrdersEnabled: boolean) {
   const hairOrderQueryOptions = hairOrderDetailQueryOptions(hairOrderId)
   const availableHairOrdersQueryOptions = availableHairOrdersListQueryOptions()
-  const { data: hairOrder } = useQuery(hairOrderQueryOptions)
+  const orderQuery = useQuery(hairOrderQueryOptions)
+  const hairOrder = orderQuery.data
   const {
     data: availableHairOrdersData,
     isError: ordersError,
@@ -28,6 +29,7 @@ export function useHairOrderDetailData(hairOrderId: string, availableHairOrdersE
   ).map((id) => ({ queryKey: trpc.customers.summary.queryOptions({ id }).queryKey }))
 
   return {
+    orderQuery,
     hairOrder,
     hairOrderQueryOptions,
     ordersError,

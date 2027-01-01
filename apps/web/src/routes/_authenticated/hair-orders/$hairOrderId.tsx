@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
+import { PageData } from "@/components/page-state"
 import { trpc } from "@/utils/trpc"
 
 import { useHairAssignmentActions } from "../-actions/hair-assignment-actions"
@@ -48,31 +49,33 @@ function RouteComponent() {
   const active = panel ? actions[panel.kind] : null
   const { queryClient } = Route.useRouteContext()
   return (
-    <HairOrderDetailPage
-      detailData={detailData}
-      panel={panel}
-      customers={customers}
-      onPanel={(next) => {
-        if (next) actions[next.kind].reset()
-        customers.setSearch("")
-        setPanel(next)
-      }}
-      pending={!!active?.isPending}
-      error={active?.error?.message}
-      recalculatePending={recalculatePrices.isPending}
-      onRecalculate={() => recalculatePrices.mutate({ hairOrderId })}
-      onUpdateOrder={(values) => updateHairOrder.mutate({ ...values, id: hairOrderId })}
-      onCreate={(values) =>
-        createHairAssigned.mutate(values, {
-          onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey({ id: values.clientId }) })
-            if (values.hairOrderId !== hairOrderId)
-              navigate({ to: "/hair-orders/$hairOrderId", params: { hairOrderId: values.hairOrderId } })
-          },
-        })
-      }
-      onUpdate={updateHairAssigned.mutate}
-      onDelete={(id) => deleteHairAssigned.mutate({ id })}
-    />
+    <PageData resource="hair order" queries={[detailData.orderQuery]}>
+      <HairOrderDetailPage
+        detailData={detailData}
+        panel={panel}
+        customers={customers}
+        onPanel={(next) => {
+          if (next) actions[next.kind].reset()
+          customers.setSearch("")
+          setPanel(next)
+        }}
+        pending={!!active?.isPending}
+        error={active?.error?.message}
+        recalculatePending={recalculatePrices.isPending}
+        onRecalculate={() => recalculatePrices.mutate({ hairOrderId })}
+        onUpdateOrder={(values) => updateHairOrder.mutate({ ...values, id: hairOrderId })}
+        onCreate={(values) =>
+          createHairAssigned.mutate(values, {
+            onSuccess: () => {
+              queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey({ id: values.clientId }) })
+              if (values.hairOrderId !== hairOrderId)
+                navigate({ to: "/hair-orders/$hairOrderId", params: { hairOrderId: values.hairOrderId } })
+            },
+          })
+        }
+        onUpdate={updateHairAssigned.mutate}
+        onDelete={(id) => deleteHairAssigned.mutate({ id })}
+      />
+    </PageData>
   )
 }

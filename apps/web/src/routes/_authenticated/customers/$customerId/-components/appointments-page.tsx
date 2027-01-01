@@ -5,6 +5,7 @@ import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 import { useState } from "react"
 
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { FormActions } from "@/routes/-components/form-actions"
 import { FormField } from "@/routes/-components/form-field"
@@ -83,9 +84,7 @@ export function CustomerAppointmentsPage(props: Props) {
           </tbody>
         </table>
       ) : (
-        <div className="empty">
-          {searchValue.trim() ? "No appointments match your search." : "No appointments yet."}
-        </div>
+        <EmptyState>{searchValue.trim() ? "No appointments match your search." : "No appointments yet."}</EmptyState>
       )}
       <Pages count={data?.totalCount ?? 0} page={page} size={PAGE_SIZE} change={onPageChange} />
       {createDialogOpen && <NewAppointment {...props} />}
