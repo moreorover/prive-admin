@@ -152,3 +152,51 @@ it("leaves native tab gestures and context menus to each link without opening a 
     cleanup()
   }
 })
+
+it("suppresses pointer activation on selected links and buttons while keeping keyboard activation", () => {
+  const { host, primary, secondary, cleanup } = renderRow()
+  const selection = document.getSelection()!
+  try {
+    for (const control of host.querySelectorAll<HTMLElement>("a, button")) {
+      selection.selectAllChildren(control)
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })
+      expect(control.dispatchEvent(click)).toBe(false)
+    }
+    expect(primary).not.toHaveBeenCalled()
+    expect(secondary).not.toHaveBeenCalled()
+    host.querySelector("button")!.click()
+    expect(secondary).toHaveBeenCalledTimes(1)
+    selection.removeAllRanges()
+    host.querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
+    expect(primary).toHaveBeenCalledTimes(1)
+  } finally {
+    selection.removeAllRanges()
+    cleanup()
+  }
+})
+
+it("keeps the native copy menu for selections and only stretches the row link for a background context menu", async () => {
+  const { host, cell, primary, cleanup } = renderRow()
+  const selection = document.getSelection()!
+  const row = host.querySelector("tr")!
+  const rightPress = (element: Element) =>
+    element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 2 }))
+  try {
+    selection.selectAllChildren(cell)
+    rightPress(cell)
+    expect(row.hasAttribute("data-row-menu")).toBe(false)
+    selection.removeAllRanges()
+    rightPress(host.querySelectorAll("a")[1]!)
+    rightPress(host.querySelector("button")!)
+    expect(row.hasAttribute("data-row-menu")).toBe(false)
+    rightPress(cell)
+    expect(row.hasAttribute("data-row-menu")).toBe(true)
+    expect(cell.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }))).toBe(true)
+    await new Promise(requestAnimationFrame)
+    expect(row.hasAttribute("data-row-menu")).toBe(false)
+    expect(primary).not.toHaveBeenCalled()
+  } finally {
+    selection.removeAllRanges()
+    cleanup()
+  }
+})
