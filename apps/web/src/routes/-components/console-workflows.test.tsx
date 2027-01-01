@@ -463,13 +463,13 @@ it("updates the selected salon with its original id and return destination", asy
   await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ id: "salon", name: "North", address: "10 North St" }))
   expect(document.querySelector("a")?.getAttribute("href")).toBe("/legal-entities/$legalEntityId/salons")
 })
-it("names document actions by file and requires confirmation before unassigning", async () => {
+function renderDocument(status: "assigned" | "unassigned") {
   const unassign = vi.fn<(id: string) => void>()
   const noop = () => {}
   render(
     <DocumentsPage
       page={1}
-      status="assigned"
+      status={status}
       deleting={null}
       onDeleting={noop}
       busy={false}
@@ -486,7 +486,7 @@ it("names document actions by file and requires confirmation before unassigning"
                 uploadedAt: new Date(),
                 contentType: "application/pdf",
               },
-              assignmentState: "assigned",
+              assignmentState: status,
               entry: null,
               legalEntity: null,
               bankAccount: null,
@@ -505,6 +505,18 @@ it("names document actions by file and requires confirmation before unassigning"
       accounts={[]}
     />,
   )
+  return unassign
+}
+
+it("keeps the document match link in the return row for its attachment", () => {
+  renderDocument("unassigned")
+  const match = document.querySelector('a[href="/documents/$documentId/match"]')
+  expect(match?.textContent).toBe("Match")
+  expect(match?.closest("tr")?.dataset.returnRow).toBe("doc")
+})
+
+it("names document actions by file and requires confirmation before unassigning", async () => {
+  const unassign = renderDocument("assigned")
   const agent = createAgent()
   expect(agent.snapshot().some((item) => item.label === "Unassign invoice.pdf")).toBe(true)
   expect((await agent.act({ steps: [{ ref: "Unassign invoice.pdf", action: "press" }] })).ok).toBe(false)
