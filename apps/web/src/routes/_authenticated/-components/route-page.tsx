@@ -24,7 +24,8 @@ export function AuthenticatedLayout({
   isImpersonating?: boolean
   onStopImpersonating?: () => void
 }) {
-  const { pathname: path } = useLocation()
+  const location = useLocation()
+  const path = location.pathname
   const { history } = useRouter()
   const title = getActiveAppNavItem(path)?.label ?? (path.startsWith("/salons") ? "Salons" : "Profile")
   return (
@@ -33,8 +34,8 @@ export function AuthenticatedLayout({
         unassigned: badges.unassigned,
         onSignOut,
         path,
-        returnTo: returnTarget(history),
-        entityReturn: returnTarget(history, true),
+        returnTo: returnTarget(history, location),
+        entityReturn: returnTarget(history, location, true),
       }}
     >
       {isImpersonating && (

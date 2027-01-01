@@ -23,10 +23,10 @@ it("returns through nested records, tabs and searches to the original customer r
   history.push("/customers/a/appointments?page=3")
   history.push("/appointments/b")
   history.push("/customers/c/appointments")
-  expect(returnTarget(history)?.label).toBe("Appointment")
-  returnTarget(history)?.go()
-  expect(returnTarget(history)?.label).toBe("Customer")
-  returnTarget(history)?.go()
+  expect(returnTarget(history, history.location)?.label).toBe("Appointment")
+  returnTarget(history, history.location)?.go()
+  expect(returnTarget(history, history.location)?.label).toBe("Customer")
+  returnTarget(history, history.location)?.go()
   expect(history.location.href).toBe("/customers/a/appointments?page=3")
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
@@ -34,7 +34,7 @@ it("returns through nested records, tabs and searches to the original customer r
     flushSync(() =>
       root.render(
         <NavigationContext.Provider
-          value={{ path: history.location.pathname, unassigned: 0, returnTo: returnTarget(history) }}
+          value={{ path: history.location.pathname, unassigned: 0, returnTo: returnTarget(history, history.location) }}
         >
           <BackLink fallback={<a href="/customers" aria-label="Customers" />}>Customers</BackLink>
         </NavigationContext.Provider>,
@@ -60,24 +60,24 @@ it.each([
 ])("restores %s after visiting %s", (list, detail) => {
   const history = start(list)
   history.push(detail)
-  returnTarget(history)?.go()
+  returnTarget(history, history.location)?.go()
   expect(history.location.href).toBe(list)
   history.forward()
-  expect(returnTarget(history)?.href).toBe(list)
+  expect(returnTarget(history, history.location)?.href).toBe(list)
 })
 it("keeps the entity directory and account list as distinct return destinations", () => {
   const history = start("/legal-entities?search=studio")
   history.push("/legal-entities/e/overview")
   history.push("/legal-entities/e/bank-accounts")
   history.push("/legal-entities/e/bank-accounts/a")
-  expect(returnTarget(history)?.href).toBe("/legal-entities/e/bank-accounts")
-  expect(returnTarget(history, true)?.href).toBe("/legal-entities?search=studio")
+  expect(returnTarget(history, history.location)?.href).toBe("/legal-entities/e/bank-accounts")
+  expect(returnTarget(history, history.location, true)?.href).toBe("/legal-entities?search=studio")
 })
 it("leaves direct visits and sign-in redirects to the fallback link", () => {
   const history = start("/customers/a/appointments")
   history.push("/customers/a/notes")
-  expect(returnTarget(history)).toBeUndefined()
+  expect(returnTarget(history, history.location)).toBeUndefined()
   history.push("/login")
   history.push("/appointments/b")
-  expect(returnTarget(history)).toBeUndefined()
+  expect(returnTarget(history, history.location)).toBeUndefined()
 })

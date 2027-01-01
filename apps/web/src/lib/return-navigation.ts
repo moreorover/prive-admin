@@ -67,8 +67,12 @@ export function withReturnNavigation(history: RouterHistory) {
   return history
 }
 
-export function returnTarget(history: RouterHistory, entity = false) {
-  const { state, pathname } = history.location
+export function returnTarget(
+  history: RouterHistory,
+  location: Pick<HistoryLocation, "state" | "pathname">,
+  entity = false,
+) {
+  const { state, pathname } = location
   const target = entity && page(pathname)?.account ? state.entityReturn : state.returnTo
   if (!target || target.index >= state.__TSR_index || !/^\/[A-Za-z]/.test(target.href)) return
   return { href: target.href, label: target.label, go: () => history.go(target.index - state.__TSR_index) }
