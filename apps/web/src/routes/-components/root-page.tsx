@@ -1,7 +1,8 @@
-import { Outlet } from "@tanstack/react-router"
+import { Outlet, useRouter } from "@tanstack/react-router"
 import { lazy, useEffect } from "react"
 
 import { LocaleProvider } from "@/lib/locale-context"
+import { installReturnHighlight } from "@/lib/return-highlight"
 import { usePageScrollRestoration } from "@/lib/use-scroll-restoration"
 
 const TanStackRouterDevtools =
@@ -15,6 +16,8 @@ const TanStackRouterDevtools =
 
 export function RootComponent() {
   usePageScrollRestoration()
+  const router = useRouter()
+  useEffect(() => installReturnHighlight(router), [router])
   const locale = navigator.language || "en-US"
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
 

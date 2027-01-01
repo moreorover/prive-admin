@@ -5,3 +5,30 @@
 @import "./routes/-components/console.css";
 @import "./routes/-components/access.css";
 @import "./routes/-components/shell.css";
+
+[data-return-highlight] {
+  --return-tint: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  animation: return-row 1.8s ease-out;
+}
+
+@keyframes return-row {
+  0%,
+  42% {
+    background-color: var(--return-tint);
+    outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: -1px;
+  }
+  100% {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-return-highlight] {
+    animation: none;
+    background-color: var(--return-tint);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+}

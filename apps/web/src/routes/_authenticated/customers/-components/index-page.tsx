@@ -78,7 +78,7 @@ export function CustomersPage({
           </thead>
           <tbody>
             {data?.items.map((c) => (
-              <tr key={c.id}>
+              <tr key={c.id} data-return-row={c.id}>
                 <th scope="row">
                   <Link to="/customers/$customerId/appointments" params={{ customerId: c.id }}>
                     {c.name}
