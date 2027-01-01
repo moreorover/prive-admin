@@ -101,7 +101,6 @@
     padding: 6px;
   }
   & .allocationActions button:hover {
-    background: var(--hover);
     color: var(--accent);
   }
   & .allocationActions button:last-child:hover,

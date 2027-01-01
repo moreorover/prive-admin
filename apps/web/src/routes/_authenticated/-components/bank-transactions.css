@@ -120,9 +120,14 @@
     width: max(32px, var(--control-size));
     color: var(--muted);
   }
-  & :is(.ledgerDocs, .ledgerMenu) button:is(:hover, [data-open]) {
-    background: var(--hover);
+  & .ledgerMenu button:is(:hover, [data-open]) {
     color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .ledgerDocs button:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
   & .ledgerResults .pageState strong {
     font-size: 16px;

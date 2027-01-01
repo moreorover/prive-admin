@@ -495,11 +495,5 @@
   }
 }
 .desk .directory .opScreen .documentAction button.danger {
-  background: var(--surface);
   color: var(--negative);
-  border-color: var(--edge);
-}
-.desk .directory .opScreen .documentAction button.danger:hover {
-  background: var(--negative);
-  color: var(--surface);
 }

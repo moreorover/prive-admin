@@ -271,9 +271,6 @@
     justify-content: end;
     gap: 2px;
   }
-  & .rowActions button:not(:hover, :active) {
-    background: transparent;
-  }
   & .rowActions button {
     min-width: var(--control-size);
     padding: 5px;

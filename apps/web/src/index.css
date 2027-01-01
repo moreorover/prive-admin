@@ -66,6 +66,20 @@
     }
   }
 
+  & :is([data-slot="menu-trigger"], .documentAction button, .rowActions button, .allocationActions button) {
+    background: transparent;
+    border-color: transparent;
+
+    &:is([data-open], :active):enabled {
+      background: var(--hover);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:enabled {
+        background: var(--hover);
+      }
+    }
+  }
+
   &:has(:focus-visible) {
     background-color: var(--subtle);
   }
