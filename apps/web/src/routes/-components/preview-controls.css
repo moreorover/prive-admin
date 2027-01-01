@@ -13,6 +13,7 @@
     font-variant-numeric: tabular-nums;
   }
   & .slots {
+    --grid-height: clamp(98px, calc(var(--available-height, 350px) - 96px), 258px);
     width: min(312px, 94vw);
     max-height: min(350px, var(--available-height));
     overflow: auto;
@@ -26,14 +27,23 @@
   & .slots p {
     margin: 4px 0 10px;
   }
-  & .slots > div {
+  & .slots .slotGrid {
+    position: relative;
+    overflow: auto;
+    overscroll-behavior: contain;
+    max-height: var(--grid-height);
+    padding: 4px;
+    margin: -4px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 5px;
   }
+  & .slots button[data-custom] {
+    grid-column: 1/-1;
+  }
   & .slots button {
     padding: 4px;
-    min-height: 39px;
+    min-height: max(39px, var(--control-size));
     font-variant-numeric: tabular-nums;
   }
   & .slots button[aria-pressed="true"] {

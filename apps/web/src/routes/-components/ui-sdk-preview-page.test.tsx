@@ -157,7 +157,7 @@ it("formats compact times in one required field and rejects invalid starts", asy
   }
 })
 
-it("offers available starts and blocks booked times", async () => {
+it.each(["19:45", "20:00", "07:05", ""])("focuses the start for %s and blocks booked times", async (value) => {
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
   let selected = ""
@@ -165,7 +165,7 @@ it("offers available starts and blocks booked times", async () => {
     flushSync(() =>
       root.render(
         <StartTimePicker
-          value=""
+          value={value}
           busy={new Set(["09:00"])}
           onChange={(v) => {
             selected = v
@@ -178,6 +178,7 @@ it("offers available starts and blocks booked times", async () => {
     expect(result.ok).toBe(true)
     const slot = (time: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === time)
     await expect.poll(() => slot("09:00")?.disabled).toBe(true)
+    await vi.waitFor(() => expect(document.activeElement).toBe(slot(value || "08:00")))
     slot("09:15")!.click()
     expect(selected).toBe("09:15")
   } finally {
