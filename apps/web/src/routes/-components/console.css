@@ -75,7 +75,7 @@
   & .opPanel + .opPanel {
     margin-top: 10px;
   }
-  & .opPanel:not(:has(.opTable, .opGrid)),
+  &:not(.monthlyReport) .opPanel:not(:has(.opTable, .opGrid)),
   & .opCard,
   & .opAlert {
     border: 1px solid var(--line);
@@ -319,7 +319,7 @@
 }
 @container schedule (max-width:570px) {
   .desk .opScreen {
-    & .opPanel:not(:has(.opTable, .opGrid)),
+    &:not(.monthlyReport) .opPanel:not(:has(.opTable, .opGrid)),
     & .opCard {
       padding: 12px;
     }

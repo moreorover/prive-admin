@@ -14,6 +14,7 @@ import {
 import SignInForm from "@/components/sign-in-form"
 
 import { CalendarPage } from "../_authenticated/-components/calendar-page"
+import { DashboardPage } from "../_authenticated/-components/dashboard-page"
 import { ProfilePage } from "../_authenticated/-components/profile-page"
 import { CreateUserDialog } from "../_authenticated/admin/-components/user-dialogs"
 import { DocumentMatchPage } from "../_authenticated/documents/$documentId/-components/match-page"
@@ -410,4 +411,24 @@ it("waits for confirmation before revoking the selected passkey", async () => {
   click("Revoke passkey")
   expect(revoke).toHaveBeenCalledExactlyOnceWith("work")
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+})
+it("compares January with December and navigates sales months", async () => {
+  const change = vi.fn<(month: string) => void>()
+  render(
+    <DashboardPage
+      selectedMonthKey="2026-01"
+      transactionData={[{ currency: "EUR", months: [{ month: 1, total: 3500 }], total: 3500 }]}
+      previousTransactionData={[{ currency: "EUR", months: [{ month: 12, total: 7000 }], total: 7000 }]}
+      appointmentsData={undefined}
+      previousAppointmentsData={undefined}
+      salesData={undefined}
+      previousSalesData={undefined}
+      onSearchChange={change}
+    />,
+  )
+  expect(document.querySelector(".metricRow")?.textContent).toContain("-50%")
+  click("Previous month")
+  expect(change).toHaveBeenLastCalledWith("2025-12")
+  expect((await createAgent().act({ steps: [{ ref: "Next month", action: "press" }] })).ok).toBe(true)
+  expect(change).toHaveBeenLastCalledWith("2026-02")
 })

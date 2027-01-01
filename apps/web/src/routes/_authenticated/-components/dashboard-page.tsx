@@ -15,6 +15,8 @@ import {
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 
+import "./reports.css"
+
 type TransactionStatsByCurrency = {
   currency: string
   months: { month: number; total: number }[]
@@ -48,10 +50,10 @@ export function DashboardPage({
   }
 
   return (
-    <div className="opScreen">
+    <div className="opScreen monthlyReport">
       <HeadingBar
         title="Dashboard"
-        description="Monthly performance against the previous month."
+
         actions={
           <div className="opRow monthControls">
             <Button aria-label="Previous month" onClick={() => changeMonth(-1)}>
@@ -72,7 +74,14 @@ export function DashboardPage({
         }
       />
 
-      <div className="opStack">
+      <div className="metricLabels">
+        <span>Measure</span>
+        <span>Current</span>
+        <span>Previous</span>
+        <span>Change</span>
+        <span>Change %</span>
+      </div>
+      <div>
         <TransactionStatsSection
           currentYearData={transactionData}
           previousYearData={previousTransactionData}
@@ -118,9 +127,9 @@ function TransactionStatsSection({
   ).sort()
 
   return (
-    <Panel title="Transactions" description="Appointment transaction movement for the selected month.">
+    <Panel title="Transactions">
       {currencies.length > 0 ? (
-        <div className="opGrid">
+        <div className="metricRows">
           {currencies.map((currency) => {
             const current = currentYearData
               ?.find((item) => item.currency === currency)
@@ -129,7 +138,7 @@ function TransactionStatsSection({
               ?.find((item) => item.currency === currency)
               ?.months.find((m) => m.month === prior.month)
             return (
-              <MetricCard
+              <MetricRow
                 key={currency}
                 label={`Transactions ${currency}`}
                 metric={calculateMonthlyMetric(current?.total ?? 0, previous?.total ?? 0)}
@@ -172,23 +181,23 @@ function HairStatsSection({
         </Link>
       }
     >
-      <div className="opGrid">
-        <MetricCard
+      <div className="metricRows">
+        <MetricRow
           label="Weight"
           metric={calculateMonthlyMetric(current.weight, previous.weight)}
           formatValue={(value) => `${value}g`}
         />
-        <MetricCard
+        <MetricRow
           label="Sold for"
           metric={calculateMonthlyMetric(current.soldFor, previous.soldFor)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
-        <MetricCard
+        <MetricRow
           label="Profit"
           metric={calculateMonthlyMetric(current.profit, previous.profit)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
-        <MetricCard
+        <MetricRow
           label="Avg price/gram"
           metric={calculateMonthlyMetric(current.pricePerGram, previous.pricePerGram)}
           formatValue={(value) => formatMinor(value, "EUR")}
@@ -198,7 +207,7 @@ function HairStatsSection({
   )
 }
 
-function MetricCard({
+function MetricRow({
   label,
   metric,
   formatValue,
@@ -210,21 +219,22 @@ function MetricCard({
   const positive = metric.difference >= 0
 
   return (
-    <div className="opCard">
-      <div className="opStack">
-        <div className="opBetween">
-          <span className="opMuted">{label}</span>
-          <span className="opBadge" data-decline={!positive}>
-            {positive ? "+" : ""}
-            {metric.percentage}%
-          </span>
-        </div>
-        <strong className="opMetric">{formatValue(metric.current)}</strong>
-        <span className="opMuted">
-          Previous {formatValue(metric.previous)} · {positive ? "+" : ""}
-          {formatValue(metric.difference)}
-        </span>
-      </div>
+    <div className="metricRow">
+      <span>{label}</span>
+      <strong>{formatValue(metric.current)}</strong>
+      <span className="opMuted">
+        <span className="mobileMetric">Previous </span>
+        {formatValue(metric.previous)}
+      </span>
+      <span>
+        <span className="mobileMetric">Change </span>
+        {positive ? "+" : ""}
+        {formatValue(metric.difference)}
+      </span>
+      <span className="opBadge" data-decline={!positive} data-flat={metric.difference === 0}>
+        {positive ? "+" : ""}
+        {metric.percentage}%
+      </span>
     </div>
   )
 }
