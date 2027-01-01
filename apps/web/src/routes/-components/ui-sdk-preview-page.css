@@ -1,19 +1,9 @@
 .desk {
-  --surface: white;
-  --solid: #006956;
-  --subtle: #f6f8fa;
-  --hover: #e3f2ee;
-  --negative: #963833;
-  --ink: #192832;
-  --muted: #526371;
-  --line: #dce3e8;
-  --accent: #006956;
-  color-scheme: light;
   background: var(--surface);
   color: var(--ink);
   min-height: 100dvh;
   font:
-    14px/1.4 -apple-system,
+    13px/1.45 -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
@@ -60,7 +50,7 @@
     font-weight: 600;
   }
   & h1 {
-    font-size: 26px;
+    font-size: 22px;
   }
   & h2 {
     font-size: 17px;
@@ -78,10 +68,10 @@
     justify-content: center;
     gap: 6px;
     min-width: 0;
-    min-height: 35px;
-    border: 1px solid #82909b;
-    border-radius: 6px;
-    padding: 6px 10px;
+    min-height: var(--control-size);
+    border: 1px solid var(--edge);
+    border-radius: var(--control-radius);
+    padding: 5px 10px;
     background: var(--surface);
     color: inherit;
     font: inherit;
@@ -96,7 +86,7 @@
     background: var(--hover);
   }
   & :focus-visible {
-    outline: 2px solid #1568cb;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
     z-index: 1;
   }
@@ -107,7 +97,7 @@
     font-weight: 600;
   }
   & .primary:hover {
-    background: #004e41;
+    background: var(--solid-hover);
   }
   & .week {
     display: grid;
@@ -420,19 +410,6 @@
 }
 
 [data-color-scheme="dark"] .desk:not(.access) {
-  color-scheme: dark;
-  --surface: #11242b;
-  --subtle: #192f37;
-  --ink: #eef5f6;
-  --muted: #b7cbd3;
-  --line: #3d565f;
-  --accent: #87e1ce;
-  --solid: #007461;
-  --hover: #24433f;
-  --negative: #ffa99e;
-  & :focus-visible {
-    outline-color: #95caff;
-  }
   & .opAvatar,
   & .opBadge {
     background: #234e44;
