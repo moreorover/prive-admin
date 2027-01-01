@@ -217,12 +217,12 @@ function DocumentsTable({
           <th>Entry</th>
           <th>Counterparty</th>
           <th>Status</th>
-          <th />
+          <th aria-label="Actions" />
         </tr>
       </thead>
       <tbody>
         {documents.map(({ attachment, assignmentState, entry, bankAccount, legalEntity }) => (
-          <tr key={attachment.id}>
+          <tr key={attachment.id} data-assignment={assignmentState}>
             <td data-label="File">
               <div className="opStack opTight">
                 <a href={attachmentPreviewUrl(attachment)} target="_blank" rel="noopener noreferrer">
@@ -266,12 +266,13 @@ function DocumentsTable({
             </td>
             <td data-label="Counterparty">{entry?.counterpartyName ?? "-"}</td>
             <td data-label="Status">{entry?.status ?? "-"}</td>
-            <td>
+            <td className="documentAction">
               <div className="opEnd">
                 {assignmentState === "assigned" ? (
                   <span title="Unassign">
                     <Button
-                      aria-label="Unassign"
+                      aria-label={`Unassign ${attachment.originalName}`}
+                      data-agent-confirm="Unassign document"
                       onClick={() => onUnassign(attachment.id)}
                       disabled={unassignPending}
                       aria-busy={unassignPending}
@@ -282,7 +283,7 @@ function DocumentsTable({
                 ) : (
                   <span title="Delete">
                     <Button
-                      aria-label="Delete"
+                      aria-label={`Delete ${attachment.originalName}`}
                       onClick={() => onRemove(attachment.id)}
                       disabled={removePending}
                       aria-busy={removePending}

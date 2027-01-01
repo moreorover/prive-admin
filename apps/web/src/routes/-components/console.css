@@ -238,7 +238,7 @@
   }
   & .opTable button {
     padding: 5px 7px;
-    min-height: 32px;
+    min-height: var(--control-size);
   }
   & [data-slot="dialog-content"] > .opBetween:first-child {
     margin-bottom: 16px;
@@ -297,9 +297,6 @@
       font-size: 11px;
       color: var(--muted);
       font-weight: 500;
-    }
-    & td:has([data-slot="menu-trigger"]) {
-      justify-self: end;
     }
   }
 }
@@ -400,8 +397,9 @@
   .desk .cashDesk .opTable :is(th, td):nth-child(4) {
     text-align: right;
   }
-  .desk .cashDesk .opTable :is(th, td):last-child {
-    width: 72px;
+  .desk .cashDesk .opTable th:last-child {
+    white-space: nowrap;
+    text-align: end;
   }
   .desk .cashDesk .opTable td:last-child button {
     margin-left: auto;
@@ -473,7 +471,7 @@
       padding-inline-end: var(--gutter);
     }
     & td:last-child:has([data-slot="menu-trigger"]) {
-      width: 72px;
+      width: calc(var(--gutter) + 60px);
     }
   }
 }
@@ -482,14 +480,21 @@
     & tr {
       padding: 12px var(--gutter);
     }
-    & tr:has([data-slot="menu-trigger"]) td:last-child {
+    & tr:has([data-slot="menu-trigger"], .documentAction) td:last-child {
+      justify-self: end;
       grid-column: 2;
       grid-row: 1;
     }
-    & tr:has([data-slot="menu-trigger"]) td:first-child {
+    & tr[data-assignment="unassigned"] td[data-label]:not([data-label="File"], [data-label="Assignment"]) {
+      display: none;
+    }
+    & tr[data-assignment="unassigned"] td[data-label="Assignment"]::before {
+      display: none;
+    }
+    & tr:has([data-slot="menu-trigger"], .documentAction) td:first-child {
       grid-column: 1/-1;
       grid-row: 1;
-      padding-inline-end: 44px;
+      padding-inline-end: 52px;
     }
     & td:first-child::before {
       display: none;
@@ -512,4 +517,26 @@
       padding-inline: 4px;
     }
   }
+}
+
+.desk .directory .opScreen .opTable :is([data-slot="menu-trigger"], .documentAction button) {
+  min-width: var(--control-size);
+  min-height: var(--control-size);
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .desk .directory .opScreen .opToolbar [data-slot="segmented-control"] button {
+    min-height: 38px;
+  }
+  .desk .directory .opScreen td[data-label="Assignment"] .opLink {
+    min-height: var(--control-size);
+  }
+}
+.desk .directory .opScreen .documentAction button.danger {
+  background: var(--surface);
+  color: var(--negative);
+  border-color: var(--edge);
+}
+.desk .directory .opScreen .documentAction button.danger:hover {
+  background: var(--negative);
+  color: var(--surface);
 }

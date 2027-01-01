@@ -18,6 +18,7 @@ import { DashboardPage } from "../_authenticated/-components/dashboard-page"
 import { ProfilePage } from "../_authenticated/-components/profile-page"
 import { CreateUserDialog } from "../_authenticated/admin/-components/user-dialogs"
 import { DocumentMatchPage } from "../_authenticated/documents/$documentId/-components/match-page"
+import { DocumentsPage } from "../_authenticated/documents/-components/index-page"
 import { SalonEdit } from "../_authenticated/salons/-components/salon-id-page"
 import { TwoFactorPage } from "./two-factor-page"
 
@@ -461,4 +462,53 @@ it("updates the selected salon with its original id and return destination", asy
   click("Save")
   await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ id: "salon", name: "North", address: "10 North St" }))
   expect(document.querySelector("a")?.getAttribute("href")).toBe("/legal-entities/$legalEntityId/salons")
+})
+it("names document actions by file and requires confirmation before unassigning", async () => {
+  const unassign = vi.fn<(id: string) => void>()
+  const noop = () => {}
+  render(
+    <DocumentsPage
+      page={1}
+      status="assigned"
+      deleting={null}
+      onDeleting={noop}
+      busy={false}
+      documentsQuery={{
+        isFetching: false,
+        isError: false,
+        data: {
+          totalCount: 1,
+          items: [
+            {
+              attachment: {
+                id: "doc",
+                originalName: "invoice.pdf",
+                uploadedAt: new Date(),
+                contentType: "application/pdf",
+              },
+              assignmentState: "assigned",
+              entry: null,
+              legalEntity: null,
+              bankAccount: null,
+            },
+          ],
+        },
+      }}
+      uploadDocument={async () => {}}
+      unassignPending={false}
+      removePending={false}
+      onUnassign={unassign}
+      onRemove={noop}
+      onStatusChange={noop}
+      onPageChange={noop}
+      exportAction={{ pending: false, onExport: noop }}
+      accounts={[]}
+    />,
+  )
+  const agent = createAgent()
+  expect(agent.snapshot().some((item) => item.label === "Unassign invoice.pdf")).toBe(true)
+  expect((await agent.act({ steps: [{ ref: "Unassign invoice.pdf", action: "press" }] })).ok).toBe(false)
+  expect(unassign).not.toHaveBeenCalled()
+  click("Unassign invoice.pdf")
+  expect(unassign).toHaveBeenCalledWith("doc")
 })
