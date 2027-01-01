@@ -17,7 +17,7 @@ the name and URL returned by Cloudflare against the PR configuration.
 Open **Actions → Cloudflare Production Release → Run workflow**
 and select `main`. Review the selected commit and any pending SQL before granting the single
 `cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
-first. Both the active and incoming unified versions must support the new schema.
+first.
 
 The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
 
@@ -29,34 +29,20 @@ The `cloudflare-prod` concurrency group serializes releases without interrupting
 
 A failed migration stops deployment. Applied SQL remains in D1 if a later step fails.
 Inspect migration history and current traffic before retrying. If `main` advanced, dispatch a
-fresh release. Never automatically revert D1 as part of a Worker rollback.
+fresh release.
 
 After release, check the active commit tag and traffic in Workers deployments. Open
 `https://prive.salon/login` in a browser and run the [manual checks](#validation).
 GitHub runners can receive a managed challenge, so CI makes no live application requests.
-
-### Rollback
-
-Worker version `b829cd67-83d0-443d-b9de-0c6798f2d95f` was the first to use the
-`prive-admin` D1 database and R2 bucket on 2027-01-01. The old `prive-admin-prod`
-resources were deleted after verification. Exclude all earlier versions, including
-the temporary maintenance version, from rollback candidates.
-
-Inspect current traffic and select a healthy version that serves both the client and API.
-Verify that it binds both `prive-admin` resources and supports the current D1 schema
-before promoting it to 100%. If no compatible version is available, use the production
-release workflow to deploy a fix.
-Recheck login, client assets and API health after propagation. Hard-refresh stale tabs.
-Do not change D1 or R2 as part of a web rollback.
 
 ## Production D1 ownership
 
 Use the approved release workflow for production migrations. The migration and deployment
 steps receive only the Cloudflare account ID and API token.
 
-Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
-take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
-baseline mismatch. After a restore, verify the live state and reconcile the
+Before approving SQL, verify that both the active and incoming Worker versions support the new schema.
+Review the pending files, take a fresh backup and bookmark, and verify recovery.
+Treat applied SQL as immutable. Stop on any baseline mismatch. After a restore, verify the live state and reconcile the
 ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
 
 ## D1 migrations
