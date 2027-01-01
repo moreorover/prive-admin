@@ -38,7 +38,7 @@ export function BankAccountsTab({
           </thead>
           <tbody>
             {accounts.map((account) => (
-              <tr key={account.id}>
+              <tr key={account.id} data-return-row={account.id}>
                 <th scope="row">
                   <Link
                     className="accountName"

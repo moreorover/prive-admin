@@ -91,7 +91,7 @@ export function AppointmentDetailPage(props: DetailProps) {
             <>
               <div className="visitBody">
                 <dl className="visitSummary" aria-label="Appointment details">
-                  <div>
+                  <div data-return-row="client">
                     <dt>Client</dt>
                     <dd>
                       <CustomerLink appointmentId={a.id} customer={a.client} />

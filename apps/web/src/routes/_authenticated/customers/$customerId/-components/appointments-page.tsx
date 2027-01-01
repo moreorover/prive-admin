@@ -68,7 +68,7 @@ export function CustomerAppointmentsPage(props: Props) {
           </thead>
           <tbody>
             {data.items.map((a) => (
-              <tr key={a.id}>
+              <tr key={a.id} data-return-row={a.id}>
                 <td>{dayjs(a.startsAt).format("D MMM YYYY · HH:mm")}</td>
                 <th scope="row">
                   <Link to="/appointments/$appointmentId" params={{ appointmentId: a.id }}>

@@ -65,7 +65,7 @@ export function HairSalesPage({ page, data, isLoading, onReset, ...filters }: Pr
             {data?.items.map((sale) => {
               const date = dayjs(sale.soldAt).format("D MMM YYYY")
               return (
-                <tr key={sale.id}>
+                <tr key={sale.id} data-return-row={sale.id}>
                   <th scope="row">
                     <Link
                       className="openSale"

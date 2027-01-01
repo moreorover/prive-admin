@@ -101,7 +101,7 @@ export function LegalEntitiesIndex({
             </thead>
             <tbody>
               {rows.map((e) => (
-                <tr key={e.id}>
+                <tr key={e.id} data-return-row={e.id}>
                   <th scope="row">
                     <Link to="/legal-entities/$legalEntityId/overview" params={{ legalEntityId: e.id }}>
                       {e.name}

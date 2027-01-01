@@ -93,6 +93,7 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
             <Button
               render={
                 <Link
+                  data-return-row={visit.id}
                   aria-label="View details"
                   to="/appointments/$appointmentId"
                   params={{ appointmentId: visit.id }}

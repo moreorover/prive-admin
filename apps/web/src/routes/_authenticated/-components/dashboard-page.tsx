@@ -175,7 +175,7 @@ function HairStatsSection({
     <Panel
       title={title}
       actions={
-        <Link to="/hair-sales" search={{ source, month: selectedMonthKey }} className="opLink">
+        <Link data-return-row={source} to="/hair-sales" search={{ source, month: selectedMonthKey }} className="opLink">
           {<IconEye size={14} />}
           View sales
         </Link>

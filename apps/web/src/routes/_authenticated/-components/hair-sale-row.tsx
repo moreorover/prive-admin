@@ -1,4 +1,5 @@
 import { IconPencil, IconTrash } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
@@ -17,12 +18,26 @@ export function HairSaleRow({
   disabled?: boolean
 }) {
   return (
-    <div className="detailLine hairLine">
+    <div data-return-row={row.id} className="detailLine hairLine">
       <div className="entry">
-        {row.hairOrder && <a href={"/hair-orders/" + row.hairOrder.id}>Order #{row.hairOrder.uid}</a>}
-        {row.client && <a href={"/customers/" + row.client.id}>{row.client.name}</a>}
+        {row.hairOrder && (
+          <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: row.hairOrder.id }}>
+            Order #{row.hairOrder.uid}
+          </Link>
+        )}
+        {row.client && (
+          <Link to="/customers/$customerId/appointments" params={{ customerId: row.client.id }}>
+            {row.client.name}
+          </Link>
+        )}
         <small>
-          {row.appointmentId ? <a href={"/appointments/" + row.appointmentId}>Appointment</a> : "Individual"}
+          {row.appointmentId ? (
+            <Link to="/appointments/$appointmentId" params={{ appointmentId: row.appointmentId }}>
+              Appointment
+            </Link>
+          ) : (
+            "Individual"
+          )}
           {row.soldAt && " · " + dayjs(row.soldAt).format("D MMM YYYY")}
         </small>
         {(!row.weightInGrams || !row.soldFor) && <small className="outflow">Missing weight or sale price</small>}

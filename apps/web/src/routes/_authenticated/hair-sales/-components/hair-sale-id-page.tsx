@@ -58,7 +58,12 @@ export function HairSaleDetailPage({
         <aside aria-label="Sale record">
           <div className="saleMeta">
             <h2>Client</h2>
-            <Link className="saleParty" to="/customers/$customerId/appointments" params={customer}>
+            <Link
+              data-return-row="party"
+              className="saleParty"
+              to="/customers/$customerId/appointments"
+              params={customer}
+            >
               {sale.client.name}
               <IconChevronRight size={15} />
             </Link>
@@ -99,7 +104,12 @@ export function HairSaleDetailPage({
             </div>
           </dl>
           <h2>Related records</h2>
-          <Link className="saleRecord" to="/hair-orders/$hairOrderId" params={{ hairOrderId: sale.hairOrder.id }}>
+          <Link
+            className="saleRecord"
+            data-return-row="order"
+            to="/hair-orders/$hairOrderId"
+            params={{ hairOrderId: sale.hairOrder.id }}
+          >
             <span>Hair order</span>
             <strong>Order #{sale.hairOrder.uid}</strong>
             <IconChevronRight size={15} />
@@ -107,6 +117,7 @@ export function HairSaleDetailPage({
           {sale.appointmentId ? (
             <Link
               className="saleRecord"
+              data-return-row="appointment"
               to="/appointments/$appointmentId"
               params={{ appointmentId: sale.appointmentId }}
             >
@@ -118,7 +129,12 @@ export function HairSaleDetailPage({
               <IconChevronRight size={15} />
             </Link>
           ) : (
-            <Link className="saleRecord" to="/customers/$customerId/hair-sales" params={customer}>
+            <Link
+              className="saleRecord"
+              data-return-row="customer"
+              to="/customers/$customerId/hair-sales"
+              params={customer}
+            >
               <span>Individual sale</span>
               <strong>Customer’s hair sales</strong>
               <IconChevronRight size={15} />

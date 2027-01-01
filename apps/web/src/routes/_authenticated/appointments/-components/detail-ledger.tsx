@@ -57,7 +57,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
               {d.txRows.map((row, i) => {
                 const label = row.name || row.customer?.name || "Transaction"
                 return (
-                  <tr key={row.id}>
+                  <tr key={row.id} data-return-row={`transaction-${row.id}`}>
                     <td>
                       {row.customer ? (
                         <>
@@ -128,7 +128,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
             </thead>
             <tbody>
               {d.hairAssigned.map((row, i) => (
-                <tr key={row.id}>
+                <tr key={row.id} data-return-row={`sale-${row.id}`}>
                   <td>
                     {row.hairOrder ? (
                       <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: row.hairOrder.id }}>

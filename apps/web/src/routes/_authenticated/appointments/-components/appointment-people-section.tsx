@@ -22,7 +22,7 @@ export function AppointmentPeopleSection({
 }) {
   return (
     <>
-      <div>
+      <div data-return-row="master">
         <dt>Master</dt>
         <dd>
           <CustomerLink appointmentId={a.id} customer={a.master} />
@@ -33,7 +33,7 @@ export function AppointmentPeopleSection({
           </Button>
         </dd>
       </div>
-      <div>
+      <div data-return-row="personnel">
         <dt>Personnel</dt>
         <dd className="visitPersonnel">
           {a.personnel.length ? (

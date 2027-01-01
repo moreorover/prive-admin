@@ -82,7 +82,7 @@ export function BankAccountPage({
         </Button>
       </div>
       <dl className="bankData">
-        <div>
+        <div data-return-row="entity">
           <dt>Legal entity</dt>
           <dd>
             <Link to="/legal-entities/$legalEntityId/overview" params={{ legalEntityId: bankAccount.legalEntityId }}>

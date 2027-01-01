@@ -222,7 +222,7 @@ function DocumentsTable({
       </thead>
       <tbody>
         {documents.map(({ attachment, assignmentState, entry, bankAccount, legalEntity }) => (
-          <tr key={attachment.id} data-assignment={assignmentState}>
+          <tr key={attachment.id} data-return-row={attachment.id} data-assignment={assignmentState}>
             <td data-label="File">
               <div className="opStack opTight">
                 <a href={attachmentPreviewUrl(attachment)} target="_blank" rel="noopener noreferrer">

@@ -22,7 +22,7 @@ export function SalonsTab({
       <div className="entitySalons">
         {salons.length ? (
           salons.map((s) => (
-            <div key={s.id} className="salonRow">
+            <div key={s.id} data-return-row={s.id} className="salonRow">
               <div className="salonName">
                 <strong>{s.name}</strong>
                 <small>{s.address || "—"}</small>

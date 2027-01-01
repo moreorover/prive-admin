@@ -70,7 +70,7 @@ export function OverviewTab({
             const money = (n: number) => formatMinor(n, a.currency as Currency)
             const balance = a.endingBalance
             return (
-              <AccordionItem key={a.bankAccountId} value={a.bankAccountId}>
+              <AccordionItem key={a.bankAccountId} data-return-row={a.bankAccountId} value={a.bankAccountId}>
                 <AccordionHeader>
                   <AccordionTrigger>
                     <IconChevronDown aria-hidden size={16} />

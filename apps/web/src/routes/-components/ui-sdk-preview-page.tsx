@@ -193,7 +193,7 @@ export function UiSdkPreviewPage({
               <span>Salon</span>
             </div>
             {rows.map((v) => (
-              <div key={v.id} className="bookingRow">
+              <div key={v.id} data-return-row={v.id} className="bookingRow">
                 <Booking visit={v} date={date} editor={editor} visits={visits} />
                 <Link
                   to="/appointments/$appointmentId"

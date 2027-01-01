@@ -67,7 +67,11 @@ export function HairOrderDetailPage(props: Props) {
       <div className="orderWorkspace">
         <aside aria-label="Order summary">
           <div className="orderFacts">
-            <Link to="/customers/$customerId/appointments" params={{ customerId: o.customer.id }}>
+            <Link
+              data-return-row="order-client"
+              to="/customers/$customerId/appointments"
+              params={{ customerId: o.customer.id }}
+            >
               {o.customer.name}
             </Link>
             <dl>
@@ -202,7 +206,7 @@ function AssignmentTable({
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={row.id}>
+          <tr key={row.id} data-return-row={row.id}>
             <th scope="row" className="saleClient">
               <Link to="/customers/$customerId/appointments" params={{ customerId: row.client.id }}>
                 {row.client.name}

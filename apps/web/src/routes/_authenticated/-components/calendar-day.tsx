@@ -148,7 +148,7 @@ function VisitRows({
               <time>{now.format("HH:mm")}</time>Now
             </div>
           )}
-          <Button className="calendarEvent" onClick={() => onOpenAppointment(a.id)}>
+          <Button data-return-row={a.id} className="calendarEvent" onClick={() => onOpenAppointment(a.id)}>
             <time>{dayjs(a.startsAt).format("HH:mm")}</time>
             <b>{a.client?.name ?? a.name}</b>
             <span>{a.client ? a.name : ""}</span>

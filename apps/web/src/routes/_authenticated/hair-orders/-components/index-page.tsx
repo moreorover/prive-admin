@@ -93,7 +93,7 @@ export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen
           </thead>
           <tbody>
             {data?.items.map((order) => (
-              <tr key={order.id}>
+              <tr key={order.id} data-return-row={order.id}>
                 <th scope="row">
                   <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: order.id }}>
                     #{order.uid}
