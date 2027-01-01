@@ -149,3 +149,21 @@ it("shows the reviewed account and duplicate count before committing", () => {
   click("Confirm import")
   expect(onImport).toHaveBeenCalledOnce()
 })
+
+it("keeps the transaction row keyboard target and secondary actions separately focusable", async () => {
+  const review = reviewProps()
+  render(<TransactionRows {...review} entries={[entry]} />)
+  const row = document.querySelector<HTMLElement>("[data-clickable-row]")!
+  expect(row.tabIndex).toBe(-1)
+  const controls = Array.from(row.querySelectorAll("button"))
+  expect(controls.map((control) => control.tabIndex)).toEqual([0, 0, 0])
+  expect(row.querySelector("[data-row-action]")).toBe(controls[0])
+  const primary = controls[0]!
+  primary.focus()
+  expect(document.activeElement).toBe(primary)
+  primary.click()
+  expect(review.onOpenAttachmentEntryChange.mock.calls).toEqual([[entry.id]])
+  const agent = createAgent()
+  expect((await agent.act({ steps: [{ ref: "Actions for transaction 1", action: "press" }] })).ok).toBe(true)
+  expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledOnce()
+})

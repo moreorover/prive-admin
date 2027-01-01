@@ -47,15 +47,32 @@
 .desk :is([data-clickable-row], .bookingRow, a.metricRow, a.saleRecord) {
   cursor: pointer;
 
-  &:has(:focus-visible),
-  &:focus-visible {
-    background-color: var(--subtle);
-  }
-
   @media (hover: hover) and (pointer: fine) {
     &:hover {
       background-color: color-mix(in srgb, var(--hover) 65%, var(--surface));
     }
+  }
+
+  &:has(:focus-visible) {
+    background-color: var(--subtle);
+  }
+
+  &:focus-visible,
+  &:has([data-row-action]:focus-visible, .visit:focus-visible) {
+    animation: none;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--focus) 6%, var(--surface));
+
+    & :is(a[data-row-action], .visit):focus-visible {
+      outline: none;
+    }
+  }
+
+  & a[data-row-action]:focus-visible,
+  & .visit:focus-visible strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   &:active:not(:has(:where(a, button, input, select, textarea, label):not([data-row-action]):is(:active, [data-open]))),
