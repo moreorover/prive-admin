@@ -29,18 +29,24 @@ async function downloadAttachments(bankAccountId: string, month: Date) {
 
 // Invoked by route owners; components only select the account/month and emit an event.
 export function useBankAttachmentExport() {
+  const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
   const inFlight = useRef(false)
   const onExport = async (bankAccountId: string, month: Date) => {
     if (inFlight.current) return
     inFlight.current = true
+    setError(undefined)
     setPending(true)
     await downloadAttachments(bankAccountId, month)
-      .catch((error: unknown) => notifications.show({ color: "red", message: (error as Error).message }))
+      .catch((error: unknown) => {
+        const message = (error instanceof Error && error.message) || "Download failed. Please try again."
+        setError(message)
+        notifications.show({ color: "red", message })
+      })
       .finally(() => {
         inFlight.current = false
         setPending(false)
       })
   }
-  return { pending, onExport }
+  return { pending, onExport, error, clearError: () => setError(undefined) }
 }

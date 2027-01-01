@@ -11,6 +11,8 @@ import { Pick } from "@/routes/-components/select-field"
 
 export type ExportAccount = { id: string; displayName: string; iban: string; legalEntityName?: string | null }
 export type BankAttachmentExportProps = {
+  error?: string
+  clearError?: () => void
   accounts?: ExportAccount[]
   bankAccountId?: string
   pending: boolean
@@ -64,6 +66,7 @@ export function BankAttachmentExportForm({
       )}
       <Entry
         type="month"
+        error={!month ? "Choose a month." : undefined}
         label="Month"
         value={month ? dayjs(month).format("YYYY-MM") : ""}
         onChange={(v) => onMonthChange(v ? new Date(v + "-01T00:00:00") : null)}
@@ -86,7 +89,14 @@ export function BankAttachmentExportForm({
   )
 }
 
-export function BankAttachmentExport({ accounts = [], bankAccountId, pending, onExport }: BankAttachmentExportProps) {
+export function BankAttachmentExport({
+  error,
+  clearError,
+  accounts = [],
+  bankAccountId,
+  pending,
+  onExport,
+}: BankAttachmentExportProps) {
   const [pickedAccountId, setPickedAccountId] = useState<string | null>(null)
   const [month, setMonth] = useState<Date | null>(() => {
     const now = new Date()
@@ -95,13 +105,25 @@ export function BankAttachmentExport({ accounts = [], bankAccountId, pending, on
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button aria-label="Export attachments" onClick={() => setOpen(true)}>
+      <Button
+        aria-label="Export attachments"
+        onClick={() => {
+          clearError?.()
+          setOpen(true)
+        }}
+      >
         <IconDownload size={16} />
         <span>
           Export<span className="exportSubject"> attachments</span>
         </span>
       </Button>
-      <Sheet title="Download attachments as ZIP" opened={open} onClose={() => setOpen(false)} pending={pending}>
+      <Sheet
+        error={error}
+        title="Download attachments as ZIP"
+        opened={open}
+        onClose={() => setOpen(false)}
+        pending={pending}
+      >
         <BankAttachmentExportForm
           accounts={accounts}
           bankAccountId={bankAccountId ?? pickedAccountId}

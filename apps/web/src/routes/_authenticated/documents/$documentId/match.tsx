@@ -51,6 +51,7 @@ function RouteComponent() {
       matchCandidatesData={matchCandidatesQuery.data}
       matchCandidatesIsError={matchCandidatesQuery.isError}
       assignPending={assign.isPending}
+      assignError={assign.error?.message}
       onAssign={(entryId) => assign.mutate({ id: documentId, entryId })}
       onPageChange={(nextPage) => navigate({ search: { page: nextPage } })}
     />

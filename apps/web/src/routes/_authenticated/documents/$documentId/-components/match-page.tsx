@@ -14,6 +14,7 @@ import {
 } from "@/lib/document-match-candidates"
 import { BackLink } from "@/routes/-components/back-link"
 import { Entry } from "@/routes/-components/console-fields"
+import { FormError } from "@/routes/-components/form-error"
 import { PageNumbers } from "@/routes/-components/page-numbers"
 import { Pick } from "@/routes/-components/select-field"
 
@@ -39,6 +40,7 @@ export function DocumentMatchPage({
   documentQuery,
   matchCandidatesData,
   matchCandidatesIsError,
+  assignError,
   assignPending,
   onAssign,
   onPageChange,
@@ -47,6 +49,7 @@ export function DocumentMatchPage({
   documentQuery: DocumentQuery
   matchCandidatesData: DocumentMatchCandidate[] | undefined
   matchCandidatesIsError: boolean
+  assignError?: string
   assignPending: boolean
   onAssign: (entryId: string) => void
   onPageChange: (page: number) => void
@@ -85,6 +88,7 @@ export function DocumentMatchPage({
         </BackLink>
         <h1>Match document</h1>
       </div>
+      <FormError message={assignError} />
       <BoxWithLoader visible={pageIsLoading}>
         {documentQuery.isError ? (
           <span className="opError">Unable to load document.</span>

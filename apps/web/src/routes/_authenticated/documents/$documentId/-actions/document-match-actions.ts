@@ -27,7 +27,6 @@ export function useDocumentMatchActions({
       await invalidateDocumentMatchQueries()
       await onAssigned?.()
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
   return { assign }
