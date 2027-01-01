@@ -9,7 +9,7 @@
     min-width: 0;
   }
   & .timePicker :is(input, [data-slot="popover-trigger"]) {
-    height: 38px;
+    min-height: max(36px, var(--control-size));
     font-variant-numeric: tabular-nums;
   }
   & .slots {

@@ -164,7 +164,7 @@ it("books the chosen calendar time with all three selected resources", async () 
   click("Book on 2026-12-22")
   click("Book 2026-12-22 at 11:30")
   await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>('input[name="start"]')?.value).toBe("11:30"))
-  await fill("Name", "Consultation")
+  await fill("Appointment name", "Consultation")
   click("Pick time")
   click("10:15")
   for (const field of ["Client", "Master", "Salon"]) {

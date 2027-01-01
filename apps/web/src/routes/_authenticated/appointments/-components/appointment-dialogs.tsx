@@ -19,7 +19,7 @@ import { FormActions } from "@/routes/-components/form-actions"
 import type { DetailProps, DetailPanel } from "./appointment-detail-page"
 
 import { HairForm } from "../../-components/hair-sale-form"
-import { Choice } from "../../../-components/desk-choice"
+import { ChoiceField } from "../../../-components/desk-choice"
 import { EditAppointmentForm } from "./appointment-edit-modals"
 import { appointmentParticipants } from "./appointment-participants"
 import { PickPersonnelModal } from "./pick-personnel-modal"
@@ -146,16 +146,13 @@ function TransactionForm({
           </strong>
         </div>
       ) : (
-        <Field>
-          <FieldLabel>Transaction for</FieldLabel>
-          <Choice
-            label="Transaction for"
-            placeholder="Select participant"
-            options={choices}
-            value={recipient}
-            change={(option) => setRecipientId(option.id)}
-          />
-        </Field>
+        <ChoiceField
+          label="Transaction for"
+          placeholder="Select participant"
+          options={choices}
+          value={recipient}
+          change={(option) => setRecipientId(option.id)}
+        />
       )}
       <Field>
         <FieldLabel>Name</FieldLabel>
@@ -166,7 +163,7 @@ function TransactionForm({
         <Input name="amount" required placeholder="0.00" value={amount} onValueChange={setAmount} />
       </Field>
       {amount && !result.success && <span role="alert">Enter a nonzero amount with up to two decimal places.</span>}
-      <Choice
+      <ChoiceField
         label="Currency"
         placeholder="Currency"
         options={currencies}

@@ -195,7 +195,7 @@ it("books the current client using the selected master and salon", async () => {
       onPageChange={noop}
     />,
   )
-  await fill("Title", "Cut")
+  await fill("Appointment name", "Cut")
   await fill("Start time", "1015")
   for (const field of ["Select master", "Select salon"]) {
     click(field)

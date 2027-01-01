@@ -159,15 +159,6 @@
     width: 100%;
     font-weight: 400;
   }
-  & .opField textarea {
-    font: inherit;
-    border: 1px solid #82909b;
-    border-radius: 6px;
-    padding: 8px;
-    resize: vertical;
-    color: inherit;
-    background: var(--surface);
-  }
   & .opControl {
     flex-wrap: nowrap;
     gap: 4px;

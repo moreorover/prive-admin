@@ -144,7 +144,7 @@ function CreateAppointmentForm({
   return (
     <form onSubmit={form.submit(handleSubmit)}>
       <div className="opStack">
-        <Entry label="Name" placeholder="Appointment name" required={true} {...form.field("name")} />
+        <Entry label="Appointment name" placeholder="Appointment name" required={true} {...form.field("name")} />
         <Entry
           label="Date"
           type="date"

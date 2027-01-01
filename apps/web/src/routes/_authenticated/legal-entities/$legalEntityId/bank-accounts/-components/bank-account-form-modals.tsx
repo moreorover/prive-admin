@@ -10,7 +10,7 @@ import { bankAccountSchema } from "@/lib/schemas"
 import type { BankAccountFormValues } from "../-actions/bank-account-actions"
 import type { BankAccount } from "./bank-account-id-page"
 
-import { Choice } from "../../../../../-components/desk-choice"
+import { ChoiceField } from "../../../../../-components/desk-choice"
 
 const currencies = CURRENCY_OPTIONS.map(({ value, label }) => ({ id: value, name: label }))
 export function BankAccountForm({
@@ -70,16 +70,13 @@ export function BankAccountForm({
             onValueChange={(displayName) => set({ ...values, displayName })}
           />
         </Field>
-        <div className="entityChoice">
-          <span>Legal entity</span>
-          <Choice
-            label="Legal entity"
-            value={legalEntities.find((e) => e.id === values.legalEntityId)}
-            options={legalEntities}
-            placeholder="Choose entity"
-            change={({ id }) => set({ ...values, legalEntityId: id })}
-          />
-        </div>
+        <ChoiceField
+          label="Legal entity"
+          value={legalEntities.find((e) => e.id === values.legalEntityId)}
+          options={legalEntities}
+          placeholder="Choose entity"
+          change={({ id }) => set({ ...values, legalEntityId: id })}
+        />
         <Field>
           <FieldLabel>IBAN</FieldLabel>
           <Input
@@ -90,16 +87,13 @@ export function BankAccountForm({
             onValueChange={(iban) => set({ ...values, iban: iban.replace(/\s+/g, "").toUpperCase() })}
           />
         </Field>
-        <div className="entityChoice">
-          <span>Currency</span>
-          <Choice
-            label="Currency"
-            value={currencies.find((c) => c.id === values.currency)}
-            options={currencies}
-            placeholder="Currency"
-            change={({ id }) => set({ ...values, currency: id as Currency })}
-          />
-        </div>
+        <ChoiceField
+          label="Currency"
+          value={currencies.find((c) => c.id === values.currency)}
+          options={currencies}
+          placeholder="Currency"
+          change={({ id }) => set({ ...values, currency: id as Currency })}
+        />
         <Field>
           <FieldLabel>Bank name</FieldLabel>
           <Input

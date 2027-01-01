@@ -10,7 +10,7 @@ import { FormActions } from "@/routes/-components/form-actions"
 
 import type { DetailProps } from "../appointments/-components/appointment-detail-page"
 
-import { Choice } from "../../-components/desk-choice"
+import { ChoiceField } from "../../-components/desk-choice"
 function saleAmount(weight: string, price: string) {
   const [whole, fraction = ""] = price.split(/[.,]/)
   const soldFor = Number(whole + fraction.padEnd(2, "0"))
@@ -122,7 +122,7 @@ function OrderPicker({
   if (data.availableHairOrdersLoading) return "Loading orders…"
   if (!options.length) return "No orders available."
   return (
-    <Choice
+    <ChoiceField
       label="Hair order"
       options={options}
       value={chosen}

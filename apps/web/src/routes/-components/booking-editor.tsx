@@ -8,7 +8,7 @@ import dayjs from "dayjs"
 import { DialogFrame } from "@/routes/-components/dialog-frame"
 
 import { busyTimes, type Draft, type Visit, type Person } from "../-data/desk"
-import { Choice } from "./desk-choice"
+import { ChoiceField } from "./desk-choice"
 import { StartTimePicker } from "./start-time-picker"
 
 export type Editor = {
@@ -53,39 +53,30 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
           </div>
         ) : (
           <>
-            <Field>
-              <FieldLabel>Client</FieldLabel>
-              <Choice
-                label="Client"
-                placeholder="Choose client"
-                value={active.client}
-                options={editor.customers}
-                remote={editor}
-                change={(client) => change({ ...active, client })}
-              />
-            </Field>
-            <Field>
-              <FieldLabel>Salon</FieldLabel>
-              <Choice
-                label="Salon"
-                placeholder="Choose salon"
-                value={active.salon}
-                options={editor.salons}
-                change={(salon) => change({ ...active, salon })}
-              />
-            </Field>
+            <ChoiceField
+              label="Client"
+              placeholder="Choose client"
+              value={active.client}
+              options={editor.customers}
+              remote={editor}
+              change={(client) => change({ ...active, client })}
+            />
+            <ChoiceField
+              label="Salon"
+              placeholder="Choose salon"
+              value={active.salon}
+              options={editor.salons}
+              change={(salon) => change({ ...active, salon })}
+            />
           </>
         )}
-        <Field>
-          <FieldLabel>Stylist</FieldLabel>
-          <Choice
-            label="Stylist"
-            placeholder="Choose stylist"
-            value={active.master}
-            options={editor.masters}
-            change={(master) => change({ ...active, master })}
-          />
-        </Field>
+        <ChoiceField
+          label="Master"
+          placeholder="Choose master"
+          value={active.master}
+          options={editor.masters}
+          change={(master) => change({ ...active, master })}
+        />
         <StartTimePicker
           value={active.time}
           busy={busyTimes(active, visits)}

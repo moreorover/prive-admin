@@ -213,8 +213,8 @@ describe("AppointmentDetailPage", () => {
       }),
     )
 
-    expect(markup).toContain("Title")
-    expect(markup).toContain("Starts at")
+    expect(markup).toContain("Appointment name")
+    expect(markup).toContain("Date")
     expect(markup).not.toContain("Master")
   })
 })

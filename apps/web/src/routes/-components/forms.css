@@ -74,3 +74,47 @@
     flex-basis: 100%;
   }
 }
+
+.desk {
+  & :is([data-slot="dialog-content"], .accountCreate, .salonEditor, .accessCard) {
+    & [data-slot="field"] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    & :is(input, textarea, [data-slot="select-trigger"]) {
+      min-width: 0;
+      width: 100%;
+      font-weight: 400;
+    }
+    & :is(input, [data-slot="select-trigger"], .opControl button, .timePicker [data-slot="popover-trigger"]) {
+      min-height: max(36px, var(--control-size));
+    }
+    & [data-slot="field"][data-invalid] :is(input, textarea, [data-slot="select-trigger"]) {
+      border-color: var(--negative);
+    }
+    & :is([data-slot="field-error"], [role="alert"]) {
+      color: var(--negative);
+      font-size: 13px;
+      font-weight: 400;
+    }
+  }
+  & textarea {
+    resize: vertical;
+    border: 1px solid var(--edge);
+    border-radius: var(--control-radius);
+    padding: 8px 10px;
+    background: var(--surface);
+  }
+  & textarea::placeholder {
+    color: var(--muted);
+  }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .desk :is([data-slot="dialog-content"], .accountCreate, .salonEditor, .accessCard) :is(input, textarea) {
+    font-size: 16px;
+  }
+}

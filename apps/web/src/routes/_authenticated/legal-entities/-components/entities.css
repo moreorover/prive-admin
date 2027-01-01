@@ -249,8 +249,7 @@
     width: 100%;
     min-width: 0;
   }
-  & .accountInputs,
-  & .entityChoice {
+  & .accountInputs {
     display: grid;
     gap: 12px;
     grid-template-columns: minmax(0, 1fr);
@@ -258,15 +257,6 @@
 
   & .accountCreate .accountInputs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  & .entityChoice {
-    gap: 4px;
-    font-size: 13px;
-    font-weight: 500;
-  }
-  & .entityChoice button {
-    min-width: 0;
-    width: 100%;
   }
 }
 @container schedule (max-width:600px) {

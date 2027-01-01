@@ -1,4 +1,7 @@
+import type { ComponentProps } from "react"
+
 import { IconChevronDown } from "@tabler/icons-react"
+import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectList, SelectInput } from "@ui-sdk/react/select"
 
 import type { Person } from "../-data/desk"
@@ -56,5 +59,14 @@ export function Choice({
               : null}
       </SelectContent>
     </Select>
+  )
+}
+
+export function ChoiceField(props: ComponentProps<typeof Choice>) {
+  return (
+    <Field>
+      <FieldLabel>{props.label}</FieldLabel>
+      <Choice {...props} />
+    </Field>
   )
 }

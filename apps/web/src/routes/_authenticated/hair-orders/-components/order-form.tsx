@@ -8,7 +8,7 @@ import { FormActions } from "@/routes/-components/form-actions"
 import type { useOrderCustomers } from "../-data/order-list"
 import type { Person } from "../../../-data/desk"
 
-import { Choice } from "../../../-components/desk-choice"
+import { ChoiceField } from "../../../-components/desk-choice"
 import { Editor } from "../../customers/-components/customer-dialogs"
 import { statuses } from "./order-statuses"
 
@@ -32,7 +32,7 @@ export function CustomerChoice({
   change: (value: Person) => void
 }) {
   return (
-    <Choice
+    <ChoiceField
       label="Customer"
       placeholder="Select customer"
       value={customer}
@@ -97,7 +97,7 @@ export function OrderForm({ order, customers, pending, error, close, save }: Pro
         {customers ? (
           <CustomerChoice customer={customer} customers={customers} change={setCustomer} />
         ) : (
-          <Choice
+          <ChoiceField
             label="Status"
             placeholder="Status"
             options={[...statuses]}

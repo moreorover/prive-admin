@@ -49,11 +49,11 @@ export function EditAppointmentForm({
       }}
     >
       <Field>
-        <FieldLabel>Title</FieldLabel>
+        <FieldLabel>Appointment name</FieldLabel>
         <Input name="title" required value={name} onValueChange={setName} />
       </Field>
       <Field>
-        <FieldLabel>Starts at</FieldLabel>
+        <FieldLabel>Date</FieldLabel>
         <Input
           name="date"
           type="date"

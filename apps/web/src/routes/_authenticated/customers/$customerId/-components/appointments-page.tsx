@@ -16,7 +16,7 @@ import type { Person, Visit } from "../../../../-data/desk"
 import { PAGE_SIZE } from "../-data/appointments-data"
 import { SearchBox, Pages } from "../../-components/customer-controls"
 import { Editor } from "../../-components/customer-dialogs"
-import { Choice } from "../../../../-components/desk-choice"
+import { ChoiceField } from "../../../../-components/desk-choice"
 
 type AppointmentRow = { id: string; name: string; startsAt: string | Date; role: CustomerAppointmentRole }
 type OptionData = { items: { id: string; name: string }[] }
@@ -146,10 +146,10 @@ function NewAppointment({
         }}
       >
         <Field>
-          <FieldLabel>Title</FieldLabel>
+          <FieldLabel>Appointment name</FieldLabel>
           <Input name="title" value={name} onValueChange={setName} required />
         </Field>
-        <Choice
+        <ChoiceField
           label="Master"
           placeholder="Select master"
           options={masterCustomersData?.items ?? []}
@@ -163,7 +163,7 @@ function NewAppointment({
             more: masterCustomersData?.items.length === 100,
           }}
         />
-        <Choice
+        <ChoiceField
           label="Salon"
           placeholder="Select salon"
           value={salon}

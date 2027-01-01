@@ -170,13 +170,6 @@
     color: var(--accent);
     border-color: var(--accent);
   }
-  & textarea {
-    resize: vertical;
-    font: inherit;
-    border: 1px solid #82909b;
-    border-radius: 6px;
-    padding: 8px;
-  }
   & .danger {
     background: #a03928;
     color: white;
