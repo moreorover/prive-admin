@@ -232,7 +232,13 @@ it("exposes named schedule controls and filters bookings through UI SDK", async 
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
   try {
-    flushSync(() => root.render(<TestSchedule />))
+    flushSync(() =>
+      root.render(
+        <RouterContextProvider router={navigationRouter()}>
+          <TestSchedule />
+        </RouterContextProvider>,
+      ),
+    )
     const labels = agent
       .snapshot()
       .filter((c) => !c.offPage && c.component !== "closed" && c.component !== "more")
@@ -265,7 +271,13 @@ it("opens the new and edit forms on demand with their own time and client", asyn
   const host = document.body.appendChild(document.createElement("div"))
   const root = createRoot(host)
   try {
-    flushSync(() => root.render(<TestSchedule />))
+    flushSync(() =>
+      root.render(
+        <RouterContextProvider router={navigationRouter()}>
+          <TestSchedule />
+        </RouterContextProvider>,
+      ),
+    )
     expect(document.querySelector('[role="dialog"]')).toBeNull()
     for (const [selector, time] of [
       ['[aria-label="New appointment"]', ""],

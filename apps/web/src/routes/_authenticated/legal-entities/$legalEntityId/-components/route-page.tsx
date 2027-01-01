@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconPencil, IconSelector } from "@tabler/icons-react"
+import { IconPencil, IconSelector } from "@tabler/icons-react"
 import { Link, Outlet } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
@@ -9,6 +9,7 @@ import { useState } from "react"
 import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
 import { LEGAL_ENTITY_SECTIONS, type LegalEntitySectionValue } from "@/lib/legal-entity-navigation"
 import { legalEntityUpdateSchema } from "@/lib/schemas"
+import { BackLink } from "@/routes/-components/back-link"
 
 import { DirectoryLayout } from "../../../-components/directory-layout"
 import { Editor } from "../../../customers/-components/customer-dialogs"
@@ -51,10 +52,9 @@ export function LegalEntityLayout({
     <DirectoryLayout title="Legal entities" isAdmin={isAdmin}>
       <div className="entityDetail">
         <div className="entityHeading">
-          <Link className="entityBack" to="/legal-entities">
-            <IconArrowLeft size={15} />
+          <BackLink entity className="entityBack" fallback={<Link to="/legal-entities" />}>
             Legal entities
-          </Link>
+          </BackLink>
           {entity && !error && (
             <>
               <h1>{entity.name}</h1>

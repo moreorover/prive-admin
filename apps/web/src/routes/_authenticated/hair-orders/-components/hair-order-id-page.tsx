@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconCalculator, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
+import { IconCalculator, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/react/tabs"
@@ -8,6 +8,7 @@ import { useState, type ComponentProps } from "react"
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
 import { formatMinor } from "@/lib/currency"
+import { BackLink } from "@/routes/-components/back-link"
 
 import type { useHairOrderDetailData } from "../-data/hair-order-detail-data"
 import type { Person } from "../../../-data/desk"
@@ -53,10 +54,7 @@ export function HairOrderDetailPage(props: Props) {
   return (
     <div className="orders orderDetail">
       <div className="orderBar">
-        <Link to="/hair-orders">
-          <IconArrowLeft size={15} />
-          Hair orders
-        </Link>
+        <BackLink fallback={<Link to="/hair-orders" />}>Hair orders</BackLink>
         <div className="orderIdentity">
           <h1>Hair order #{o.uid}</h1>
           <OrderState status={o.status} />

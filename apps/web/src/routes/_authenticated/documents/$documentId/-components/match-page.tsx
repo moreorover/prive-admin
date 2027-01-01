@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 
-import { IconArrowLeft } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
@@ -13,6 +12,7 @@ import {
   type DocumentMatchCandidate,
   type DocumentMatchCandidateFilters,
 } from "@/lib/document-match-candidates"
+import { BackLink } from "@/routes/-components/back-link"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
@@ -83,10 +83,9 @@ export function DocumentMatchPage({
       <HeadingBar
         title="Match document"
         actions={
-          <Link to="/documents" className="opLink">
-            <IconArrowLeft size={15} />
+          <BackLink className="opLink" fallback={<Link to="/documents" />}>
             Back to documents
-          </Link>
+          </BackLink>
         }
       />
       <BoxWithLoader visible={pageIsLoading}>

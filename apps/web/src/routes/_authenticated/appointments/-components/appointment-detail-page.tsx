@@ -1,10 +1,12 @@
-import { IconArrowLeft, IconPencil, IconCalendarEvent } from "@tabler/icons-react"
+import { IconPencil, IconCalendarEvent } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 import type { TransactionFormSubmit } from "@/components/transactions/transaction-form-data"
+
+import { BackLink } from "@/routes/-components/back-link"
 
 import type { useAppointmentDetailData } from "../-data/appointment-detail-data"
 import type { AppointmentTotals } from "../../-data/appointment-finance-data"
@@ -64,10 +66,9 @@ export function AppointmentDetailPage(props: DetailProps) {
       <main aria-label="Appointments">
         <section className="details">
           <div className="visitHeading">
-            <Link to="/appointments" search={a ? { date: start.format("YYYY-MM-DD") } : {}}>
-              <IconArrowLeft size={15} />
+            <BackLink fallback={<Link to="/appointments" search={a ? { date: start.format("YYYY-MM-DD") } : {}} />}>
               Appointments
-            </Link>
+            </BackLink>
             <div className="visitTitle">
               <h1>{a?.name ?? "Appointment unavailable"}</h1>
               {a && (

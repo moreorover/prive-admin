@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { DialogContent, DialogTitle, DialogDescription, DialogClose } from "@ui-sdk/react/dialog"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
@@ -89,7 +90,15 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
         {editor.error && <div aria-live="polite">{editor.error}</div>}
         <footer>
           {visit && (
-            <Button render={<a aria-label="View details" href={`/appointments/${encodeURIComponent(visit.id)}`} />}>
+            <Button
+              render={
+                <Link
+                  aria-label="View details"
+                  to="/appointments/$appointmentId"
+                  params={{ appointmentId: visit.id }}
+                />
+              }
+            >
               View details
             </Button>
           )}

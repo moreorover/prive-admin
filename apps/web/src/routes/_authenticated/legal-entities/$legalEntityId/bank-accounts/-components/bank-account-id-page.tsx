@@ -1,6 +1,8 @@
-import { IconArrowLeft, IconPencil } from "@tabler/icons-react"
+import { IconPencil } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
+
+import { BackLink } from "@/routes/-components/back-link"
 
 import type { BankAccountFormValues } from "../-actions/bank-account-actions"
 
@@ -63,10 +65,12 @@ export function BankAccountPage({
   if (!bankAccount) return <p role="status">Loading bank account…</p>
   return (
     <>
-      <Link className="accountBack" to="/legal-entities/$legalEntityId/bank-accounts" params={{ legalEntityId }}>
-        <IconArrowLeft size={15} />
+      <BackLink
+        className="accountBack"
+        fallback={<Link to="/legal-entities/$legalEntityId/bank-accounts" params={{ legalEntityId }} />}
+      >
         All bank accounts
-      </Link>
+      </BackLink>
       <div className="entityBar">
         <h2 className="bankTitle">{bankAccount.displayName}</h2>
         <Link to="/bank-transactions" search={{ entityId: legalEntityId, bankAccountId, page: 1 }}>

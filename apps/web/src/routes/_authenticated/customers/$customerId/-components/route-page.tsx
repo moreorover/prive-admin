@@ -1,4 +1,4 @@
-import { IconChevronDown, IconPencil, IconPhone, IconArrowLeft } from "@tabler/icons-react"
+import { IconChevronDown, IconPencil, IconPhone } from "@tabler/icons-react"
 import { Outlet, useLocation, Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu"
@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/react/tabs"
 import dayjs from "dayjs"
 
 import { CURRENCIES, formatMinor } from "@/lib/currency"
+import { BackLink } from "@/routes/-components/back-link"
 
 import { CustomerFormDialog } from "../../-components/customer-form-dialog"
 import "./profile.css"
@@ -75,15 +76,11 @@ export function CustomerDetailPage({
     <div className="customerProfile">
       <div className="profileBar">
         {fromAppointment ? (
-          <Link to="/appointments/$appointmentId" params={{ appointmentId: fromAppointment }}>
-            <IconArrowLeft size={15} />
+          <BackLink fallback={<Link to="/appointments/$appointmentId" params={{ appointmentId: fromAppointment }} />}>
             Appointment
-          </Link>
+          </BackLink>
         ) : (
-          <Link to="/customers">
-            <IconArrowLeft size={15} />
-            Customers
-          </Link>
+          <BackLink fallback={<Link to="/customers" />}>Customers</BackLink>
         )}
         <h1>{customer.name}</h1>
         <div className="customerActions">

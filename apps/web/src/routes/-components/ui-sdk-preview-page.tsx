@@ -1,6 +1,6 @@
 "use client"
-
 import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconPlus, IconSearch } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog"
 import { Field } from "@ui-sdk/react/field"
@@ -195,13 +195,14 @@ export function UiSdkPreviewPage({
             {rows.map((v) => (
               <div key={v.id} className="bookingRow">
                 <Booking visit={v} date={date} editor={editor} visits={visits} />
-                <a
-                  href={`/appointments/${encodeURIComponent(v.id)}`}
+                <Link
+                  to="/appointments/$appointmentId"
+                  params={{ appointmentId: v.id }}
                   aria-label={`View details for ${v.client.name} at ${v.time}`}
                   title="View details"
                 >
                   <IconChevronRight size={16} />
-                </a>
+                </Link>
               </div>
             ))}
             {!rows.length && (

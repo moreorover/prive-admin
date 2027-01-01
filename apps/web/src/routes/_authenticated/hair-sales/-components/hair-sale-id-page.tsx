@@ -1,8 +1,9 @@
-import { IconArrowLeft, IconChevronRight } from "@tabler/icons-react"
+import { IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import dayjs from "dayjs"
 
 import { formatMinor } from "@/lib/currency"
+import { BackLink } from "@/routes/-components/back-link"
 
 import type { HairSalesSource } from "../-data/index-data"
 
@@ -31,10 +32,9 @@ export function HairSaleDetailPage({
   filters: { source?: HairSalesSource; page?: number; month?: string; search?: string }
 }) {
   const back = (
-    <Link className="salesBack" to="/hair-sales" search={filters}>
-      <IconArrowLeft size={15} />
+    <BackLink className="salesBack" fallback={<Link to="/hair-sales" search={filters} />}>
       Hair sales
-    </Link>
+    </BackLink>
   )
   if (!sale)
     return (

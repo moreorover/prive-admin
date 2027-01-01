@@ -1,9 +1,9 @@
-import { IconArrowLeft } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
 import { salonSchema } from "@/lib/schemas"
 import { useFields } from "@/lib/use-fields"
+import { BackLink } from "@/routes/-components/back-link"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar } from "@/routes/-components/console-layout"
 
@@ -81,10 +81,9 @@ function SalonForm({
       <HeadingBar
         title={title}
         actions={
-          <Link {...back} className="opLink">
-            <IconArrowLeft size={15} />
+          <BackLink className="opLink" fallback={<Link {...back} />}>
             {back.to === "/legal-entities" ? "Legal entities" : "Workspace salons"}
-          </Link>
+          </BackLink>
         }
       />
       <div className="salonEditor">
@@ -97,9 +96,9 @@ function SalonForm({
             <Entry label="Name" required maxLength={120} {...form.field("name")} />
             <Entry label="Address" maxLength={255} {...form.field("address")} />
             <div className="opEnd">
-              <Link {...back} className="opLink">
+              <BackLink cancel className="opLink" fallback={<Link {...back} />}>
                 Cancel
-              </Link>
+              </BackLink>
               <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
                 {pending ? "Saving…" : "Save"}
               </Button>
