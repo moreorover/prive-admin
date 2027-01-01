@@ -26,6 +26,10 @@ export const Route = createFileRoute("/_authenticated/profile")({
   },
 })
 
+function sectionStatus(query: { status: "pending" | "error" | "success"; isFetching: boolean }) {
+  return query.isFetching && query.status === "error" ? "pending" : query.status
+}
+
 function RouteComponent() {
   const { data: current, isPending, refetch } = authClient.useSession()
   const [terminatingId, setTerminatingId] = useState<string | undefined>()
@@ -89,10 +93,10 @@ function RouteComponent() {
       current={current}
       isPending={isPending}
       sessions={sessions.data ?? []}
-      sessionsStatus={sessions.status}
+      sessionsStatus={sectionStatus(sessions)}
       passkeys={passkeys.data ?? []}
-      passkeysStatus={passkeys.status}
-      settingsStatus={settings.status}
+      passkeysStatus={sectionStatus(passkeys)}
+      settingsStatus={sectionStatus(settings)}
       preferredCurrency={settings.data?.preferredCurrency ?? "EUR"}
       terminatingId={terminatingId}
       revokePending={revokeSession.isPending}

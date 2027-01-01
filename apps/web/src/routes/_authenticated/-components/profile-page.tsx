@@ -67,7 +67,7 @@ function sectionMessage(status: LoadState, name: string, retry: () => void) {
   if (status === "pending") return <Loader compact label={`Loading ${name}…`} />
   if (status === "error")
     return (
-      <LoadError compact onRetry={retry}>
+      <LoadError compact onRetry={retry} retryLabel={`Retry ${name}`}>
         Could not load {name}.
       </LoadError>
     )

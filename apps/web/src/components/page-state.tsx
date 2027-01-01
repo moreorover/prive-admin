@@ -16,14 +16,19 @@ export function EmptyState({ children, compact }: StateProps) {
   )
 }
 
-export function LoadError({ children, compact, onRetry }: StateProps & { onRetry?: () => void }) {
+export function LoadError({
+  children,
+  compact,
+  onRetry,
+  retryLabel = "Try again",
+}: StateProps & { onRetry?: () => void; retryLabel?: string }) {
   return (
     <div className="pageState" data-compact={compact || undefined} role="alert">
       <IconAlertCircle size={18} aria-hidden />
       <span>{children}</span>
       {onRetry && (
         <Button type="button" onClick={onRetry}>
-          Try again
+          {retryLabel}
         </Button>
       )}
     </div>

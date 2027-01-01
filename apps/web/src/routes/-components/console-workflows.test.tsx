@@ -597,3 +597,22 @@ it("keeps cached results and retries only failed requests", async () => {
   expect(refetch).toHaveBeenCalledOnce()
   expect(successful).not.toHaveBeenCalled()
 })
+
+it("retries each failed profile section independently by name", async () => {
+  const retry = vi.fn<(section: string) => void>()
+  render(
+    <ProfilePage
+      {...profileProps()}
+      sessionsStatus="error"
+      passkeysStatus="error"
+      settingsStatus="error"
+      onRetrySection={retry}
+    />,
+  )
+  const agent = createAgent()
+  for (const section of ["currency", "passkeys", "sessions"]) {
+    expect((await agent.act({ steps: [{ ref: `Retry ${section}`, action: "press" }] })).ok).toBe(true)
+    expect(retry).toHaveBeenLastCalledWith(section)
+  }
+  expect(retry).toHaveBeenCalledTimes(3)
+})
