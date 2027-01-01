@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button"
+import { DialogClose } from "@ui-sdk/react/dialog"
 import { lazy, Suspense, useState, type ComponentType, type ComponentProps } from "react"
 
 import { Entry } from "@/routes/-components/console-fields"
@@ -32,7 +33,12 @@ export function TwoFactorModal({
   }
 
   return (
-    <Sheet title="Enable two-factor authentication" opened={open} onClose={() => onOpenChange(false)}>
+    <Sheet
+      pending={submitting}
+      title="Enable two-factor authentication"
+      opened={open}
+      onClose={() => onOpenChange(false)}
+    >
       {setup ? (
         <div className="opStack">
           <span>Scan this QR code with your authenticator app:</span>
@@ -58,14 +64,17 @@ export function TwoFactorModal({
             inputMode="numeric"
             onChange={(event) => setCode(event)}
           />
-          <Button
-            onClick={verify}
-            disabled={submitting || !/^\d{6}$/.test(code)}
-            aria-busy={submitting}
-            className="primary"
-          >
-            Verify and enable
-          </Button>
+          <footer>
+            <DialogClose disabled={submitting}>Cancel</DialogClose>
+            <Button
+              onClick={verify}
+              disabled={submitting || !/^\d{6}$/.test(code)}
+              aria-busy={submitting}
+              className="primary"
+            >
+              Verify and enable
+            </Button>
+          </footer>
         </div>
       ) : (
         <div className="opStack">
@@ -78,14 +87,17 @@ export function TwoFactorModal({
             onChange={(event) => setPassword(event)}
             type="password"
           />
-          <Button
-            onClick={() => onEnable(password)}
-            disabled={submitting || !password}
-            aria-busy={submitting}
-            className="primary"
-          >
-            Generate setup
-          </Button>
+          <footer>
+            <DialogClose disabled={submitting}>Cancel</DialogClose>
+            <Button
+              onClick={() => onEnable(password)}
+              disabled={submitting || !password}
+              aria-busy={submitting}
+              className="primary"
+            >
+              Generate setup
+            </Button>
+          </footer>
         </div>
       )}
     </Sheet>

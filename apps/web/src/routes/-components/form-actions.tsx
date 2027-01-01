@@ -18,7 +18,7 @@ export function FormActions({
       <Button type="button" disabled={pending} onClick={onClose}>
         {cancelLabel}
       </Button>
-      <Button className="primary" type="submit" disabled={disabled || pending}>
+      <Button className="primary" type="submit" aria-busy={pending} disabled={disabled || pending}>
         {pending ? "Saving…" : label}
       </Button>
     </footer>

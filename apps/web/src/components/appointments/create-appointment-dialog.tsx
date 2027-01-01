@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 import { useState } from "react"
 import { z } from "zod"
@@ -7,6 +6,7 @@ import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { useFields } from "@/lib/use-fields"
 import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
+import { FormActions } from "@/routes/-components/form-actions"
 import { Pick } from "@/routes/-components/select-field"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
@@ -196,12 +196,7 @@ function CreateAppointmentForm({
           required={true}
           {...form.field("salonId")}
         />
-        <div className="opEnd">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={loading} aria-busy={loading} className="primary">
-            Create
-          </Button>
-        </div>
+        <FormActions pending={!!loading} onClose={onClose} label="Create appointment" />
       </div>
     </form>
   )

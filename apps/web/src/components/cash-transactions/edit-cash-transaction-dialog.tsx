@@ -44,6 +44,7 @@ export function EditCashTransactionDialog({
   return (
     <Sheet title="Edit cash transaction" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
       <CashTransactionForm
+        onClose={() => onOpenChange(false)}
         key={transaction.id}
         customers={customers}
         customerSearch={customerSearch}
@@ -57,7 +58,7 @@ export function EditCashTransactionDialog({
           amountMajor: transaction.amount / 100,
           currency: initialCurrency,
         }}
-        submitLabel="Save Changes"
+        submitLabel="Save changes"
         loading={loading}
         onSubmit={(values) => {
           onUpdate({ ...values, id: transaction.id })

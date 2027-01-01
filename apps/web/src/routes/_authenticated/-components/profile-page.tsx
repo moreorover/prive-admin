@@ -309,13 +309,20 @@ export function ProfilePage({
           />
         )}
         {passkeyToRevoke && (
-          <Sheet title="Revoke passkey" opened onClose={() => setPasskeyToRevoke(null)}>
+          <Sheet
+            pending={revokingPasskeyId === passkeyToRevoke.id}
+            title="Revoke passkey"
+            opened
+            onClose={() => setPasskeyToRevoke(null)}
+          >
             <div className="opStack">
               <span>
                 This will remove this passkey from your account. You will no longer be able to use it to sign in.
               </span>
               <div className="opEnd">
-                <Button onClick={() => setPasskeyToRevoke(null)}>Cancel</Button>
+                <Button disabled={revokingPasskeyId === passkeyToRevoke.id} onClick={() => setPasskeyToRevoke(null)}>
+                  Cancel
+                </Button>
                 <Button
                   onClick={async () => {
                     await onRevokePasskey(passkeyToRevoke.id)

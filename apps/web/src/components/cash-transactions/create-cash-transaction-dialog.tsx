@@ -29,6 +29,7 @@ export function CreateCashTransactionDialog({
   return (
     <Sheet title="New cash transaction" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
       <CashTransactionForm
+        onClose={() => onOpenChange(false)}
         customers={customers}
         customerSearch={customerSearch}
         onCustomerSearchChange={onCustomerSearchChange}
@@ -40,7 +41,7 @@ export function CreateCashTransactionDialog({
           amountMajor: 0,
           currency: "EUR",
         }}
-        submitLabel="Create"
+        submitLabel="Create transaction"
         loading={loading}
         onSubmit={onCreate}
       />

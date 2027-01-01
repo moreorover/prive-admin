@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
+import { FormActions } from "@/routes/-components/form-actions"
 import { Pick } from "@/routes/-components/select-field"
 
 type UserRecord = {
@@ -72,14 +73,7 @@ export function CreateUserDialog({
             data={["user", "admin"]}
             onChange={(role) => setValues({ ...values, role: role === "admin" ? "admin" : "user" })}
           />
-          <div className="opEnd">
-            <Button type="button" disabled={pending} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
-              Create user
-            </Button>
-          </div>
+          <FormActions pending={pending} onClose={onClose} label="Create user" />
         </div>
       </form>
     </Sheet>
@@ -116,14 +110,7 @@ export function EditUserDialog({
         <div className="opStack">
           <Entry label="Name" required={true} value={name} onChange={(event) => setName(event)} />
           <Entry label="Email" required={true} value={email} type="email" onChange={(event) => setEmail(event)} />
-          <div className="opEnd">
-            <Button type="button" disabled={pending} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
-              Save changes
-            </Button>
-          </div>
+          <FormActions pending={pending} onClose={onClose} label="Save changes" />
         </div>
       </form>
     </Sheet>
@@ -165,14 +152,7 @@ export function PasswordDialog({
             onChange={(event) => setNewPassword(event)}
             type="password"
           />
-          <div className="opEnd">
-            <Button type="button" disabled={pending} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
-              Update password
-            </Button>
-          </div>
+          <FormActions pending={pending} onClose={onClose} label="Update password" />
         </div>
       </form>
     </Sheet>

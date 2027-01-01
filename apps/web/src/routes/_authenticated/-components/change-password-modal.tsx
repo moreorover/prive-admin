@@ -1,9 +1,9 @@
-import { Button } from "@ui-sdk/react/button"
 import { z } from "zod"
 
 import { useFields } from "@/lib/use-fields"
 import { Entry, Tick } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
+import { FormActions } from "@/routes/-components/form-actions"
 export type PasswordChange = (values: { password: string; currentPassword: string; signOut: boolean }) => Promise<void>
 type ChangePasswordModalProps = {
   submitting: boolean
@@ -31,21 +31,21 @@ export function ChangePasswordModal({ open, onOpenChange, submitting, handleSubm
       <form onSubmit={form.submit(handleSubmit)}>
         <div className="opStack">
           <Entry
-            label="Current Password"
+            label="Current password"
             required={true}
             autoComplete="current-password"
             {...form.field("currentPassword")}
             type="password"
           />
           <Entry
-            label="New Password"
+            label="New password"
             required={true}
             autoComplete="new-password"
             {...form.field("password")}
             type="password"
           />
           <Entry
-            label="Confirm Password"
+            label="Confirm password"
             required={true}
             autoComplete="new-password"
             {...form.field("confirmPassword")}
@@ -56,9 +56,7 @@ export function ChangePasswordModal({ open, onOpenChange, submitting, handleSubm
             checked={form.values.signOut}
             onChange={(v) => form.set("signOut", v)}
           />
-          <Button type="submit" disabled={submitting} aria-busy={submitting} className="primary">
-            Update
-          </Button>
+          <FormActions pending={submitting} onClose={() => onOpenChange(false)} label="Update password" />
         </div>
       </form>
     </Sheet>

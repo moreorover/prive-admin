@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 import { z } from "zod"
 
@@ -7,6 +6,7 @@ import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { useFields } from "@/lib/use-fields"
 import { AmountEntry } from "@/routes/-components/amount-entry"
 import { Entry } from "@/routes/-components/console-fields"
+import { FormActions } from "@/routes/-components/form-actions"
 import { Pick } from "@/routes/-components/select-field"
 
 const MIN_MINOR_AMOUNT = -2147483648
@@ -43,6 +43,7 @@ type CashTransactionFormProps = {
   onCustomerSearchChange: (search: string) => void
   initialValues: CashTransactionFormValues
   initialCustomerOption?: SelectOption | null
+  onClose: () => void
   submitLabel: string
   onSubmit: (values: CashTransactionFormSubmit) => void | Promise<void>
   loading?: boolean
@@ -54,6 +55,7 @@ export function CashTransactionForm({
   onCustomerSearchChange,
   initialValues,
   initialCustomerOption,
+  onClose,
   submitLabel,
   onSubmit,
   loading,
@@ -136,11 +138,7 @@ export function CashTransactionForm({
           error={form.errors.amountMajor}
           onChange={(value) => form.set("amountMajor", typeof value === "number" ? value : Number.NaN)}
         />
-        <div className="opEnd">
-          <Button type="submit" disabled={loading} aria-busy={loading} className="primary">
-            {submitLabel}
-          </Button>
-        </div>
+        <FormActions pending={!!loading} onClose={onClose} label={submitLabel} />
       </div>
     </form>
   )

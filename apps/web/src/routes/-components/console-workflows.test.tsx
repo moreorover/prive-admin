@@ -51,8 +51,10 @@ function click(label: string) {
 }
 it("sends a signed cash amount in minor units and keeps the selected customer", async () => {
   const submit = vi.fn<(v: CashTransactionFormSubmit) => void>()
+  const close = vi.fn<() => void>()
   const fill = render(
     <CashTransactionForm
+      onClose={close}
       customers={[{ id: "c", name: "Customer A" }]}
       customerSearch=""
       onCustomerSearchChange={() => {}}
@@ -68,6 +70,9 @@ it("sends a signed cash amount in minor units and keeps the selected customer", 
       onSubmit={submit}
     />,
   )
+  click("Cancel")
+  expect(close).toHaveBeenCalledOnce()
+  expect(submit).not.toHaveBeenCalled()
   click("Save")
   expect(submit).not.toHaveBeenCalled()
   expect(document.body.textContent).toContain("Amount cannot be zero")
@@ -171,7 +176,7 @@ it("books the chosen calendar time with all three selected resources", async () 
     click(field)
     click(field + " A")
   }
-  click("Create")
+  click("Create appointment")
   expect(submit).toHaveBeenCalledWith({
     name: "Consultation",
     clientId: "c",
@@ -382,15 +387,15 @@ it("blocks mismatched passwords and honors the session checkbox", async () => {
   const change = vi.fn<ComponentProps<typeof ProfilePage>["onPassword"]>().mockResolvedValue(undefined)
   const fill = render(<ProfilePage {...profileProps()} pwOpen onPassword={change} />)
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
-  await fill("Current Password", "test-current")
-  await fill("New Password", "test-new-password")
-  await fill("Confirm Password", "does-not-match")
-  click("Update")
+  await fill("Current password", "test-current")
+  await fill("New password", "test-new-password")
+  await fill("Confirm password", "does-not-match")
+  click("Update password")
   expect(change).not.toHaveBeenCalled()
   expect(document.body.textContent).toContain("Passwords do not match")
-  await fill("Confirm Password", "test-new-password")
+  await fill("Confirm password", "test-new-password")
   flushSync(() => document.querySelector<HTMLElement>("[role=dialog] [role=checkbox]")!.click())
-  click("Update")
+  click("Update password")
   expect(change).toHaveBeenCalledWith(expect.objectContaining({ password: "test-new-password", signOut: false }))
 })
 

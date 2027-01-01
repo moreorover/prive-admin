@@ -1,9 +1,8 @@
-import { Button } from "@ui-sdk/react/button"
-
 import { isCurrency, CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
 import { useFields } from "@/lib/use-fields"
 import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
+import { FormActions } from "@/routes/-components/form-actions"
 import { Pick } from "@/routes/-components/select-field"
 type EditUserModalProps = {
   open: boolean
@@ -33,21 +32,19 @@ export function EditUserModal({
   }
 
   return (
-    <Sheet title="Edit user" opened={open} onClose={() => onOpenChange(false)}>
+    <Sheet pending={submitting} title="Edit profile" opened={open} onClose={() => onOpenChange(false)}>
       <form onSubmit={form.submit(handleSubmit)}>
         <div className="opStack">
-          <Entry label="Full Name" required={true} {...form.field("name")} />
+          <Entry label="Full name" required={true} {...form.field("name")} />
           <Pick
-            label="Preferred Currency"
+            label="Preferred currency"
             data={CURRENCY_OPTIONS}
             value={form.values.preferredCurrency}
             onChange={(value) => {
               if (isCurrency(value)) form.set("preferredCurrency", value)
             }}
           />
-          <Button type="submit" disabled={submitting} aria-busy={submitting} className="primary">
-            Update
-          </Button>
+          <FormActions pending={submitting} onClose={() => onOpenChange(false)} label="Save changes" />
         </div>
       </form>
     </Sheet>

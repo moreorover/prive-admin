@@ -1,5 +1,6 @@
 import { IconDownload } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
+import { DialogClose } from "@ui-sdk/react/dialog"
 import dayjs from "dayjs"
 import { useState } from "react"
 
@@ -68,16 +69,19 @@ export function BankAttachmentExportForm({
         onChange={(v) => onMonthChange(v ? new Date(v + "-01T00:00:00") : null)}
         disabled={pending}
       />
-      <Button
-        className="primary"
-        disabled={!canExport}
-        aria-busy={pending}
-        onClick={() => {
-          if (canExport) onExport(bankAccountId!, month!)
-        }}
-      >
-        Download zip
-      </Button>
+      <footer>
+        <DialogClose disabled={pending}>Cancel</DialogClose>
+        <Button
+          className="primary"
+          disabled={!canExport}
+          aria-busy={pending}
+          onClick={() => {
+            if (canExport) onExport(bankAccountId!, month!)
+          }}
+        >
+          Download zip
+        </Button>
+      </footer>
     </div>
   )
 }
