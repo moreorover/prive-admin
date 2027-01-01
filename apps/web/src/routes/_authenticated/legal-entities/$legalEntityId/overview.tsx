@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 import { trpc } from "@/utils/trpc"
 
 import { OverviewTab } from "./-components/overview-page"

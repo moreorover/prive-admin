@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 
 import { useSalonActions } from "./-actions/salon-actions"
 import { SalonEdit } from "./-components/salon-id-page"

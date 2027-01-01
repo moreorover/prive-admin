@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect } from "react"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 
 import { AppointmentFinancePage } from "./-components/appointment-finance-page"
 import {

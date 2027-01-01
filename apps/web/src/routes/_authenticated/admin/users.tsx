@@ -3,8 +3,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
 
-import { PageData } from "@/components/page-state"
 import { useSearchDraft } from "@/lib/use-search-draft"
+import { PageData } from "@/routes/-data/page-data"
 
 import type { UserRecord } from "./-components/user-dialogs"
 

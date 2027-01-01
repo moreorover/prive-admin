@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 
-import { PageData } from "@/components/page-state"
 import { monthKeyFromDate, parseMonthKey, selectedYearInputs } from "@/lib/dashboard-monthly-stats"
+import { PageData } from "@/routes/-data/page-data"
 import { optionalMonth } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 

@@ -11,8 +11,9 @@ import {
   CashTransactionForm,
   type CashTransactionFormSubmit,
 } from "@/components/cash-transactions/cash-transaction-form"
-import { LoadError, PageData, EmptyState } from "@/components/page-state"
+import { LoadError, EmptyState } from "@/components/page-state"
 import SignInForm from "@/components/sign-in-form"
+import { PageData } from "@/routes/-data/page-data"
 
 import { CalendarPage } from "../_authenticated/-components/calendar-page"
 import { DashboardPage } from "../_authenticated/-components/dashboard-page"

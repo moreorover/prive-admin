@@ -1,7 +1,14 @@
-import { createBrowserHistory, createRouter as createTanStackRouter } from "@tanstack/react-router"
+import { useQueryErrorResetBoundary } from "@tanstack/react-query"
+import {
+  useRouter,
+  type ErrorComponentProps,
+  createBrowserHistory,
+  createRouter as createTanStackRouter,
+} from "@tanstack/react-router"
 
 import Loader from "./components/loader"
-import { NotFoundPage, PageFailure } from "./components/router-fallbacks"
+import { LoadError } from "./components/page-state"
+import { NotFoundPage } from "./components/router-fallbacks"
 import { withReturnNavigation } from "./lib/return-navigation"
 import { routeTree } from "./routeTree.gen"
 import { queryClient, trpc } from "./utils/trpc"
@@ -23,4 +30,22 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
   }
+}
+
+function PageFailure({ reset }: ErrorComponentProps) {
+  const router = useRouter()
+  const boundary = useQueryErrorResetBoundary()
+  return (
+    <section className="pageFailure">
+      <LoadError
+        onRetry={() => {
+          boundary.reset()
+          void router.invalidate().then(reset)
+        }}
+      >
+        Could not load this page.
+      </LoadError>
+      <a href="/dashboard">Back to dashboard</a>
+    </section>
+  )
 }

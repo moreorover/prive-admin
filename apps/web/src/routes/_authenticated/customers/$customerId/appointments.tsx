@@ -4,7 +4,7 @@ import dayjs from "dayjs"
 import { useEffect, useState } from "react"
 import { useDebouncedCallback, useDebounce } from "use-debounce"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 import { trpc } from "@/utils/trpc"
 
 import { useCreateAppointmentAction } from "../../-actions/appointment-actions"

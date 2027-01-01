@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, retainSearchParams } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 import { trpc } from "@/utils/trpc"
 
 import { useCreatePersonnelAction, useUpdateCustomerAction } from "./-actions/customer-detail-actions"

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 import { trpc } from "@/utils/trpc"
 
 import { useHairAssignmentActions } from "../-actions/hair-assignment-actions"

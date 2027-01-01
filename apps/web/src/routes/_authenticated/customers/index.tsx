@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
 
-import { PageData } from "@/components/page-state"
+import { PageData } from "@/routes/-data/page-data"
 
 import { useCreateCustomerAction } from "./-actions/customer-actions"
 import { CustomersPage } from "./-components/index-page"
