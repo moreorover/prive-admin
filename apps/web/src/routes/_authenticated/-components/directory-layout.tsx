@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 
-import { IconScissors } from "@tabler/icons-react"
 import { Outlet } from "@tanstack/react-router"
 
 import { DeskNavigation } from "../../-components/preview-controls"
@@ -19,13 +18,7 @@ export function DirectoryLayout({
   return (
     <div className="desk">
       <DeskNavigation isAdmin={isAdmin} />
-      <main>
-        <header>
-          <IconScissors size={21} />
-          <b>Privé</b>
-          <span>{title}</span>
-          <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
-        </header>
+      <main aria-label={title}>
         <section className="directory">{children ?? <Outlet />}</section>
       </main>
     </div>

@@ -1,6 +1,7 @@
 "use client"
 import {
   IconLogout,
+  IconScissors,
   IconMenu2,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
@@ -63,34 +64,42 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
                 title={label}
               >
                 <Icon size={18} stroke={1.7} />
-                <span>{name}</span>
+                <span>{label}</span>
+                {name !== label && <small className="navCount">({account.unassigned})</small>}
               </Button>
             )
           })}
         </div>
       ))}
-      {account.onSignOut && <Appearance withLabel />}
-      {account.onSignOut && (
-        <Button className="opLogout" aria-label="Sign out" title="Sign out" onClick={account.onSignOut}>
-          <IconLogout size={18} />
-          <span>Sign out</span>
-        </Button>
-      )}
+      <div className="railUtilities">
+        {account.onSignOut && <Appearance withLabel />}
+        {account.onSignOut && (
+          <Button className="opLogout" aria-label="Sign out" title="Sign out" onClick={account.onSignOut}>
+            <IconLogout size={18} />
+            <span>Sign out</span>
+          </Button>
+        )}
+        <small className="railZone">{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
+      </div>
     </nav>
   )
   if (small)
     return (
       <>
-        <Button
-          ref={trigger}
-          className="mobileMenu"
-          aria-label="Open navigation"
-          aria-haspopup="dialog"
-          aria-expanded={drawerOpen === true}
-          onClick={() => setDrawerOpen(true)}
-        >
-          <IconMenu2 size={20} />
-        </Button>
+        <div className="mobileBar">
+          <Button
+            ref={trigger}
+            className="mobileMenu"
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen === true}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <IconMenu2 size={20} />
+          </Button>
+          <b>Privé</b>
+          <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
+        </div>
         {drawerOpen !== null && (
           <Suspense
             fallback={
@@ -109,7 +118,10 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
   return (
     <aside className="rail" data-compact={collapsed}>
       <div className="railTop">
-        <b>Navigation</b>
+        <b>
+          <IconScissors size={21} stroke={1.8} />
+          Privé
+        </b>
         <Button
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}

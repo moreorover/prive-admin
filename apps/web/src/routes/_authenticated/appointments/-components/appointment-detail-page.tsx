@@ -1,4 +1,4 @@
-import { IconScissors, IconArrowLeft, IconPencil, IconCalendarEvent, IconMapPin } from "@tabler/icons-react"
+import { IconArrowLeft, IconPencil, IconCalendarEvent, IconMapPin } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
@@ -63,13 +63,7 @@ export function AppointmentDetailPage(props: DetailProps) {
   return (
     <div className="desk">
       <DeskNavigation isAdmin={isAdmin} />
-      <main>
-        <header>
-          <IconScissors size={21} />
-          <b>Privé</b>
-          <span>Appointments</span>
-          <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
-        </header>
+      <main aria-label="Appointments">
         <section className="details">
           <a href={a ? "/appointments?date=" + start.format("YYYY-MM-DD") : "/appointments"}>
             <IconArrowLeft size={15} />

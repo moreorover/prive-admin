@@ -1,5 +1,7 @@
 import {
   IconBuildingBank,
+  IconBuilding,
+  IconReportMoney,
   IconCalendar,
   IconCalendarEvent,
   IconCash,
@@ -24,40 +26,50 @@ export type AppNavItem = {
 }
 
 export type AppNavGroup = {
-  label: "Workspace" | "Manage" | "Account"
+  label: "Front desk" | "Inventory" | "Finance" | "Organization" | "Account"
   items: AppNavItem[]
 }
 
 export const appNavGroups: AppNavGroup[] = [
   {
-    label: "Workspace",
+    label: "Front desk",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: IconLayoutDashboard },
-      { to: "/documents", label: "Documents", icon: IconFileDescription, badgeKey: "unassigned" },
-      { to: "/customers", label: "Customers", icon: IconUsers },
-      { to: "/appointments", label: "Appointments", icon: IconCalendarEvent },
       { to: "/calendar", label: "Calendar", icon: IconCalendar },
+      { to: "/appointments", label: "Appointments", icon: IconCalendarEvent },
+      { to: "/customers", label: "Customers", icon: IconUsers },
+    ],
+  },
+  {
+    label: "Inventory",
+    items: [
       { to: "/hair-orders", label: "Hair orders", shortLabel: "Orders", icon: IconScissors },
       { to: "/hair-sales", label: "Hair sales", shortLabel: "Sales", icon: IconReceipt },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { to: "/documents", label: "Documents", icon: IconFileDescription, badgeKey: "unassigned" },
       { to: "/cash", label: "Cash", icon: IconCash },
       {
         to: "/appointment-finance",
         label: "Appointment finance",
         shortLabel: "Finance",
-        icon: IconCash,
+        icon: IconReportMoney,
         adminOnly: true,
       },
       { to: "/bank-transactions", label: "Bank transactions", icon: IconBuildingBank },
     ],
   },
   {
-    label: "Manage",
+    label: "Organization",
     items: [
       {
         to: "/legal-entities",
         label: "Legal entities",
         shortLabel: "Entities",
-        icon: IconBuildingBank,
+        icon: IconBuilding,
       },
     ],
   },
