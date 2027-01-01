@@ -1,4 +1,5 @@
 import { IconArrowLeft, IconPencil, IconCalendarEvent, IconMapPin } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
@@ -65,15 +66,22 @@ export function AppointmentDetailPage(props: DetailProps) {
       <DeskNavigation isAdmin={isAdmin} />
       <main aria-label="Appointments">
         <section className="details">
-          <a href={a ? "/appointments?date=" + start.format("YYYY-MM-DD") : "/appointments"}>
-            <IconArrowLeft size={15} />
-            Appointments
-          </a>
-          {a ? (
+          <div className="visitHeading">
+            <Link to="/appointments" search={a ? { date: start.format("YYYY-MM-DD") } : {}}>
+              <IconArrowLeft size={15} />
+              Appointments
+            </Link>
+            <h1>{a?.name ?? "Appointment unavailable"}</h1>
+            {a && (
+              <Button onClick={() => onPanel({ kind: "edit" })}>
+                <IconPencil size={15} /> Edit appointment
+              </Button>
+            )}
+          </div>
+          {a && (
             <>
-              <div className="title">
+              <div className="detailGrid">
                 <div>
-                  <h1>{a.name}</h1>
                   <div className="facts">
                     <CustomerLink customer={a.client} />
                     <span>
@@ -85,14 +93,6 @@ export function AppointmentDetailPage(props: DetailProps) {
                       {a.salon.name}
                     </span>
                   </div>
-                </div>
-                <Button onClick={() => onPanel({ kind: "edit" })}>
-                  <IconPencil size={15} />
-                  Edit appointment
-                </Button>
-              </div>
-              <div className="detailGrid">
-                <div>
                   <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
                   <AppointmentNotesCard notes={a.notes} />
                 </div>
@@ -100,8 +100,6 @@ export function AppointmentDetailPage(props: DetailProps) {
               </div>
               {panel && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
             </>
-          ) : (
-            <h1>Appointment unavailable</h1>
           )}
         </section>
       </main>

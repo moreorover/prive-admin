@@ -17,9 +17,27 @@
   & .details a:hover {
     text-decoration: underline;
   }
-  & .details .title {
-    margin: 14px 0 24px;
-    gap: 14px;
+  & > main > section.details {
+    padding: 0 0 40px;
+  }
+  & .visitHeading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & .visitHeading h1 {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  & .visitHeading a {
+    padding-inline-end: 12px;
+    border-inline-end: 1px solid var(--line);
+  }
+  & .details h2 {
+    font-size: 15px;
   }
   & .facts,
   & .facts span,
@@ -33,20 +51,21 @@
     gap: 6px;
   }
   & .facts {
-    gap: 6px 18px;
-    flex-wrap: wrap;
-    margin-top: 6px;
+    display: grid;
+    gap: 8px;
+    padding: 16px var(--gutter);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
   }
   & .detailGrid {
     display: grid;
-    grid-template-columns: minmax(235px, 30%) minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: 268px minmax(0, 1fr);
   }
   & .detailGrid > div,
   & .entry,
   & .personList {
     display: grid;
-    gap: 16px;
+    gap: 0;
     align-content: start;
     min-width: 0;
   }
@@ -56,12 +75,11 @@
     justify-items: start;
   }
   & .details article {
-    border: 1px solid var(--line);
-    border-radius: 9px;
+    border-bottom: 1px solid var(--line);
     min-width: 0;
   }
   & .detailLine {
-    padding: 10px 14px;
+    padding: 9px var(--gutter);
     gap: 10px;
     justify-content: space-between;
     font-size: 13px;
@@ -74,11 +92,12 @@
     background: var(--subtle);
     min-height: 50px;
   }
-  & .detailLine:first-child {
-    border-radius: 9px 9px 0 0;
+  & .detailGrid > div:first-child {
+    background: var(--subtle);
+    border-inline-end: 1px solid var(--line);
   }
-  & .detailLine:last-child {
-    border-radius: 0 0 9px 9px;
+  & .detailGrid > div:last-child .detailLine:not(:has(h2), .net):hover {
+    background: var(--subtle);
   }
   & .detailLine button {
     padding: 5px 8px;
@@ -175,6 +194,26 @@
   }
 }
 @container schedule (max-width:760px) {
+  .desk .visitHeading {
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .desk .visitHeading h1 {
+    font-size: 19px;
+    order: 3;
+    flex-basis: 100%;
+  }
+  .desk .visitHeading a {
+    border: 0;
+    margin-inline-end: auto;
+    padding: 0;
+  }
+  .desk .details .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding-block: 10px;
+  }
   .desk .detailGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -188,7 +227,7 @@
 }
 @container schedule (max-width:460px) {
   .desk .detailLine {
-    padding: 9px;
+    padding-block: 9px;
     gap: 6px;
   }
   .desk .detailLine .entry {
