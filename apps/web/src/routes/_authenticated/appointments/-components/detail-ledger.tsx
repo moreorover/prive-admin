@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
-import { formatMinor, type Currency } from "@/lib/currency"
+import { formatMinor } from "@/lib/currency"
 
 import type { DetailProps } from "./appointment-detail-page"
 
@@ -23,50 +23,7 @@ function Actions({ label, edit, remove }: { label: string; edit: () => void; rem
     </div>
   )
 }
-function StatementTotals({
-  rows,
-  totals,
-}: {
-  rows: DetailProps["detailData"]["txRows"]
-  totals: { currency: Currency; total: number | bigint }[]
-}) {
-  return (
-    <div className="statementTotals">
-      {totals.map(({ currency, total }) => {
-        let incoming = BigInt(0)
-        let outgoing = BigInt(0)
-        for (const row of rows) {
-          if (row.currency !== currency) continue
-          if (row.amount < 0) outgoing += BigInt(row.amount)
-          else incoming += BigInt(row.amount)
-        }
-        return (
-          <dl key={currency} aria-label={currency + " transaction summary"}>
-            <div>
-              <dt>Money in</dt>
-              <dd>{formatMinor(incoming, currency)}</dd>
-            </div>
-            <div>
-              <dt>Money out</dt>
-              <dd>{formatMinor(outgoing, currency)}</dd>
-            </div>
-            <div>
-              <dt>Net total</dt>
-              <dd>{formatMinor(total, currency)}</dd>
-            </div>
-          </dl>
-        )
-      })}
-    </div>
-  )
-}
-
-export function DetailLedger({
-  detailData: d,
-  onPanel,
-  financeTotals,
-  financial,
-}: DetailProps & { financial: boolean }) {
+export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailProps) {
   const a = d.appointment
   if (!a) return null
   const totals = financeTotals ?? Array.from(d.totalsByCurrency, ([currency, total]) => ({ currency, total }))
@@ -125,17 +82,14 @@ export function DetailLedger({
             </tbody>
           </table>
         )}
-        {totals.length > 0 &&
-          (financial ? (
-            <StatementTotals rows={d.txRows} totals={totals} />
-          ) : (
-            <div className="detailLine net">
-              Net total
-              {totals.map(({ currency, total }) => (
-                <b key={currency}>{formatMinor(total, currency)}</b>
-              ))}
-            </div>
-          ))}
+        {totals.length > 0 && (
+          <div className="detailLine net">
+            Net total
+            {totals.map(({ currency, total }) => (
+              <b key={currency}>{formatMinor(total, currency)}</b>
+            ))}
+          </div>
+        )}
       </article>
       <article>
         <div className="detailLine">

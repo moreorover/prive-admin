@@ -2,7 +2,6 @@ import { IconArrowLeft, IconPencil, IconCalendarEvent } from "@tabler/icons-reac
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
-import { useEffect, useRef } from "react"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 import type { TransactionFormSubmit } from "@/components/transactions/transaction-form-data"
@@ -11,8 +10,7 @@ import type { useAppointmentDetailData } from "../-data/appointment-detail-data"
 import type { AppointmentTotals } from "../../-data/appointment-finance-data"
 
 import { DeskNavigation } from "../../../-components/preview-controls"
-import { AppointmentDialogs, AppointmentEditor } from "./appointment-dialogs"
-import { useAppointmentLayout } from "./appointment-layout-preview"
+import { AppointmentDialogs } from "./appointment-dialogs"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection, CustomerLink } from "./appointment-people-section"
 import { DetailLedger } from "./detail-ledger"
@@ -58,57 +56,30 @@ export function AppointmentDetailPage(props: DetailProps) {
     onPanel,
     panel,
   } = props
-  const { layout, switcher } = useAppointmentLayout()
-  const editing = layout === "interactive" && panel?.kind === "edit"
-  const editor = useRef<HTMLDivElement>(null)
-  const editButton = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!editing) return
-    const trigger = editButton.current
-    editor.current?.querySelector<HTMLInputElement>('input[name="title"]')?.focus()
-    return () => trigger?.focus()
-  }, [editing])
-  const summary = a && (
-    <dl inert={editing} className="visitSummary" aria-label="Appointment details">
-      <div>
-        <dt>Client</dt>
-        <dd>
-          <CustomerLink customer={a.client} />
-        </dd>
-      </div>
-      <div>
-        <dt>Salon</dt>
-        <dd>{a.salon.name}</dd>
-      </div>
-      <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
-    </dl>
-  )
   const start = dayjs(a?.startsAt)
   return (
     <div className="desk">
       <DeskNavigation isAdmin={isAdmin} />
       <main aria-label="Appointments">
-        <section className="details" data-layout={layout}>
-          <div className="visitHeading" inert={editing}>
+        <section className="details">
+          <div className="visitHeading">
             <Link to="/appointments" search={a ? { date: start.format("YYYY-MM-DD") } : {}}>
               <IconArrowLeft size={15} />
               Appointments
             </Link>
-            {a && switcher}
             <div className="visitTitle">
               <h1>{a?.name ?? "Appointment unavailable"}</h1>
               {a && (
                 <div className="visitDate">
                   <IconCalendarEvent size={19} />
                   <time dateTime={start.toISOString()}>
-                    {start.format(layout === "classic" ? "dddd, D MMMM YYYY" : "ddd, D MMM YYYY")} ·{" "}
-                    {start.format("HH:mm")}
+                    {start.format("dddd, D MMMM YYYY")} · {start.format("HH:mm")}
                   </time>
                 </div>
               )}
             </div>
             {a && (
-              <Button ref={editButton} className="primary" onClick={() => onPanel({ kind: "edit" })}>
+              <Button className="primary" onClick={() => onPanel({ kind: "edit" })}>
                 <IconPencil size={15} />
                 Edit appointment
               </Button>
@@ -117,19 +88,25 @@ export function AppointmentDetailPage(props: DetailProps) {
           {a && (
             <>
               <div className="visitBody">
-                {editing && (
-                  <div ref={editor} className="visitEditor">
-                    {props.error && <p role="alert">{props.error}</p>}
-                    <AppointmentEditor {...props} appointment={a} />
+                <dl className="visitSummary" aria-label="Appointment details">
+                  <div>
+                    <dt>Client</dt>
+                    <dd>
+                      <CustomerLink customer={a.client} />
+                    </dd>
                   </div>
-                )}
-                {summary}
-                <div className="visitRecords" inert={editing}>
-                  <DetailLedger {...props} financial={layout === "financial"} />
+                  <div>
+                    <dt>Salon</dt>
+                    <dd>{a.salon.name}</dd>
+                  </div>
+                  <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
+                </dl>
+                <div className="visitRecords">
+                  <DetailLedger {...props} />
                   <AppointmentNotesCard notes={a.notes} />
                 </div>
               </div>
-              {panel && !editing && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
+              {panel && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
             </>
           )}
         </section>

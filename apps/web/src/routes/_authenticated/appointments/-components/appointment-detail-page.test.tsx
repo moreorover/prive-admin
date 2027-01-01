@@ -73,79 +73,14 @@ function renderAppointmentDetailPage(props: Partial<ComponentProps<typeof Appoin
 }
 
 describe("AppointmentDetailPage", () => {
-  it("switches the layout without replacing records or losing staff actions", async () => {
-    const host = document.body.appendChild(document.createElement("div"))
-    const root = createRoot(host)
-    const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
-    try {
-      const recordsData = {
-        txRows: [
-          { id: "in", currency: "EUR", amount: 800 },
-          { id: "out", currency: "EUR", amount: -200 },
-          { id: "gbp", currency: "GBP", amount: 500 },
-        ],
-        totalsByCurrency: new Map([
-          ["EUR", 600n],
-          ["GBP", 500n],
-        ]),
-      }
-      flushSync(() => root.render(appointmentPage({ onPanel }, recordsData)))
-      const agent = createAgent()
-      const records = host.querySelector(".visitLedger")
-      expect(records).toBeTruthy()
-      for (const layout of ["financial", "interactive", "classic"]) {
-        const result = await agent.act({ steps: [{ ref: "Appointment layout", action: "setValue", args: [layout] }] })
-        expect(result.ok).toBe(true)
-        await vi.waitFor(() => expect(host.querySelector(".details")?.getAttribute("data-layout")).toBe(layout))
-        expect(host.querySelector(".visitLedger")).toBe(records)
-        const amounts = Array.from(host.querySelectorAll(".statementTotals dd"), (cell) => cell.textContent)
-        expect(amounts).toEqual(layout === "financial" ? ["€8.00", "€-2.00", "€6.00", "£5.00", "£0.00", "£5.00"] : [])
-        expect(host.querySelector(".visitSummary")?.textContent).toContain(appointment.client.name)
-        expect((await agent.act({ steps: [{ ref: "Change master", action: "press" }] })).ok).toBe(true)
-        expect(onPanel).toHaveBeenLastCalledWith({ kind: "master" })
-        onPanel.mockClear()
-      }
-    } finally {
-      root.unmount()
-      host.remove()
-      sessionStorage.removeItem("appointment-layout-preview")
-    }
-  })
-  it("edits the interactive document in place and preserves the original start when renaming", async () => {
-    sessionStorage.setItem("appointment-layout-preview", "interactive")
-    const host = document.body.appendChild(document.createElement("div"))
-    const root = createRoot(host)
-    const onUpdateAppointment = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onUpdateAppointment"]>()
-    const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
-    try {
-      flushSync(() => root.render(appointmentPage({ panel: { kind: "edit" }, onUpdateAppointment, onPanel })))
-      expect(host.querySelector('[role="dialog"]')).toBeNull()
-      expect(document.activeElement).toBe(host.querySelector('input[name="title"]'))
-      const agent = createAgent()
-      expect((await agent.act({ steps: [{ ref: "Title", action: "setValue", args: ["Retouch"] }] })).ok).toBe(true)
-      await vi.waitFor(() => expect(host.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe("Retouch"))
-      host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click()
-      expect(onUpdateAppointment).toHaveBeenCalledWith({
-        id: appointment.id,
-        name: "Retouch",
-        startsAt: appointment.startsAt,
-      })
-      expect((await agent.act({ steps: [{ ref: "Cancel", action: "press" }] })).ok).toBe(true)
-      expect(onPanel).toHaveBeenCalledWith(null)
-      flushSync(() => root.render(appointmentPage()))
-      expect(document.activeElement).toBe(host.querySelector(".visitHeading > button"))
-    } finally {
-      root.unmount()
-      host.remove()
-      sessionStorage.removeItem("appointment-layout-preview")
-    }
-  })
   it("opens the right editor for the appointment, staff and client", async () => {
     const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
     const host = document.body.appendChild(document.createElement("div"))
     const root = createRoot(host)
     try {
       flushSync(() => root.render(appointmentPage({ onPanel })))
+      expect(host.querySelector(".visitHeading [role=radiogroup]")).toBeNull()
+      expect(host.querySelector("time")?.textContent).toContain("Friday, 14 August 2026")
       const summary = host.querySelector('dl[aria-label="Appointment details"]')
       expect(Array.from(summary!.querySelectorAll("dt"), (term) => term.textContent)).toEqual([
         "Client",

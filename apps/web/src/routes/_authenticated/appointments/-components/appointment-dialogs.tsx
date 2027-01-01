@@ -55,24 +55,6 @@ function dialogDescription(panel: DetailPanel, a: Props["appointment"]) {
         : a.client.name + " · " + a.salon.name
 }
 
-export function AppointmentEditor(props: DetailProps & { appointment: Props["appointment"] }) {
-  const { appointment: a, pending, onPanel } = props
-  return (
-    <EditAppointmentForm
-      currentName={a.name}
-      currentStartsAt={a.startsAt}
-      availabilityMessage={props.availabilityMessage}
-      busy={props.busy}
-      onDateChange={props.onDateChange}
-      loading={pending}
-      onClose={() => {
-        if (!pending) onPanel(null)
-      }}
-      onSubmit={(v) => props.onUpdateAppointment({ ...v, id: a.id })}
-    />
-  )
-}
-
 export function AppointmentDialogs(props: Props) {
   const { panel, appointment: a, pending, onPanel } = props
   const close = () => {
@@ -94,7 +76,16 @@ export function AppointmentDialogs(props: Props) {
         <DialogDescription>{dialogDescription(panel, a)}</DialogDescription>
         {props.error && <p role="alert">{props.error}</p>}
         {panel.kind === "edit" ? (
-          <AppointmentEditor {...props} />
+          <EditAppointmentForm
+            currentName={a.name}
+            currentStartsAt={a.startsAt}
+            availabilityMessage={props.availabilityMessage}
+            busy={props.busy}
+            onDateChange={props.onDateChange}
+            loading={pending}
+            onClose={close}
+            onSubmit={(v) => props.onUpdateAppointment({ ...v, id: a.id })}
+          />
         ) : panel.kind === "people" || panel.kind === "master" ? (
           <PickPersonnelModal {...props} />
         ) : panel.kind === "newTx" || panel.kind === "editTx" ? (

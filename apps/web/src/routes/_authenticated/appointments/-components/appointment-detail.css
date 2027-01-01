@@ -17,14 +17,23 @@
   & .details a:hover {
     text-decoration: underline;
   }
+  & .visitHeading,
+  & .visitBody {
+    max-width: 860px;
+    margin-inline: auto;
+  }
   & .visitHeading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px 12px;
+    gap: 32px 12px;
   }
-  & .visitHeading > a {
-    grid-column: 1;
+  & .visitTitle h1 {
+    font-size: clamp(24px, 3cqw, 32px);
+    line-height: 1.2;
+  }
+  & .visitHeading a {
+    grid-column: 1/-1;
     justify-self: start;
   }
   & .visitTitle,
@@ -35,27 +44,21 @@
     gap: 6px;
   }
   & .visitTitle {
-    flex-wrap: wrap;
-    gap: 4px 18px;
+    flex-direction: column;
+    align-items: start;
   }
   & .visitDate time {
     font: inherit;
     font-variant-numeric: tabular-nums;
   }
   & .visitSummary {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto auto;
-    grid-auto-flow: column;
-    column-gap: 32px;
-    margin: 12px 0 20px;
-    padding-block: 10px;
-    border-block: 1px solid var(--line);
+    margin: 22px 0;
     font-size: 14px;
   }
   & .visitSummary > div {
     display: grid;
-    grid-template-columns: 80px minmax(0, 1fr) auto;
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+    padding-block: 2px;
     align-items: start;
     gap: 6px;
   }
@@ -67,6 +70,15 @@
     align-items: center;
     flex-wrap: wrap;
     column-gap: 12px;
+  }
+  & .visitSummary .visitPersonnel {
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+    justify-content: center;
+  }
+  & .visitPersonnel .visitPerson {
+    min-height: var(--control-size);
   }
   & .visitSummary dt,
   & .visitSummary span {
@@ -87,22 +99,20 @@
     flex: none;
     color: var(--muted);
   }
-  & .visitSummary dd + dd button {
-    width: 68px;
-  }
+
   & .visitRecords {
     container: records / inline-size;
     min-width: 0;
   }
   & .visitRecords article {
-    margin-bottom: 20px;
+    margin-bottom: 26px;
   }
   & .visitRecords .detailLine:has(h2) {
     padding-inline: 0;
     background: transparent;
   }
   & .details article h2 {
-    font-size: 15px;
+    font-size: 17px;
   }
   & .rowActions,
   & .hairValues,
@@ -167,7 +177,7 @@
     margin-left: auto;
   }
   & .net {
-    background: var(--hover);
+    background: transparent;
     color: var(--accent);
     font-weight: 600;
     font-size: 14px;
@@ -233,11 +243,10 @@
   }
 }
 @container schedule (max-width:740px) {
+  .desk .visitHeading {
+    row-gap: 10px;
+  }
   .desk .visitSummary {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-flow: row;
-    margin: 10px 0 14px;
-    padding-block: 6px;
     font-size: 13px;
   }
   .desk .visitSummary > div {
@@ -248,7 +257,18 @@
     padding-inline: 0;
   }
 }
-@container schedule (max-width:520px) {
+@container schedule (max-width:740px) {
+  .desk .visitHeading .visitTitle {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .desk .visitHeading a {
+    grid-column: 1;
+  }
+  .desk .visitHeading button {
+    grid-column: 2;
+    grid-row: 1;
+  }
   .desk .detailLine {
     padding: 9px 10px;
     gap: 6px;
@@ -273,7 +293,7 @@
     height: 48px;
   }
   & th {
-    background: var(--subtle);
+    background: transparent;
     color: var(--muted);
     font-size: 12px;
     font-weight: 500;
@@ -385,278 +405,4 @@
   .desk .details .visitLedger .net {
     padding-inline-end: 108px;
   }
-}
-
-.desk .details {
-  & .visitTitle {
-    grid-column: 1;
-  }
-  & .visitPreview {
-    justify-self: end;
-    grid-column: 2;
-  }
-  & .visitPreview [data-slot="segmented-control"] {
-    display: flex;
-    border: 1px solid #82909b;
-    border-radius: 7px;
-    padding: 2px;
-    gap: 2px;
-  }
-  & .visitHeading > button {
-    justify-self: end;
-  }
-  & .visitPreview button {
-    flex: 1 0 auto;
-    white-space: nowrap;
-    color: var(--muted);
-    border: 0;
-    min-height: 30px;
-    padding: 4px 12px;
-    font-size: 13px;
-  }
-  & .visitPreview button[aria-checked="true"] {
-    background: var(--solid);
-    color: white;
-  }
-}
-.desk > main > section.details[data-layout="classic"] {
-  & .visitBody,
-  & .visitTitle {
-    max-width: 860px;
-  }
-  & .visitBody {
-    margin-inline: auto;
-  }
-  & .visitTitle {
-    flex-direction: column;
-    align-items: start;
-    gap: 6px;
-  }
-  & h1 {
-    font-size: clamp(24px, 3cqw, 32px);
-    line-height: 1.2;
-  }
-  & .visitSummary {
-    display: block;
-    border: none;
-    padding: 0;
-    margin: 22px 0;
-  }
-  & .visitSummary > div {
-    padding-block: 2px;
-  }
-  & .visitRecords article {
-    margin-bottom: 26px;
-  }
-  & .visitRecords h2 {
-    font-size: 17px;
-  }
-  & .visitRecords th {
-    background: transparent;
-  }
-  & .visitRecords .net {
-    background: transparent;
-  }
-}
-@container schedule (min-width:741px) {
-  .desk .details[data-layout="classic"] {
-    & .visitHeading {
-      max-width: 860px;
-      margin-inline: auto;
-      row-gap: 32px;
-    }
-    & .visitSummary > div {
-      grid-template-columns: 128px minmax(0, 1fr) auto;
-    }
-    & .visitSummary dd + dd button {
-      width: auto;
-    }
-  }
-}
-@container schedule (max-width:740px) {
-  .desk .details .visitPreview {
-    grid-column: 1/-1;
-    grid-row: 1;
-    justify-self: stretch;
-  }
-  .desk .details .visitPreview button {
-    min-height: 38px;
-    padding-inline: 4px;
-  }
-  .desk .visitHeading > a {
-    grid-row: 2;
-  }
-  .desk .details .visitHeading > button {
-    grid-row: 2;
-    grid-column: 2;
-  }
-  .desk .details .visitHeading .visitTitle {
-    grid-column: 1/-1;
-    grid-row: 3;
-  }
-}
-
-.desk .details:is([data-layout="financial"], [data-layout="interactive"]) {
-  & .visitHeading,
-  & .visitBody {
-    max-width: 960px;
-    margin-inline: auto;
-  }
-  & .visitHeading {
-    row-gap: 20px;
-  }
-  & h1 {
-    font-size: clamp(22px, 2.4cqw, 28px);
-  }
-}
-
-.desk .details[data-layout="interactive"] {
-  & .visitSummary {
-    display: block;
-    padding-block: 4px;
-    margin: 14px 0;
-    border: 0;
-  }
-  & .visitSummary > div {
-    grid-template-columns: 104px fit-content(70%) auto;
-    align-items: center;
-    padding-block: 2px;
-    border-radius: 5px;
-  }
-  & .visitSummary > div:is(:hover, :focus-within) {
-    background: var(--subtle);
-  }
-  & .visitSummary dd + dd button {
-    background: var(--selected);
-    width: auto;
-    padding-inline: 10px;
-  }
-  & .visitSummary button:hover {
-    background: var(--hover);
-  }
-  & .visitRecords article {
-    margin-bottom: 14px;
-  }
-
-  & .visitRecords .detailLine:has(h2) button {
-    color: var(--accent);
-    border-color: transparent;
-  }
-}
-
-.desk .details[data-layout="financial"] {
-  & .visitTitle {
-    justify-content: space-between;
-  }
-  & .visitHeading {
-    column-gap: 24px;
-  }
-  & .visitDate {
-    font-variant-numeric: tabular-nums;
-    color: var(--ink);
-  }
-  & .visitSummary {
-    border-top: 2px solid var(--ink);
-    margin-bottom: 12px;
-  }
-  & .visitRecords h2 {
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.065em;
-  }
-  & .visitRecords :is(th, td) {
-    font-variant-numeric: tabular-nums;
-  }
-  & .visitLedger .metric,
-  & .statementTotals dd {
-    font-family: ui-monospace, monospace;
-  }
-  & .rowActions button:not(:hover) {
-    background: transparent;
-  }
-  & .visitLedger tbody tr:nth-child(even) {
-    background: var(--subtle);
-  }
-  & .visitLedger table {
-    border-bottom: 1px solid var(--line);
-  }
-  & .statementTotals dl {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    text-align: end;
-    margin: 0;
-    padding: 14px 12px;
-    border-bottom: 2px solid var(--ink);
-  }
-  & .statementTotals dt {
-    font-size: 12px;
-  }
-  & .statementTotals dd {
-    margin: 4px 0 0;
-    color: var(--ink);
-    font-size: 15px;
-  }
-  & .statementTotals dl div:last-child :is(dt, dd) {
-    font-weight: 650;
-    color: var(--accent);
-  }
-}
-@container schedule (max-width:740px) {
-  .desk .details[data-layout="interactive"] .visitSummary > div {
-    grid-template-columns: 68px minmax(0, 1fr) auto;
-  }
-
-  .desk .details[data-layout="financial"] .statementTotals dl {
-    padding-inline: 0;
-    gap: 6px;
-  }
-  .desk .details[data-layout="financial"] .statementTotals dd {
-    font-size: 13px;
-  }
-  .desk .details[data-layout="financial"] .visitRecords h2 {
-    font-size: 12px;
-    letter-spacing: 0.025em;
-  }
-  .desk .details .visitHeading:has(.visitPreview) {
-    row-gap: 10px;
-  }
-}
-@container records (min-width:700px) {
-  .desk .details[data-layout="interactive"] .visitLedger td {
-    height: 40px;
-    padding-block: 4px;
-  }
-}
-.desk .details .visitEditor {
-  margin-block: 14px;
-  padding-block: 16px;
-  border-block: 1px solid var(--line);
-  & form {
-    grid-template-columns: minmax(0, 1fr) 168px minmax(230px, 30%);
-  }
-  & footer,
-  & [role="status"],
-  & [role="alert"] {
-    grid-column: 1/-1;
-  }
-  & footer {
-    margin-top: 0;
-  }
-  & input {
-    min-height: 38px;
-    width: 100%;
-    min-width: 0;
-  }
-  & .timePicker {
-    min-width: 0;
-  }
-}
-@container schedule (max-width:740px) {
-  .desk .details .visitEditor form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.desk .details [inert] :is(button, a) {
-  opacity: 0.55;
 }

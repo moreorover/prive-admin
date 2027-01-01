@@ -44,7 +44,7 @@ export function AppointmentPeopleSection({
       </div>
       <div>
         <dt>Personnel</dt>
-        <dd>
+        <dd className="visitPersonnel">
           {a.personnel.length ? (
             a.personnel.map((p) => person({ id: p.personnelId, name: p.personnel.name }))
           ) : (
