@@ -159,3 +159,15 @@ it("can reset active filters without waiting for an empty result", () => {
   click("Clear filters")
   expect(reset).toHaveBeenCalledOnce()
 })
+
+it("uses the recorded profit for cost and margin even when the gram price is rounded", () => {
+  const host = render(<HairSaleDetailPage sale={sale} filters={filters} />)
+  expect(host.querySelector(".saleProfit dd")?.textContent).toBe("€-1.01")
+  expect(host.querySelector(".saleProfit")?.getAttribute("data-loss")).toBe("true")
+  expect(host.querySelector("dl")?.textContent).toContain("€99.02")
+  expect(host.querySelector("dl")?.textContent).toContain("-1.0%")
+})
+it("does not display a margin on zero revenue", () => {
+  const host = render(<HairSaleDetailPage sale={{ ...sale, soldFor: 0 }} filters={{}} />)
+  expect(host.querySelector("dl > div:last-child dd")?.textContent).toBe("—")
+})

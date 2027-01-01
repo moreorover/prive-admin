@@ -4,8 +4,10 @@ import dayjs from "dayjs"
 
 import { formatMinor } from "@/lib/currency"
 
-import "./sale-detail.css"
 import type { HairSalesSource } from "../-data/index-data"
+
+import "./sale-detail.css"
+
 type HairSaleDetail = {
   id: string
   appointmentId: string | null
@@ -28,73 +30,101 @@ export function HairSaleDetailPage({
   sale?: HairSaleDetail
   filters: { source?: HairSalesSource; page?: number; month?: string; search?: string }
 }) {
-  if (!sale) return <h1>Hair sale unavailable</h1>
-  const metrics = [
-    ["Weight", sale.weightInGrams + " g"],
-    ["Sold for", formatMinor(sale.soldFor, "EUR")],
-    ["Profit", formatMinor(sale.profit, "EUR")],
-    ["Price per gram", formatMinor(sale.pricePerGram, "EUR")],
-  ]
-  return (
-    <div className="sales">
-      <Link className="backCustomers" to="/hair-sales" search={filters}>
-        <IconArrowLeft size={15} />
-        Hair sales
-      </Link>
-      <div className="title">
-        <div>
-          <div className="saleHeading">
-            <h1>Hair sale</h1>
-            <span className="saleSource" data-direct={!sale.appointmentId}>
-              {sale.appointmentId ? "Appointment" : "Individual"}
-            </span>
-          </div>
-          <div className="contact">
-            <Link to="/customers/$customerId/appointments" params={{ customerId: sale.client.id }}>
-              {sale.client.name}
-            </Link>
-            <span>Sold {dayjs(sale.soldAt).format("D MMM YYYY")}</span>
-            <span>Created by {sale.createdBy?.name ?? "Unknown"}</span>
-          </div>
+  const back = (
+    <Link className="salesBack" to="/hair-sales" search={filters}>
+      <IconArrowLeft size={15} />
+      Hair sales
+    </Link>
+  )
+  if (!sale)
+    return (
+      <div className="saleDetail">
+        <div className="saleBar">
+          {back}
+          <h1>Hair sale unavailable</h1>
         </div>
       </div>
-      <dl className="metrics">
-        {metrics.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={label === "Profit" && sale.profit < 0 ? "outflow" : undefined}>{value}</dd>
+    )
+  const customer = { customerId: sale.client.id }
+  const margin = sale.soldFor ? ((sale.profit / sale.soldFor) * 100).toFixed(1) + "%" : "—"
+  return (
+    <div className="saleDetail">
+      <div className="saleBar">
+        {back}
+        <h1>Hair sale</h1>
+        <span>{sale.appointmentId ? "Appointment" : "Individual"}</span>
+      </div>
+      <div className="saleBody">
+        <aside aria-label="Sale record">
+          <div className="saleMeta">
+            <h2>Client</h2>
+            <Link className="saleParty" to="/customers/$customerId/appointments" params={customer}>
+              {sale.client.name}
+              <IconChevronRight size={15} />
+            </Link>
+            <span>Sold {dayjs(sale.soldAt).format("D MMM YYYY")}</span>
           </div>
-        ))}
-      </dl>
-      <div className="records saleLinks">
-        <div className="detailLine">
-          <h2>Sale links</h2>
-        </div>
-        <div className="detailLine">
-          Hair order
-          <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: sale.hairOrder.id }}>
-            Order #{sale.hairOrder.uid}
-            <IconChevronRight size={14} />
+          <div className="saleMeta">
+            <h2>Recorded by</h2>
+            <strong className="saleAuthor">{sale.createdBy?.name ?? "Unknown"}</strong>
+            <span>{dayjs(sale.createdAt).format("D MMM YYYY, HH:mm")}</span>
+          </div>
+        </aside>
+        <div className="saleBreakdown">
+          <h2>Sale breakdown</h2>
+          <dl>
+            <div>
+              <dt>Weight</dt>
+              <dd>{sale.weightInGrams} g</dd>
+            </div>
+            <div>
+              <dt>Price per gram</dt>
+              <dd>{formatMinor(sale.pricePerGram, "EUR")}</dd>
+            </div>
+            <div>
+              <dt>Sold for</dt>
+              <dd>{formatMinor(sale.soldFor, "EUR")}</dd>
+            </div>
+            <div>
+              <dt>Hair cost</dt>
+              <dd>{formatMinor(sale.soldFor - sale.profit, "EUR")}</dd>
+            </div>
+            <div className="saleProfit" data-loss={sale.profit < 0}>
+              <dt>Profit</dt>
+              <dd>{formatMinor(sale.profit, "EUR")}</dd>
+            </div>
+            <div>
+              <dt>Profit margin</dt>
+              <dd>{margin}</dd>
+            </div>
+          </dl>
+          <h2>Related records</h2>
+          <Link className="saleRecord" to="/hair-orders/$hairOrderId" params={{ hairOrderId: sale.hairOrder.id }}>
+            <span>Hair order</span>
+            <strong>Order #{sale.hairOrder.uid}</strong>
+            <IconChevronRight size={15} />
           </Link>
+          {sale.appointmentId ? (
+            <Link
+              className="saleRecord"
+              to="/appointments/$appointmentId"
+              params={{ appointmentId: sale.appointmentId }}
+            >
+              <span>Appointment</span>
+              <strong className="saleAppointment">
+                {sale.appointment?.name || "View appointment"}
+                {sale.appointment && <small>{dayjs(sale.appointment.startsAt).format("D MMM YYYY, HH:mm")}</small>}
+              </strong>
+              <IconChevronRight size={15} />
+            </Link>
+          ) : (
+            <Link className="saleRecord" to="/customers/$customerId/hair-sales" params={customer}>
+              <span>Individual sale</span>
+              <strong>Customer’s hair sales</strong>
+              <IconChevronRight size={15} />
+            </Link>
+          )}
         </div>
-        {sale.appointmentId ? (
-          <div className="detailLine">
-            Appointment
-            <Link to="/appointments/$appointmentId" params={{ appointmentId: sale.appointmentId }}>
-              {sale.appointment?.name || "View appointment"} ·{" "}
-              {dayjs(sale.appointment?.startsAt ?? sale.soldAt).format("D MMM YYYY, HH:mm")}
-              <IconChevronRight size={14} />
-            </Link>
-          </div>
-        ) : (
-          <div className="detailLine">
-            Direct sale
-            <Link to="/customers/$customerId/hair-sales" params={{ customerId: sale.client.id }}>
-              Customer’s hair sales
-              <IconChevronRight size={14} />
-            </Link>
-          </div>
-        )}
       </div>
     </div>
   )
