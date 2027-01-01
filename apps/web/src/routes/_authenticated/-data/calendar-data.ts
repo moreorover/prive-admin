@@ -41,6 +41,7 @@ export function calendarAppointmentsQueryOptions(date: string, view: ScheduleVie
         trpcClient.appointments.list.query({ ...range, page, pageSize: CALENDAR_APPOINTMENTS_PAGE_SIZE }, { signal }),
       ),
     staleTime: 15000,
+    retry: 1,
   })
 }
 

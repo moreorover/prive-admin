@@ -56,16 +56,28 @@ export function Results({
   }
   return (
     <>
-      {updating ? (
-        <Loader compact label="Updating…" />
-      ) : (
-        failed && (
-          <LoadError compact onRetry={onRetry}>
-            Could not update {resource}. Showing previously loaded data.
-          </LoadError>
-        )
-      )}
+      <RefreshState resource={resource} failed={failed} updating={updating} onRetry={onRetry} />
       {children}
     </>
+  )
+}
+
+export function RefreshState({
+  resource,
+  failed,
+  updating,
+  onRetry,
+}: {
+  resource: string
+  failed: boolean
+  updating?: boolean
+  onRetry?: () => void
+}) {
+  if (updating) return <Loader compact label={`Updating ${resource}…`} />
+  if (!failed) return null
+  return (
+    <LoadError compact onRetry={onRetry}>
+      Could not update {resource}. Showing previously loaded data.
+    </LoadError>
   )
 }

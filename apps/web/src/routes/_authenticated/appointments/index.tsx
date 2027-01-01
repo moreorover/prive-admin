@@ -19,8 +19,8 @@ export const Route = createFileRoute("/_authenticated/appointments/")({
   }),
   loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD") }),
   remountDeps: ({ search }) => search.date ?? dayjs().format("YYYY-MM-DD"),
-  loader: async ({ context, deps }) => {
-    await context.queryClient.prefetchQuery(weekOptions(deps.date, context.session.user.id))
+  loader: ({ context, deps }) => {
+    void context.queryClient.prefetchQuery(weekOptions(deps.date, context.session.user.id))
   },
 })
 
@@ -58,7 +58,8 @@ function RouteComponent() {
       visits={week.data ?? []}
       loading={week.isPending}
       {...scheduleFailure(week.isError, !!week.data, !!draft)}
-      retry={() => void week.refetch()}
+      retrying={week.isFetching}
+      retry={() => void week.refetch({ cancelRefetch: false })}
       setDate={(next) => {
         setDraft(undefined)
         setDraftFilters({ ...filters, staff: "", salon: "" })

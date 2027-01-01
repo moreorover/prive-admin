@@ -627,3 +627,17 @@ it("offers sign-out instead of a futile retry when sessions require a recent sig
   click("Sign out")
   expect(signOut).toHaveBeenCalledOnce()
 })
+
+it("keeps cached appointments visible and removes the retry action while updating", () => {
+  render(
+    <PageData
+      resource="appointments"
+      queries={[{ data: [1], isFetching: true, isError: true, refetch: async () => undefined }]}
+    >
+      <span>Existing visit</span>
+    </PageData>,
+  )
+  expect(document.querySelector('[role="progressbar"]')?.textContent).toContain("Updating appointments")
+  expect(document.body.textContent).toContain("Existing visit")
+  expect(document.querySelector("button")).toBeNull()
+})

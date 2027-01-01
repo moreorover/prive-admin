@@ -7,7 +7,7 @@ import { lazy, Suspense, useState, useEffect, type ComponentProps } from "react"
 import type { Person } from "@/routes/-data/desk"
 
 import Loader from "@/components/loader"
-import { LoadError } from "@/components/page-state"
+import { LoadError, RefreshState } from "@/components/page-state"
 
 import type { ScheduleViewLevel } from "../-data/calendar-data"
 
@@ -56,6 +56,7 @@ export function CalendarPage({
   loading,
   error,
   onRetry,
+  retrying,
   clientCustomersData,
   masterCustomersData,
   salonsData,
@@ -79,6 +80,7 @@ export function CalendarPage({
   loading: boolean
   error?: string
   onRetry?: () => void
+  retrying?: boolean
   clientCustomersData: OptionData | undefined
   masterCustomersData: OptionData | undefined
   salonsData: OptionData | undefined
@@ -160,7 +162,7 @@ export function CalendarPage({
         date={date}
         openCreate={openCreate}
       />
-      <ScheduleFailure error={error} cached={!!appointmentsData} onRetry={onRetry} />
+      <ScheduleFailure retrying={retrying} error={error} cached={!!appointmentsData} onRetry={onRetry} />
       {!unavailable && (
         <div className="calendarGrid" data-view={view} aria-busy={loading}>
           {view === "month" && (
@@ -257,11 +259,18 @@ function CalendarSummary({
   )
 }
 
-function ScheduleFailure({ error, cached, onRetry }: { error?: string; cached: boolean; onRetry?: () => void }) {
+function ScheduleFailure({
+  error,
+  cached,
+  onRetry,
+  retrying,
+}: {
+  error?: string
+  cached: boolean
+  onRetry?: () => void
+  retrying?: boolean
+}) {
   if (!error) return null
-  return (
-    <LoadError compact={cached} onRetry={onRetry}>
-      {cached ? "Could not update appointments. Showing previously loaded data." : "Could not load appointments."}
-    </LoadError>
-  )
+  if (cached) return <RefreshState resource="appointments" failed updating={retrying} onRetry={onRetry} />
+  return <LoadError onRetry={onRetry}>Could not load appointments.</LoadError>
 }
