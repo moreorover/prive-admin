@@ -5,6 +5,7 @@ import { Suspense, useState } from "react"
 import type { Currency } from "@/lib/currency"
 
 import Loader from "@/components/loader"
+import { useFormRequest } from "@/lib/use-form-request"
 import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 
 import type { PasswordChange } from "./change-password-modal"
@@ -132,6 +133,7 @@ export function ProfilePage({
 }) {
   const [editOpen, setEditOpen] = useState(false)
   const [twoFactorOpen, setTwoFactorOpen] = useState(false)
+  const revoke = useFormRequest()
   const [passkeyToRevoke, setPasskeyToRevoke] = useState<ProfilePasskey | null>(null)
 
   if (isPending || !current) {
@@ -221,7 +223,10 @@ export function ProfilePage({
                       <div className="opRow">
                         <span className="opBadge">Registered</span>
                         <Button
-                          onClick={() => setPasskeyToRevoke(passkey)}
+                          onClick={() => {
+                            revoke.reset()
+                            setPasskeyToRevoke(passkey)
+                          }}
                           disabled={revokingPasskeyId === passkey.id || revokingPasskeyId !== undefined}
                           aria-busy={revokingPasskeyId === passkey.id}
                           className="danger"
@@ -312,6 +317,7 @@ export function ProfilePage({
           <Sheet
             pending={revokingPasskeyId === passkeyToRevoke.id}
             title="Revoke passkey"
+            error={revoke.error}
             opened
             onClose={() => setPasskeyToRevoke(null)}
           >
@@ -325,8 +331,10 @@ export function ProfilePage({
                 </Button>
                 <Button
                   onClick={async () => {
-                    await onRevokePasskey(passkeyToRevoke.id)
-                    setPasskeyToRevoke(null)
+                    await revoke.run(
+                      () => onRevokePasskey(passkeyToRevoke.id),
+                      () => setPasskeyToRevoke(null),
+                    )
                   }}
                   disabled={revokingPasskeyId === passkeyToRevoke.id}
                   aria-busy={revokingPasskeyId === passkeyToRevoke.id}

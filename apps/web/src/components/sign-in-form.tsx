@@ -3,6 +3,7 @@ import z from "zod"
 
 import { useFields } from "@/lib/use-fields"
 import { Entry, Tick } from "@/routes/-components/console-fields"
+import { FormError } from "@/routes/-components/form-error"
 
 const schema = z.object({
   email: z.email("Invalid email address"),
@@ -14,11 +15,13 @@ export type SignInValues = z.infer<typeof schema>
 
 export default function SignInForm({
   submitting,
+  error,
   passkeySubmitting,
   handleSubmit,
   handlePasskeySignIn,
 }: {
   submitting: boolean
+  error?: string
   passkeySubmitting: boolean
   handleSubmit: (values: SignInValues) => void
   handlePasskeySignIn: () => void
@@ -27,6 +30,7 @@ export default function SignInForm({
 
   return (
     <div className="opStack">
+      <FormError message={error} />
       <div className="opStack">
         <Button
           type="button"

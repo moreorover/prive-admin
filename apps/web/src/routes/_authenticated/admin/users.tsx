@@ -56,6 +56,7 @@ function RouteComponent() {
       sessionsUser={sessionsUser}
       sessions={sessions.data?.sessions ?? []}
       sessionsPending={sessions.isPending}
+      sessionsError={sessions.isError}
       onOpenSessions={setSessionsUser}
       onCloseSessions={() => setSessionsUser(null)}
       onSearchChange={(nextSearch) => {

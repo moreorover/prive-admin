@@ -10,6 +10,7 @@ import {
 import { Dialog } from "@ui-sdk/react/dialog"
 
 import { DialogFrame } from "@/routes/-components/dialog-frame"
+import { FormError } from "@/routes/-components/form-error"
 
 type Popup = {
   title: string
@@ -36,7 +37,7 @@ export function Editor({
       }}
     >
       <DialogFrame closeLabel={closeLabel} title={title} description={description} pending={pending}>
-        {error && <p role="alert">{error}</p>}
+        <FormError message={error} />
         {children}
       </DialogFrame>
     </Dialog>
@@ -57,7 +58,7 @@ export function ConfirmDelete({ title, description, pending, error, close, remov
       <AlertDialogContent>
         <AlertDialogTitle>{title}?</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-        {error && <p role="alert">{error}</p>}
+        <FormError message={error} />
         <footer>
           <AlertDialogClose disabled={pending}>Cancel</AlertDialogClose>
           <AlertDialogClose

@@ -32,10 +32,12 @@ function RouteComponent() {
     requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : undefined
   const navigate = Route.useNavigate()
   const { isPending } = authClient.useSession()
+  const [error, setError] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
   const [passkeySubmitting, setPasskeySubmitting] = useState(false)
 
   const handleSubmit = (values: SignInValues) => {
+    setError(undefined)
     setSubmitting(true)
     void authClient.signIn
       .email(
@@ -48,14 +50,16 @@ function RouteComponent() {
             notifications.show({ color: "green", message: "Sign in successful" })
           },
           onError: (error) => {
-            notifications.show({ color: "red", message: error.error.message || error.error.statusText })
+            setError(error.error.message || error.error.statusText || "Sign-in failed. Please try again.")
           },
         },
       )
+      .catch(() => setError("Sign-in failed. Please try again."))
       .finally(() => setSubmitting(false))
   }
 
   const handlePasskeySignIn = () => {
+    setError(undefined)
     setPasskeySubmitting(true)
     void authClient.signIn
       .passkey({
@@ -65,15 +69,17 @@ function RouteComponent() {
             notifications.show({ color: "green", message: "Sign in successful" })
           },
           onError: (error) => {
-            notifications.show({ color: "red", message: error.error.message || error.error.statusText })
+            setError(error.error.message || error.error.statusText || "Sign-in failed. Please try again.")
           },
         },
       })
+      .catch(() => setError("Sign-in failed. Please try again."))
       .finally(() => setPasskeySubmitting(false))
   }
 
   return (
     <LoginPage
+      error={error}
       loading={isPending}
       submitting={submitting}
       passkeySubmitting={passkeySubmitting}

@@ -5,6 +5,7 @@ import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 
 import { DialogFrame } from "@/routes/-components/dialog-frame"
+import { FormError } from "@/routes/-components/form-error"
 import { FormField } from "@/routes/-components/form-field"
 
 import { busyTimes, type Draft, type Visit, type Person } from "../-data/desk"
@@ -81,7 +82,7 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
           busy={busyTimes(active, visits)}
           onChange={(time) => change({ ...active, time })}
         />
-        {editor.error && <div role="alert">{editor.error}</div>}
+        <FormError message={editor.error} />
         <footer>
           {visit && (
             <Button

@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button"
 import { DialogClose } from "@ui-sdk/react/dialog"
 import { lazy, Suspense, useState, type ComponentType, type ComponentProps } from "react"
 
+import { useFormRequest } from "@/lib/use-form-request"
 import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
 
@@ -28,12 +29,14 @@ export function TwoFactorModal({
 }) {
   const [password, setPassword] = useState("")
   const [code, setCode] = useState("")
+  const request = useFormRequest()
   const verify = async () => {
     if (await onVerify(code)) onOpenChange(false)
   }
 
   return (
     <Sheet
+      error={request.error}
       pending={submitting}
       title="Enable two-factor authentication"
       opened={open}
@@ -72,7 +75,7 @@ export function TwoFactorModal({
           <footer>
             <DialogClose disabled={submitting}>Cancel</DialogClose>
             <Button
-              onClick={verify}
+              onClick={() => request.run(verify)}
               disabled={submitting || !/^\d{6}$/.test(code)}
               aria-busy={submitting}
               className="primary"
@@ -95,7 +98,7 @@ export function TwoFactorModal({
           <footer>
             <DialogClose disabled={submitting}>Cancel</DialogClose>
             <Button
-              onClick={() => onEnable(password)}
+              onClick={() => request.run(() => onEnable(password))}
               disabled={submitting || !password}
               aria-busy={submitting}
               className="primary"

@@ -272,6 +272,9 @@ it("keeps user creation open on a rejected save", async () => {
   await fill("Temporary password", "example-password")
   click("Create user")
   await vi.waitFor(() => expect(create).toHaveBeenCalledOnce())
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toBe("Already exists"),
+  )
   expect(close).not.toHaveBeenCalled()
 })
 it("matches a document against a filtered entry beyond the first page", async () => {
@@ -530,4 +533,23 @@ it("names document actions by file and requires confirmation before unassigning"
   expect(unassign).not.toHaveBeenCalled()
   click("Unassign invoice.pdf")
   expect(unassign).toHaveBeenCalledWith("doc")
+})
+
+it("retains a rejected profile draft until a successful retry", async () => {
+  const save = vi
+    .fn<ComponentProps<typeof ProfilePage>["onUpdateProfile"]>()
+    .mockRejectedValueOnce(new Error("Update unavailable"))
+    .mockResolvedValue(undefined)
+  const fill = render(<ProfilePage {...profileProps()} onUpdateProfile={save} />)
+  click("Edit")
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
+  await fill("Full name", "Revised name")
+  click("Save changes")
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toBe("Update unavailable"),
+  )
+  expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')?.value).toBe("Revised name")
+  click("Save changes")
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+  expect(save).toHaveBeenCalledTimes(2)
 })

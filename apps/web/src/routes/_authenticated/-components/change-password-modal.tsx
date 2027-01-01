@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { useFields } from "@/lib/use-fields"
+import { useFormRequest } from "@/lib/use-form-request"
 import { Entry, Tick } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
 import { FormActions } from "@/routes/-components/form-actions"
@@ -13,6 +14,7 @@ type ChangePasswordModalProps = {
 }
 
 export function ChangePasswordModal({ open, onOpenChange, submitting, handleSubmit }: ChangePasswordModalProps) {
+  const request = useFormRequest()
   const form = useFields(
     { currentPassword: "", password: "", confirmPassword: "", signOut: true },
     z
@@ -27,8 +29,14 @@ export function ChangePasswordModal({ open, onOpenChange, submitting, handleSubm
   )
 
   return (
-    <Sheet pending={submitting} title="Change password" opened={open} onClose={() => onOpenChange(false)}>
-      <form onSubmit={form.submit(handleSubmit)}>
+    <Sheet
+      error={request.error}
+      pending={submitting}
+      title="Change password"
+      opened={open}
+      onClose={() => onOpenChange(false)}
+    >
+      <form onSubmit={form.submit((values) => request.run(() => handleSubmit(values)))}>
         <div className="opStack">
           <Entry
             label="Current password"

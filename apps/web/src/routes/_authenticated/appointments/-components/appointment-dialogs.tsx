@@ -14,6 +14,7 @@ import { transactionFormSchema } from "@/components/transactions/transaction-for
 import { formatMinor, CURRENCY_OPTIONS, isCurrency } from "@/lib/currency"
 import { DialogFrame } from "@/routes/-components/dialog-frame"
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormError } from "@/routes/-components/form-error"
 import { FormField } from "@/routes/-components/form-field"
 
 import type { DetailProps, DetailPanel } from "./appointment-detail-page"
@@ -69,7 +70,7 @@ export function AppointmentDialogs(props: Props) {
       }}
     >
       <DialogFrame title={title} description={dialogDescription(panel, a)} pending={pending}>
-        {props.error && <p role="alert">{props.error}</p>}
+        <FormError message={props.error} />
         {panel.kind === "edit" ? (
           <EditAppointmentForm
             currentName={a.name}
@@ -206,7 +207,7 @@ function DeleteAppointmentItem(props: Props & { panel: Extract<DetailPanel, { ro
       <AlertDialogContent>
         <AlertDialogTitle>{title}?</AlertDialogTitle>
         <AlertDialogDescription>{description}. This cannot be undone.</AlertDialogDescription>
-        {props.error && <p role="alert">{props.error}</p>}
+        <FormError message={props.error} />
         <footer>
           <AlertDialogClose disabled={pending}>Cancel</AlertDialogClose>
           <AlertDialogClose

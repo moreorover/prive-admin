@@ -1,5 +1,6 @@
 import { isCurrency, CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
 import { useFields } from "@/lib/use-fields"
+import { useFormRequest } from "@/lib/use-form-request"
 import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
 import { FormActions } from "@/routes/-components/form-actions"
@@ -27,12 +28,19 @@ export function EditUserModal({
     preferredCurrency: safeInitialCurrency,
   })
 
+  const request = useFormRequest()
   const handleSubmit = async (values: { name: string; preferredCurrency: Currency }) => {
-    await onUpdate(values)
+    await request.run(() => onUpdate(values))
   }
 
   return (
-    <Sheet pending={submitting} title="Edit profile" opened={open} onClose={() => onOpenChange(false)}>
+    <Sheet
+      error={request.error}
+      pending={submitting}
+      title="Edit profile"
+      opened={open}
+      onClose={() => onOpenChange(false)}
+    >
       <form onSubmit={form.submit(handleSubmit)}>
         <div className="opStack">
           <Entry label="Full name" required={true} {...form.field("name")} />

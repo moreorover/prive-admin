@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { ClientDate } from "@/components/client-date"
 import { clickableRow } from "@/lib/clickable-row"
+import { useFormRequest } from "@/lib/use-form-request"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Toolbar } from "@/routes/-components/console-layout"
 import { Pages } from "@/routes/_authenticated/customers/-components/customer-controls"
@@ -30,6 +31,7 @@ export function AdminUsersPage({
   sessionsUser,
   sessions,
   sessionsPending,
+  sessionsError,
   onOpenSessions,
   onCloseSessions,
   onSearchChange,
@@ -42,6 +44,7 @@ export function AdminUsersPage({
   sessionsUser: UserRecord | null
   sessions: AdminSession[]
   sessionsPending: boolean
+  sessionsError?: boolean
   onOpenSessions: (user: UserRecord) => void
   onCloseSessions: () => void
   onSearchChange: (search: string) => void
@@ -49,6 +52,7 @@ export function AdminUsersPage({
 }) {
   const [createOpen, setCreateOpen] = useState(false)
   const [selected, setSelected] = useState<UserRecord | null>(null)
+  const removal = useFormRequest()
   const [removeCandidate, setRemoveCandidate] = useState<UserRecord | null>(null)
   const [dialog, setDialog] = useState<"edit" | "role" | "password" | null>(null)
   const users = data?.users ?? []
@@ -242,18 +246,24 @@ export function AdminUsersPage({
       {removeCandidate && (
         <ConfirmDelete
           title="Remove user"
+          error={removal.error}
           description={"Permanently remove " + removeCandidate.name + "? This cannot be undone."}
           pending={actions.removeUser.pending}
-          close={() => setRemoveCandidate(null)}
+          close={() => {
+            removal.reset()
+            setRemoveCandidate(null)
+          }}
           remove={() => {
-            void actions.removeUser
-              .run({ userId: removeCandidate.id })
-              .then(() => setRemoveCandidate(null))
-              .catch(() => undefined)
+            void removal.run(
+              () => actions.removeUser.run({ userId: removeCandidate.id }),
+              () => setRemoveCandidate(null),
+            )
           }}
         />
       )}
       <SessionsDialog
+        key={sessionsUser?.id}
+        failed={sessionsError}
         user={sessionsUser}
         sessions={sessions}
         loading={sessionsPending}

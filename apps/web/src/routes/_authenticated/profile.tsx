@@ -82,9 +82,6 @@ function RouteComponent() {
             setPwOpen(false)
             return queryClient.invalidateQueries({ queryKey: sessionsQueryKey })
           })
-          .catch((e) => {
-            notifications.show({ color: "red", message: (e as Error).message })
-          })
           .finally(() => setPasswordPending(false))
       }}
       current={current}

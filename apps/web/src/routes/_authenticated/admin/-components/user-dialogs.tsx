@@ -3,6 +3,7 @@ import type { FormEvent } from "react"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
+import { useFormRequest } from "@/lib/use-form-request"
 import { Entry } from "@/routes/-components/console-fields"
 import { Sheet } from "@/routes/-components/console-sheet"
 import { FormActions } from "@/routes/-components/form-actions"
@@ -28,6 +29,7 @@ export function CreateUserDialog({
   onClose: () => void
   onSubmit: (values: { name: string; email: string; password: string; role: "admin" | "user" }) => Promise<unknown>
 }) {
+  const request = useFormRequest()
   const [values, setValues] = useState<{ name: string; email: string; password: string; role: "admin" | "user" }>({
     name: "",
     email: "",
@@ -37,13 +39,11 @@ export function CreateUserDialog({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    await onSubmit(values)
-      .then(onClose)
-      .catch(() => undefined)
+    await request.run(() => onSubmit(values), onClose)
   }
 
   return (
-    <Sheet title="Create user" opened={opened} onClose={onClose} pending={pending}>
+    <Sheet error={request.error} title="Create user" opened={opened} onClose={onClose} pending={pending}>
       <form onSubmit={handleSubmit}>
         <div className="opStack">
           <Entry
@@ -95,17 +95,16 @@ export function EditUserDialog({
 }) {
   const [name, setName] = useState(user?.name ?? "")
   const [email, setEmail] = useState(user?.email ?? "")
+  const request = useFormRequest()
   if (!user) return null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    await onSubmit({ userId: user.id, data: { name, email } })
-      .then(onClose)
-      .catch(() => undefined)
+    await request.run(() => onSubmit({ userId: user.id, data: { name, email } }), onClose)
   }
 
   return (
-    <Sheet title={`Edit ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
+    <Sheet error={request.error} title={`Edit ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
       <form onSubmit={handleSubmit}>
         <div className="opStack">
           <Entry label="Name" required={true} value={name} onChange={(event) => setName(event)} />
@@ -131,17 +130,22 @@ export function PasswordDialog({
   onSubmit: (values: { userId: string; newPassword: string }) => Promise<unknown>
 }) {
   const [newPassword, setNewPassword] = useState("")
+  const request = useFormRequest()
   if (!user) return null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    await onSubmit({ userId: user.id, newPassword })
-      .then(onClose)
-      .catch(() => undefined)
+    await request.run(() => onSubmit({ userId: user.id, newPassword }), onClose)
   }
 
   return (
-    <Sheet title={`Set password for ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
+    <Sheet
+      error={request.error}
+      title={`Set password for ${user.name}`}
+      opened={opened}
+      onClose={onClose}
+      pending={pending}
+    >
       <form onSubmit={handleSubmit}>
         <div className="opStack">
           <Entry
@@ -173,16 +177,21 @@ export function RoleDialog({
   onSubmit: (values: { userId: string; role: "admin" | "user" }) => Promise<unknown>
 }) {
   const [role, setRole] = useState<"admin" | "user">(user?.role?.split(",")[0] === "admin" ? "admin" : "user")
+  const request = useFormRequest()
   if (!user) return null
 
   const handleSubmit = async () => {
-    await onSubmit({ userId: user.id, role })
-      .then(onClose)
-      .catch(() => undefined)
+    await request.run(() => onSubmit({ userId: user.id, role }), onClose)
   }
 
   return (
-    <Sheet title={`Change role for ${user.name}`} opened={opened} onClose={onClose} pending={pending}>
+    <Sheet
+      error={request.error}
+      title={`Change role for ${user.name}`}
+      opened={opened}
+      onClose={onClose}
+      pending={pending}
+    >
       <div className="opStack">
         <Pick
           label="Role"
@@ -195,7 +204,7 @@ export function RoleDialog({
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={pending} aria-busy={pending} className="primary">
-            Save role
+            {pending ? "Saving…" : "Save role"}
           </Button>
         </div>
       </div>

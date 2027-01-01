@@ -17,18 +17,12 @@ export function useEnableTwoFactorAction() {
 
   const enableTwoFactor = async (password: string) => {
     setSubmitting(true)
-    void authClient.twoFactor
+    await authClient.twoFactor
       .enable({ password, method: "totp", issuer: "Privé" })
       .then((result) => {
         if (result.error) throw new Error(result.error.message)
         if (result.data.method !== "totp") throw new Error("Unexpected two-factor method")
         setSetup({ totpURI: result.data.totpURI, backupCodes: result.data.backupCodes })
-      })
-      .catch((error) => {
-        notifications.show({
-          color: "red",
-          message: error instanceof Error ? error.message : "Two-factor setup failed",
-        })
       })
       .finally(() => setSubmitting(false))
   }
@@ -43,10 +37,6 @@ export function useEnableTwoFactorAction() {
         setSetup(null)
         setEnabled(true)
         return true
-      })
-      .catch((error: unknown) => {
-        notifications.show({ color: "red", message: error instanceof Error ? error.message : "Invalid code" })
-        return false
       })
       .finally(() => setSubmitting(false))
   }
@@ -89,7 +79,6 @@ export function useRevokePasskeyAction() {
       queryClient.invalidateQueries({ queryKey: passkeysQueryKey })
       notifications.show({ color: "green", message: "Passkey revoked" })
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 }
 
@@ -149,8 +138,6 @@ export function useUpdateUserProfileAction({
       queryClient.invalidateQueries({ queryKey: userSettingsQueryOptions.queryKey })
       notifications.show({ color: "green", message: "Profile updated" })
       onUpdated?.()
-    } catch (error) {
-      notifications.show({ color: "red", message: error instanceof Error ? error.message : "Update failed" })
     } finally {
       setSubmitting(false)
     }

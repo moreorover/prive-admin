@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button"
 
 import { ClientDate } from "@/components/client-date"
+import { useFormRequest } from "@/lib/use-form-request"
 import { Sheet } from "@/routes/-components/console-sheet"
 
 import type { AdminSession } from "../-data/users-data"
@@ -10,6 +11,7 @@ export function SessionsDialog({
   user,
   sessions,
   loading,
+  failed,
   pending,
   onClose,
   onRevoke,
@@ -17,13 +19,21 @@ export function SessionsDialog({
   user: UserRecord | null
   sessions: AdminSession[]
   loading: boolean
+  failed?: boolean
   pending: boolean
   onClose: () => void
   onRevoke: (sessionToken: string) => Promise<unknown>
 }) {
+  const request = useFormRequest()
   return (
-    <Sheet title={user ? `Sessions for ${user.name}` : "User sessions"} opened={Boolean(user)} onClose={onClose}>
-      {loading ? (
+    <Sheet
+      pending={pending}
+      error={failed ? "Could not load sessions. Reopen to retry." : request.error}
+      title={user ? `Sessions for ${user.name}` : "User sessions"}
+      opened={Boolean(user)}
+      onClose={onClose}
+    >
+      {failed ? null : loading ? (
         <span role="status">Loading…</span>
       ) : sessions.length === 0 ? (
         <span className="opMuted">No active sessions.</span>
@@ -49,7 +59,7 @@ export function SessionsDialog({
                 </div>
                 <Button
                   onClick={async () => {
-                    await onRevoke(session.token)
+                    await request.run(() => onRevoke(session.token))
                   }}
                   disabled={pending}
                   aria-busy={pending}

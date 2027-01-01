@@ -18,24 +18,26 @@ export const Route = createFileRoute("/two-factor")({
 
 function RouteComponent() {
   const navigate = Route.useNavigate()
+  const [error, setError] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
   const submit = ({ code }: { code: string }) => {
+    setError(undefined)
     setSubmitting(true)
     void authClient.twoFactor
       .verifyTotp({ code, trustDevice: false })
       .then((result) => {
         if (result.error) {
-          notifications.show({ color: "red", message: result.error.message })
+          setError(result.error.message || "Verification failed. Please try again.")
           return
         }
         notifications.show({ color: "green", message: "Two-factor verification successful" })
         navigate({ to: "/customers" })
       })
       .catch((error) => {
-        notifications.show({ color: "red", message: error instanceof Error ? error.message : "Verification failed" })
+        setError((error instanceof Error && error.message) || "Verification failed. Please try again.")
       })
       .finally(() => setSubmitting(false))
   }
 
-  return <TwoFactorPage submitting={submitting} submit={submit} />
+  return <TwoFactorPage error={error} submitting={submitting} submit={submit} />
 }
