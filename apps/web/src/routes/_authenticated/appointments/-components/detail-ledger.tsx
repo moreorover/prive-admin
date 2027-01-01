@@ -61,7 +61,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
                     <td>
                       {row.customer ? (
                         <>
-                          <CustomerLink customer={row.customer} />
+                          <CustomerLink appointmentId={a.id} customer={row.customer} />
                           <small>{participants.get(row.customer.id)?.role ?? "No longer assigned"}</small>
                         </>
                       ) : (
@@ -141,7 +141,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
                       <small className="outflow">Missing weight or sale price</small>
                     )}
                   </td>
-                  <td>{row.client ? <CustomerLink customer={row.client} /> : "—"}</td>
+                  <td>{row.client ? <CustomerLink appointmentId={a.id} customer={row.client} /> : "—"}</td>
                   <td>{row.soldAt ? dayjs(row.soldAt).format("D MMM YYYY") : "—"}</td>
                   {[
                     row.weightInGrams + " g",

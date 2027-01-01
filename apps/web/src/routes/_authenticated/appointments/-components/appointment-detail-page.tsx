@@ -93,7 +93,7 @@ export function AppointmentDetailPage(props: DetailProps) {
                   <div>
                     <dt>Client</dt>
                     <dd>
-                      <CustomerLink customer={a.client} />
+                      <CustomerLink appointmentId={a.id} customer={a.client} />
                     </dd>
                   </div>
                   <div>

@@ -2,9 +2,13 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
 import type { Customer, DetailProps } from "./appointment-detail-page"
-export function CustomerLink({ customer }: { customer: Customer }) {
+export function CustomerLink({ customer, appointmentId }: { customer: Customer; appointmentId: string }) {
   return (
-    <Link to="/customers/$customerId/appointments" params={{ customerId: customer.id }}>
+    <Link
+      to="/customers/$customerId/appointments"
+      params={{ customerId: customer.id }}
+      search={{ fromAppointment: appointmentId }}
+    >
       {customer.name}
     </Link>
   )
@@ -21,7 +25,7 @@ export function AppointmentPeopleSection({
       <div>
         <dt>Master</dt>
         <dd>
-          <CustomerLink customer={a.master} />
+          <CustomerLink appointmentId={a.id} customer={a.master} />
         </dd>
         <dd>
           <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
@@ -34,7 +38,11 @@ export function AppointmentPeopleSection({
         <dd className="visitPersonnel">
           {a.personnel.length ? (
             a.personnel.map((p) => (
-              <CustomerLink key={p.personnelId} customer={{ id: p.personnelId, name: p.personnel.name }} />
+              <CustomerLink
+                appointmentId={a.id}
+                key={p.personnelId}
+                customer={{ id: p.personnelId, name: p.personnel.name }}
+              />
             ))
           ) : (
             <span>Unassigned</span>

@@ -20,7 +20,9 @@ vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000" }))
 vi.mock("@tanstack/react-router", () => ({
   Outlet: () => null,
   useLocation: () => ({ pathname: "/customers/id/appointments" }),
-  Link: ({ children }: { children: ReactNode }) => <a href="/customers">{children}</a>,
+  Link: ({ children, to, params }: { children: ReactNode; to: string; params?: { appointmentId?: string } }) => (
+    <a href={params?.appointmentId ? to.replace("$appointmentId", params.appointmentId) : to}>{children}</a>
+  ),
 }))
 let cleanup: () => void
 function render(element: ReactNode) {
@@ -67,13 +69,14 @@ it("changes result pages", () => {
   click("Next page")
   expect(change).toHaveBeenCalledWith(3)
 })
-it.each([true, false])("keeps staff registration admin-only (admin %s)", async (admin) => {
+function renderProfile(fromAppointment?: string, admin = false) {
   const changeTab = vi.fn<(active: string, next: string | null) => void>()
   const edit = vi.fn<(open: boolean) => void>()
   const register = vi.fn<(type: string) => void>()
   render(
     <CustomerDetailPage
       customerId="c"
+      fromAppointment={fromAppointment}
       customer={{ id: "c", name: "Customer", phoneNumber: null, personnel: null }}
       summary={{
         appointmentCount: 2,
@@ -93,6 +96,19 @@ it.each([true, false])("keeps staff registration admin-only (admin %s)", async (
       onTabChange={changeTab}
     />,
   )
+  return { changeTab, edit, register }
+}
+it.each([
+  [undefined, "Customers", "/customers"],
+  ["visit-1", "Appointment", "/appointments/visit-1"],
+])("links the customer profile back to %s", (origin, label, href) => {
+  renderProfile(origin)
+  const link = document.querySelector(".profileBar a")
+  expect(link?.textContent).toBe(label)
+  expect(link?.getAttribute("href")).toBe(href)
+})
+it.each([true, false])("keeps staff registration admin-only (admin %s)", async (admin) => {
+  const { changeTab, edit, register } = renderProfile(undefined, admin)
   expect(document.body.textContent?.includes("Register staff")).toBe(admin)
   expect(document.body.textContent).toContain("€1.23")
   expect(document.body.textContent).toContain("£-0.10")

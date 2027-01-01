@@ -34,6 +34,7 @@ type CustomerUpdateValues = { id: string; name: string; phoneNumber: string | nu
 
 export function CustomerDetailPage({
   customerId,
+  fromAppointment,
   customer,
   summary,
   onCreatePersonnel,
@@ -46,6 +47,7 @@ export function CustomerDetailPage({
   onTabChange,
 }: {
   customerId: string
+  fromAppointment?: string
   customer: CustomerDetail | undefined
   summary: CustomerSummary | undefined
   onCreatePersonnel?: (type: "master" | "assistant") => void
@@ -72,10 +74,17 @@ export function CustomerDetailPage({
   return (
     <div className="customerProfile">
       <div className="profileBar">
-        <Link to="/customers">
-          <IconArrowLeft size={15} />
-          Customers
-        </Link>
+        {fromAppointment ? (
+          <Link to="/appointments/$appointmentId" params={{ appointmentId: fromAppointment }}>
+            <IconArrowLeft size={15} />
+            Appointment
+          </Link>
+        ) : (
+          <Link to="/customers">
+            <IconArrowLeft size={15} />
+            Customers
+          </Link>
+        )}
         <h1>{customer.name}</h1>
         <div className="customerActions">
           {onCreatePersonnel && !customer.personnel && (

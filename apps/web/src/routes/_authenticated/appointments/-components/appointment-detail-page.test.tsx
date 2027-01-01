@@ -16,7 +16,8 @@ import { AppointmentDetailPage } from "./appointment-detail-page"
 import { EditAppointmentForm } from "./appointment-edit-modals"
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children }: { children: React.ReactNode }) => createElement("a", null, children),
+  Link: ({ children, search }: { children: React.ReactNode; search?: { fromAppointment?: string } }) =>
+    createElement("a", { "data-origin": search?.fromAppointment }, children),
 }))
 
 const appointment = {
@@ -88,6 +89,10 @@ describe("AppointmentDetailPage", () => {
         "Salon",
         "Master",
         "Personnel",
+      ])
+      expect(Array.from(summary!.querySelectorAll("a"), (link) => link.dataset.origin)).toEqual([
+        appointment.id,
+        appointment.id,
       ])
       expect(summary?.textContent).toContain(appointment.client.name)
       expect(summary?.textContent).toContain(appointment.salon.name)

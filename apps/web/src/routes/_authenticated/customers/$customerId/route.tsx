@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, retainSearchParams } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { trpc } from "@/utils/trpc"
@@ -9,6 +9,9 @@ import { CustomerDetailPage } from "./-components/route-page"
 
 export const Route = createFileRoute("/_authenticated/customers/$customerId")({
   component: RouteComponent,
+  validateSearch: ({ fromAppointment }: Record<string, unknown>): { fromAppointment?: string } =>
+    typeof fromAppointment === "string" && /^[a-zA-Z0-9_-]+$/.test(fromAppointment) ? { fromAppointment } : {},
+  search: { middlewares: [retainSearchParams(["fromAppointment"])] },
   remountDeps: ({ params }) => params.customerId,
   loader: async ({ context, params }) => {
     await Promise.all([
@@ -20,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/customers/$customerId")({
 
 function RouteComponent() {
   const { customerId } = Route.useParams()
+  const { fromAppointment } = Route.useSearch()
   const { isAdmin } = Route.useRouteContext()
   const createPersonnel = useCreatePersonnelAction()
   const navigate = Route.useNavigate()
@@ -31,6 +35,7 @@ function RouteComponent() {
   return (
     <CustomerDetailPage
       customerId={customerId}
+      fromAppointment={fromAppointment}
       customer={customer}
       summary={summary}
       onCreatePersonnel={isAdmin ? (type) => createPersonnel.mutate({ customerId, type }) : undefined}
