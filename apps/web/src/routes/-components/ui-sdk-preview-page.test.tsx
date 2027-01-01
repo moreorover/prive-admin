@@ -239,6 +239,9 @@ it("exposes named schedule controls and filters bookings through UI SDK", async 
       .map((c) => c.label)
 
     const selected = host.querySelector('.week button[aria-pressed="true"]')
+    expect(host.querySelectorAll(".week button")).toHaveLength(7)
+    expect(host.querySelector(".bookingDate")?.textContent).toContain("Wed, 23 Dec 2026")
+    expect(selected?.querySelector("rect")?.getAttribute("width")).toBe("100")
     expect(selected?.textContent).toContain("Wed 23")
     expect(selected?.getAttribute("aria-description")).toContain("2 appointments")
     expect(labels.every(Boolean)).toBe(true)
@@ -248,6 +251,7 @@ it("exposes named schedule controls and filters bookings through UI SDK", async 
     const result = await agent.act({ steps: [{ ref: "Search appointments", action: "setValue", args: ["Adele"] }] })
     expect(result.ok).toBe(true)
     await expect.poll(() => host.querySelectorAll(".visit").length).toBe(1)
+    expect(selected?.querySelector("small")?.textContent).toBe("1")
     expect(host.textContent).toContain("Adele")
     expect(host.querySelector(".bookingRow a")?.getAttribute("href")).toBe("/appointments/Adele")
     expect(host.querySelectorAll(".bookingRow a")).toHaveLength(1)

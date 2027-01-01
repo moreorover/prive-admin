@@ -1,6 +1,6 @@
 "use client"
 
-import { IconPencil, IconChevronLeft, IconChevronRight, IconPlus, IconSearch } from "@tabler/icons-react"
+import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconPlus, IconSearch } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog"
 import { Field } from "@ui-sdk/react/field"
@@ -56,7 +56,6 @@ function Booking({ date, visit, visits, editor }: { date: string; visit?: Visit;
             <span className="service">{visit.name}</span>
             <span className="stylist">{visit.master.name}</span>
             <span className="salon">{visit.salon.name}</span>
-            <IconPencil size={15} />
           </>
         ) : (
           <>
@@ -101,6 +100,7 @@ export function UiSdkPreviewPage({
     const d = monday.add(i, "day")
     return { d, count: filtered.filter((v) => v.date === d.format(key)).length }
   })
+  const peak = Math.max(1, ...counts.map((c) => c.count))
   return (
     <div className="bookingList">
       <div className="bookingTitle">
@@ -117,14 +117,20 @@ export function UiSdkPreviewPage({
       ) : (
         <>
           <div className="dates">
-            <Input
-              aria-label="Appointment date"
-              type="date"
-              value={date}
-              onValueChange={(next) => {
-                if (next && dayjs(next).isValid()) setDate(next)
-              }}
-            />
+            <h2 className="bookingDate">
+              <span>
+                <IconCalendarEvent size={19} />
+                {day.format("ddd, D MMM YYYY")}
+              </span>
+              <Input
+                aria-label="Appointment date"
+                type="date"
+                value={date}
+                onValueChange={(next) => {
+                  if (next && dayjs(next).isValid()) setDate(next)
+                }}
+              />
+            </h2>
             <Button onClick={() => setDate(dayjs().format(key))}>Today</Button>
             <Button aria-label="Previous week" onClick={() => setDate(day.subtract(7, "day").format(key))}>
               <IconChevronLeft size={16} />
@@ -133,84 +139,83 @@ export function UiSdkPreviewPage({
               <IconChevronRight size={16} />
             </Button>
           </div>
-          <div className="bookingBody">
-            <div className="week">
-              {counts.map(({ d, count }) => (
-                <Button
-                  key={d.format(key)}
-                  aria-pressed={date === d.format(key)}
-                  aria-description={d.format("dddd D MMMM YYYY") + ", " + count + " appointments"}
-                  onClick={() => setDate(d.format(key))}
-                >
-                  <span>{d.format("ddd")}</span> <b>{d.date()}</b> <small>{count}</small>
-                </Button>
-              ))}
-            </div>
-            <div>
-              <div className="filters">
-                <Field>
-                  <IconSearch size={16} />
-                  <Input
-                    aria-label="Search appointments"
-                    type="search"
-                    placeholder="Search clients or appointments"
-                    value={text}
-                    onValueChange={(value) => setFilters({ ...filters, text: value })}
-                  />
-                </Field>
+          <div className="week">
+            {counts.map(({ d, count }) => (
+              <Button
+                key={d.format(key)}
+                aria-pressed={date === d.format(key)}
+                aria-description={d.format("dddd D MMMM YYYY") + ", " + count + " appointments"}
+                onClick={() => setDate(d.format(key))}
+              >
+                <span>{d.format("ddd")}</span> <b>{d.date()}</b> <small>{count}</small>
+                <svg aria-hidden="true" viewBox="0 0 100 3" preserveAspectRatio="none">
+                  <rect width={(100 * count) / peak} height="3" />
+                </svg>
+              </Button>
+            ))}
+          </div>
+          <div className="filters">
+            <Field>
+              <IconSearch size={16} />
+              <Input
+                aria-label="Search appointments"
+                type="search"
+                placeholder="Search clients or appointments"
+                value={text}
+                onValueChange={(value) => setFilters({ ...filters, text: value })}
+              />
+            </Field>
 
-                <Choice
-                  label="Filter by stylist"
-                  placeholder="All stylists"
-                  options={stylists}
-                  value={stylists.find((o) => o.id === staff)}
-                  change={(o) => setFilters({ ...filters, staff: o.id === "all" ? "" : o.id })}
-                />
-                <Choice
-                  label="Filter by salon"
-                  placeholder="All salons"
-                  options={salons}
-                  value={salons.find((o) => o.id === salon)}
-                  change={(o) => setFilters({ ...filters, salon: o.id === "all" ? "" : o.id })}
-                />
-                <span aria-live="polite">
-                  {rows.length} of {visits.filter((v) => v.date === date).length}
-                </span>
+            <Choice
+              label="Filter by stylist"
+              placeholder="All stylists"
+              options={stylists}
+              value={stylists.find((o) => o.id === staff)}
+              change={(o) => setFilters({ ...filters, staff: o.id === "all" ? "" : o.id })}
+            />
+            <Choice
+              label="Filter by salon"
+              placeholder="All salons"
+              options={salons}
+              value={salons.find((o) => o.id === salon)}
+              change={(o) => setFilters({ ...filters, salon: o.id === "all" ? "" : o.id })}
+            />
+            <span aria-live="polite">
+              {rows.length} of {visits.filter((v) => v.date === date).length}
+            </span>
+          </div>
+          <div className="schedule">
+            <div className="columns">
+              <span>Time</span>
+              <span>Client</span>
+              <span>Appointment</span>
+              <span>Stylist</span>
+              <span>Salon</span>
+            </div>
+            {rows.map((v) => (
+              <div key={v.id} className="bookingRow">
+                <Booking visit={v} date={date} editor={editor} visits={visits} />
+                <a
+                  href={`/appointments/${encodeURIComponent(v.id)}`}
+                  aria-label={`View details for ${v.client.name} at ${v.time}`}
+                  title="View details"
+                >
+                  <IconChevronRight size={16} />
+                </a>
               </div>
-              <div className="schedule">
-                <div className="columns">
-                  <span>Time</span>
-                  <span>Client</span>
-                  <span>Appointment</span>
-                  <span>Stylist</span>
-                  <span>Salon</span>
-                </div>
-                {rows.map((v) => (
-                  <div key={v.id} className="bookingRow">
-                    <Booking visit={v} date={date} editor={editor} visits={visits} />
-                    <a
-                      href={`/appointments/${encodeURIComponent(v.id)}`}
-                      aria-label={`View details for ${v.client.name} at ${v.time}`}
-                    >
-                      Details
-                      <IconChevronRight size={14} />
-                    </a>
-                  </div>
-                ))}
-                {!rows.length && (
-                  <div className="empty">
-                    {text || staff || salon ? (
-                      <>
-                        No matching appointments.
-                        <Button onClick={() => setFilters({ text: "", staff: "", salon: "" })}>Clear filters</Button>
-                      </>
-                    ) : (
-                      "No appointments scheduled for this day."
-                    )}
-                  </div>
+            ))}
+            {!rows.length && (
+              <div className="empty">
+                {text || staff || salon ? (
+                  <>
+                    No matching appointments.
+                    <Button onClick={() => setFilters({ text: "", staff: "", salon: "" })}>Clear filters</Button>
+                  </>
+                ) : (
+                  "No appointments scheduled for this day."
                 )}
               </div>
-            </div>
+            )}
           </div>
         </>
       )}
