@@ -1,8 +1,9 @@
 import type { AppRouter } from "@prive-admin-tanstack/api/routers"
 import type { inferRouterOutputs } from "@trpc/server"
 
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
+import { IconChevronLeft, IconChevronRight, IconChevronDown } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Accordion, AccordionItem, AccordionTrigger, AccordionHeader, AccordionPanel } from "@ui-sdk/react/accordion"
 import {
   NumberInput,
   NumberInputGroup,
@@ -29,9 +30,9 @@ export function OverviewTab({
   onYearChange: (year: number) => void
 }) {
   return (
-    <>
+    <div className="entityOverview">
       <div className="entityBar">
-        <h2>Year overview</h2>
+        <h2>Annual overview</h2>
         <NumberInput
           key={year}
           defaultValue={year}
@@ -55,66 +56,86 @@ export function OverviewTab({
           </NumberInputGroup>
         </NumberInput>
       </div>
-      {!bankAccounts.length && (
-        <div className="records">
-          <p>No bank accounts.</p>
-        </div>
+      {!bankAccounts.length ? (
+        <div className="empty">No bank accounts.</div>
+      ) : (
+        <Accordion
+          className="accountReports"
+          aria-label="Monthly balances by account"
+          key={legalEntityId}
+          multiple
+          defaultValue={[bankAccounts[0].bankAccountId]}
+        >
+          {bankAccounts.map((a) => {
+            const money = (n: number) => formatMinor(n, a.currency as Currency)
+            const balance = a.endingBalance
+            return (
+              <AccordionItem key={a.bankAccountId} value={a.bankAccountId}>
+                <AccordionHeader>
+                  <AccordionTrigger>
+                    <IconChevronDown aria-hidden size={16} />
+                    <span className="accountName">
+                      {a.displayName}
+                      <code>{a.iban}</code>
+                    </span>
+                    <span className="accountBalance">
+                      <small>Closing balance · {a.currency}</small>
+                      <strong className={balance < 0 ? "outflow" : "inflow"}>{money(balance)}</strong>
+                    </span>
+                  </AccordionTrigger>
+                </AccordionHeader>
+                <AccordionPanel>
+                  <table aria-label={a.displayName + " · " + year}>
+                    <thead>
+                      <tr>
+                        <th>Month</th>
+                        <th>In</th>
+                        <th>Out</th>
+                        <th>Balance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {a.months.map((m) => (
+                        <tr key={m.month}>
+                          <th scope="row">{months[m.month - 1]}</th>
+                          <td className={m.in > 0 ? "inflow" : undefined}>{money(m.in)}</td>
+                          <td className={m.out > 0 ? "outflow" : undefined}>{money(m.out)}</td>
+                          <td className={m.balance < 0 ? "outflow" : "inflow"}>{money(m.balance)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row">Total</th>
+                        <td>{money(a.totalIn)}</td>
+                        <td>{money(a.totalOut)}</td>
+                        <td>{money(balance)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                  <div className="reportLinks">
+                    <Link
+                      to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
+                      params={{ legalEntityId, bankAccountId: a.bankAccountId }}
+                    >
+                      Account details
+                    </Link>
+                    <Link
+                      to="/bank-transactions"
+                      search={{ entityId: legalEntityId, bankAccountId: a.bankAccountId, page: 1 }}
+                    >
+                      Bank transactions
+                    </Link>
+                  </div>
+                </AccordionPanel>
+              </AccordionItem>
+            )
+          })}
+        </Accordion>
       )}
-      <div className="accountReports">
-        {bankAccounts.map((a) => {
-          const money = (n: number) => formatMinor(n, a.currency as Currency)
-          const balance = a.endingBalance
-          return (
-            <article key={a.bankAccountId} className="records">
-              <div className="accountCaption">
-                <div>
-                  <Link
-                    to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
-                    params={{ legalEntityId, bankAccountId: a.bankAccountId }}
-                  >
-                    <strong>{a.displayName}</strong>
-                  </Link>
-                  <small>
-                    {a.legalEntityName} · {a.iban}
-                  </small>
-                </div>
-                <div>
-                  <small>Balance · {a.currency}</small>
-                  <strong className={balance < 0 ? "outflow" : "inflow"}>{money(balance)}</strong>
-                </div>
-              </div>
-              <table aria-label={a.displayName + " · " + year}>
-                <thead>
-                  <tr>
-                    <th>Month</th>
-                    <th>In</th>
-                    <th>Out</th>
-                    <th>Balance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.months.map((m) => (
-                    <tr key={m.month}>
-                      <th scope="row">{months[m.month - 1]}</th>
-                      <td className={m.in > 0 ? "inflow" : undefined}>{money(m.in)}</td>
-                      <td className={m.out > 0 ? "outflow" : undefined}>{money(m.out)}</td>
-                      <td className={m.balance < 0 ? "outflow" : "inflow"}>{money(m.balance)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row">Total</th>
-                    <td>{money(a.totalIn)}</td>
-                    <td>{money(a.totalOut)}</td>
-                    <td>{money(balance)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </article>
-          )
-        })}
-      </div>
-    </>
+      {!!bankAccounts.length && (
+        <p className="balanceNote">Balances include internal transfers. In and out totals exclude them.</p>
+      )}
+    </div>
   )
 }

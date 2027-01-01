@@ -166,3 +166,34 @@ it("restores section links after clearing an empty directory search", async () =
   ])
   expect(document.querySelector('a[href="/documents"]')).toBeNull()
 })
+
+it("expands account reports independently and retains account and transaction links", () => {
+  const account = {
+    legalEntityName: "Example",
+    currency: "GBP",
+    months: [],
+    totalIn: 0,
+    totalOut: 0,
+    endingBalance: 50,
+  }
+  render(
+    <OverviewTab
+      year={2026}
+      currentYear={2026}
+      legalEntityId="one"
+      onYearChange={() => {}}
+      bankAccounts={[
+        { ...account, bankAccountId: "a", displayName: "Main", iban: "GB123" },
+        { ...account, bankAccountId: "b", displayName: "Reserve", iban: "GB456" },
+      ]}
+    />,
+  )
+  const triggers = document.querySelectorAll<HTMLButtonElement>('[data-slot="accordion-trigger"]')
+  expect(triggers[0].getAttribute("aria-expanded")).toBe("true")
+  expect(triggers[1].getAttribute("aria-expanded")).toBe("false")
+  flushSync(() => triggers[1].click())
+  expect(triggers[0].getAttribute("aria-expanded")).toBe("true")
+  expect(triggers[1].getAttribute("aria-expanded")).toBe("true")
+  expect(document.querySelectorAll('a[href="/bank-transactions"]')).toHaveLength(2)
+  expect(document.querySelectorAll('a[href$="/$bankAccountId"]')).toHaveLength(2)
+})

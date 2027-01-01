@@ -1,8 +1,9 @@
-import { IconArrowLeft, IconPencil } from "@tabler/icons-react"
+import { IconArrowLeft, IconPencil, IconSelector } from "@tabler/icons-react"
 import { Link, Outlet } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
+import { Select, SelectTrigger, SelectContent, SelectList, SelectItem, SelectInput } from "@ui-sdk/react/select"
 import { useState } from "react"
 
 import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
@@ -10,7 +11,6 @@ import { LEGAL_ENTITY_SECTIONS, type LegalEntitySectionValue } from "@/lib/legal
 import { legalEntityUpdateSchema } from "@/lib/schemas"
 
 import { DirectoryLayout } from "../../../-components/directory-layout"
-import { Choice } from "../../../../-components/desk-choice"
 import { Editor } from "../../../customers/-components/customer-dialogs"
 import "../../-components/entities.css"
 
@@ -49,71 +49,92 @@ export function LegalEntityLayout({
 }) {
   return (
     <DirectoryLayout title="Legal entities" isAdmin={isAdmin}>
-      <div className="entities">
-        <Link className="backCustomers" to="/legal-entities">
-          <IconArrowLeft size={15} />
-          Legal entities
-        </Link>
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : !entity ? (
-          <p role="status">Loading legal entity…</p>
-        ) : (
-          <>
-            <div className="title">
-              <div>
-                <h1>{entity.name}</h1>
-                <div className="contact">
-                  {[
-                    entity.type,
-                    COUNTRY_LABELS[entity.country as Country] ?? entity.country,
-                    entity.defaultCurrency,
-                  ].join(" · ")}
-                </div>
-              </div>
-              <div className="profileActions">
+      <div className="entityDetail">
+        <div className="entityHeading">
+          <Link className="entityBack" to="/legal-entities">
+            <IconArrowLeft size={15} />
+            Legal entities
+          </Link>
+          {entity && !error && (
+            <>
+              <h1>{entity.name}</h1>
+              <div className="entityActions">
                 {legalEntities.length > 1 && (
-                  <Choice
-                    label="Switch legal entity"
-                    options={legalEntities}
-                    value={entity}
-                    placeholder="Switch legal entity"
-                    change={({ id }) => {
-                      if (id !== entity.id) onSwitch(id)
+                  <Select<string>
+                    value={entity.id}
+                    onValueChange={(id) => {
+                      if (id && id !== entity.id) onSwitch(id)
                     }}
-                  />
+                  >
+                    <SelectTrigger aria-label="Switch legal entity">
+                      <IconSelector size={16} />
+                      Switch entity
+                    </SelectTrigger>
+                    <SelectContent sideOffset={4}>
+                      {legalEntities.length > 8 && (
+                        <SelectInput aria-label="Find legal entity" placeholder="Find entity" />
+                      )}
+                      <SelectList>
+                        {legalEntities.map((option) => (
+                          <SelectItem key={option.id} value={option.id} label={option.name}>
+                            {option.name}
+                          </SelectItem>
+                        ))}
+                      </SelectList>
+                    </SelectContent>
+                  </Select>
                 )}
                 <Button onClick={() => edit.onEdit(true)}>
                   <IconPencil size={15} />
                   Edit entity
                 </Button>
               </div>
+            </>
+          )}
+        </div>
+        {error ? (
+          <p className="empty" role="alert">
+            {error}
+          </p>
+        ) : !entity ? (
+          <p className="empty" role="status">
+            Loading legal entity…
+          </p>
+        ) : (
+          <>
+            <div className="entityWorkspace">
+              <aside aria-label="Legal entity details">
+                <dl>
+                  {[
+                    ["Country", COUNTRY_LABELS[entity.country as Country] ?? entity.country],
+                    ["Currency", entity.defaultCurrency],
+                    ["Type", entity.type],
+                    ["Registration number", entity.registrationNumber],
+                    ["VAT number", entity.vatNumber],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </aside>
+              <div className="entityContent">
+                <nav className="entityTabs" aria-label="Legal entity sections">
+                  {LEGAL_ENTITY_SECTIONS.map((s) => (
+                    <Link
+                      key={s.value}
+                      to={`/legal-entities/$legalEntityId/${s.value}`}
+                      params={{ legalEntityId: entity.id }}
+                      aria-current={section === s.value ? "page" : undefined}
+                    >
+                      {s.label}
+                    </Link>
+                  ))}
+                </nav>
+                <Outlet />
+              </div>
             </div>
-            <nav className="entityTabs" aria-label="Legal entity sections">
-              {LEGAL_ENTITY_SECTIONS.map((s) => (
-                <Link
-                  key={s.value}
-                  to={`/legal-entities/$legalEntityId/${s.value}`}
-                  params={{ legalEntityId: entity.id }}
-                  aria-current={section === s.value ? "page" : undefined}
-                >
-                  {s.label}
-                </Link>
-              ))}
-            </nav>
-            {section === "overview" && (
-              <dl className="entityFacts">
-                <div>
-                  <dt>Registration number</dt>
-                  <dd>{entity.registrationNumber || "—"}</dd>
-                </div>
-                <div>
-                  <dt>VAT number</dt>
-                  <dd>{entity.vatNumber || "—"}</dd>
-                </div>
-              </dl>
-            )}
-            <Outlet />
             {editing && <EntityEditor key={entity.id} entity={entity} {...edit} />}
           </>
         )}
