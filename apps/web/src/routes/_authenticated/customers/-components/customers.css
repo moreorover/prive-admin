@@ -226,7 +226,7 @@
   }
 }
 
-.desk .directory :is(.sales, .bankDesk, .opScreen) {
+.desk .directory :is(.sales, .bankDesk, .opScreen, .orderList) {
   & [data-slot="segmented-control"] {
     position: relative;
     display: flex;

@@ -128,6 +128,13 @@ it("filters server-side and resets pagination when stock availability changes", 
     />,
   )
   expect(document.body.textContent).toContain("375 g")
+  const meter = document.querySelector('[role="meter"]')
+  expect(meter?.getAttribute("aria-valuenow")).toBe("375")
+  expect(meter?.getAttribute("aria-valuemax")).toBe("500")
+  press("Completed")
+  expect(search).toHaveBeenCalledWith({ page: 1, status: "COMPLETED" })
+  press("Clear filters")
+  expect(search).toHaveBeenCalledWith({})
   flushSync(() => document.querySelector<HTMLElement>('[role="checkbox"]')!.click())
   expect(search).toHaveBeenCalledWith({ page: 1, status: "PENDING", available: true })
   expect(orderListOptions({ page: 1, status: "PENDING", available: true }).queryKey).toEqual([
@@ -180,6 +187,7 @@ it("requires confirmation before removing the selected assignment", () => {
 })
 it.each([
   "index-page",
+  "order-stock",
   "order-form",
   "hair-order-id-page",
   "route-page",

@@ -2,15 +2,16 @@ import { IconCheck, IconChevronRight, IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import dayjs from "dayjs"
 
 import { formatMinor } from "@/lib/currency"
 
 import { pageSize, type OrderSearch } from "../-data/order-list"
-import { Choice } from "../../../-components/desk-choice"
 import { Pages } from "../../customers/-components/customer-controls"
 import { OrderForm, type Customers, type OrderValues } from "./order-form"
 import { statuses } from "./order-statuses"
+import { OrderStock, OrderState } from "./order-stock"
 
 type Row = {
   id: string
@@ -34,25 +35,32 @@ type Props = {
   onCreate: (values: OrderValues) => void
 }
 export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen, pending, error, onCreate }: Props) {
-  const options = [{ id: "all", name: "All statuses" }, ...statuses]
+  const filtered = search.available || search.status
   const count = data?.totalCount ?? 0
   return (
-    <div className="orders">
-      <div className="title">
-        <h1>Hair orders</h1>
+    <div className="orders orderList">
+      <div className="orderBar">
+        <h1>
+          Hair orders <span>{count}</span>
+        </h1>
         <Button className="primary" onClick={() => onOpen(true)}>
           <IconPlus size={16} />
           New order
         </Button>
       </div>
       <div className="orderTools">
-        <Choice
-          label="Order status"
-          placeholder="All statuses"
-          value={options.find((o) => o.id === (search.status ?? "all"))}
-          options={options}
-          change={(o) => onSearch({ ...search, page: 1, status: statuses.find((v) => v.id === o.id)?.id })}
-        />
+        <SegmentedControl
+          aria-label="Order status"
+          value={search.status ?? "all"}
+          onValueChange={(id) => onSearch({ ...search, page: 1, status: statuses.find((v) => v.id === id)?.id })}
+        >
+          <SegmentedControlItem value="all">All</SegmentedControlItem>
+          {statuses.map((s) => (
+            <SegmentedControlItem key={s.id} value={s.id}>
+              {s.name}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
         <label>
           <Checkbox
             name="available"
@@ -65,56 +73,49 @@ export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen
           </Checkbox>
           In stock only
         </label>
-        <span>
-          {count} {count === 1 ? "order" : "orders"}
-        </span>
-      </div>
-      <div className="records">
-        <div className="stockRow stockHead">
-          <span>Order</span>
-          <span>Customer</span>
-          <span>Status</span>
-          <span>Placed</span>
-          <span>Received</span>
-          <span>Remaining</span>
-          <span>Total</span>
-        </div>
-        {data?.items.map((order) => (
-          <Link className="stockRow" key={order.id} to="/hair-orders/$hairOrderId" params={{ hairOrderId: order.id }}>
-            <b>#{order.uid}</b>
-            <strong>{order.customer.name}</strong>
-            <span className="orderState" data-complete={order.status === "COMPLETED"}>
-              {order.status === "COMPLETED" ? "Completed" : "Pending"}
-            </span>
-            <span>{order.placedAt ? dayjs(order.placedAt).format("D MMM YYYY") : "—"}</span>
-            <span>
-              <small>Received</small>
-              {order.weightReceived} g
-            </span>
-            <span>
-              <small>Remaining</small>
-              {order.weightReceived - order.weightUsed} g
-            </span>
-            <span>
-              <small>Total</small>
-              {formatMinor(order.total, "EUR")}
-            </span>
-            <IconChevronRight size={15} />
-          </Link>
-        ))}
-        {!count && (
-          <div className="empty">
-            {search.available || search.status ? (
-              <>
-                <span>No orders match these filters.</span>
-                <Button onClick={() => onSearch({})}>Clear filters</Button>
-              </>
-            ) : (
-              "No hair orders yet."
-            )}
-          </div>
+        {filtered && (
+          <Button className="clearOrders" onClick={() => onSearch({})}>
+            Clear filters
+          </Button>
         )}
       </div>
+      {count ? (
+        <table className="orderTable" aria-label="Hair orders">
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Placed</th>
+              <th scope="col">Status</th>
+              <th scope="col">Remaining stock</th>
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data?.items.map((order) => (
+              <tr key={order.id}>
+                <th scope="row">
+                  <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: order.id }}>
+                    #{order.uid}
+                    <IconChevronRight aria-hidden size={15} />
+                  </Link>
+                </th>
+                <td>{order.customer.name}</td>
+                <td>{order.placedAt ? dayjs(order.placedAt).format("D MMM YYYY") : "—"}</td>
+                <td>
+                  <OrderState status={order.status} />
+                </td>
+                <td>
+                  <OrderStock order={order} />
+                </td>
+                <td>{formatMinor(order.total, "EUR")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="empty">{filtered ? "No orders match these filters." : "No hair orders yet."}</div>
+      )}
       <Pages page={search.page ?? 1} change={(page) => onSearch({ ...search, page })} size={pageSize} count={count} />
       {open && (
         <OrderForm customers={customers} pending={pending} error={error} close={() => onOpen(false)} save={onCreate} />
