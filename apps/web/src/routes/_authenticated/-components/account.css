@@ -1,0 +1,75 @@
+.desk .directory .accountDesk {
+  display: grid;
+  grid-template-columns: minmax(260px, 28%) minmax(0, 1fr);
+  & .accountSummary {
+    background: var(--subtle);
+    border-inline-end: 1px solid var(--line);
+    padding: var(--gutter);
+  }
+  & .identity {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  & .accountSummary .opAvatar {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  & .opAlert {
+    margin-top: 16px;
+  }
+  & .opBadge {
+    width: fit-content;
+  }
+  & h2 {
+    font-size: 15px;
+  }
+  & p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-block-start: 4px;
+  }
+  & > div:last-child .opPanel {
+    margin: 0;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & .sessionRow {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  & .sessionRow + .sessionRow {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  & .preferences {
+    margin: 0;
+  }
+  & .preferences div {
+    display: grid;
+    grid-template-columns: minmax(100px, 30%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & dt {
+    color: var(--muted);
+  }
+  & dd {
+    margin: 0;
+    font-weight: 550;
+  }
+}
+@container schedule (max-width:780px) {
+  .desk .directory .accountDesk {
+    grid-template-columns: minmax(0, 1fr);
+    & .accountSummary {
+      border: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+}

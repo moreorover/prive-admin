@@ -10,6 +10,7 @@ import { HeadingBar, Panel } from "@/routes/-components/console-layout"
 import type { PasswordChange } from "./change-password-modal"
 
 import { Sheet, EditUserModal, ChangePasswordModal, TwoFactorModal } from "./profile-dialogs"
+import "./account.css"
 
 type ParsedUA = { isMobile: boolean; os: string; browser: string }
 
@@ -142,147 +143,146 @@ export function ProfilePage({
 
   return (
     <div className="opScreen">
-      <HeadingBar title="Profile" description="Manage account details, passkeys, password, and active sessions." />
-      <div className="opStack">
-        <Panel
-          title="Account"
-          description="Your display name, email and preferred currency."
-          actions={
+      <HeadingBar title="Profile" />
+      <div className="accountDesk">
+        <div className="accountSummary">
+          <div className="opStack">
+            <h2>Account</h2>{" "}
+            <div className="identity">
+              <b className="opAvatar">{user.name.slice(0, 1)}</b>
+              <div className="opStack opTight">
+                <span className="opBold">{user.name}</span>
+                <span className="opMuted">{user.email}</span>
+                <span className="opMuted">
+                  Preferred currency: {sectionMessage(settingsStatus, "currency") ?? preferredCurrency}
+                </span>
+                <div className="opRow">
+                  <span className="opMuted">Two-factor authentication:</span>
+                  <span className="opBadge">{twoFactorEnabled ? "Enabled" : "Not enabled"}</span>
+                </div>
+              </div>
+            </div>
             <div className="opRow">
-              <Button disabled={settingsStatus !== "success"} onClick={() => setEditOpen(true)}>
+              <Button className="primary" disabled={settingsStatus !== "success"} onClick={() => setEditOpen(true)}>
                 Edit
               </Button>
               <Button onClick={() => setPwOpen(true)}>Change password</Button>
               {!twoFactorEnabled && <Button onClick={() => setTwoFactorOpen(true)}>Enable 2FA</Button>}
             </div>
-          }
-        >
-          <div className="opRow">
-            <b className="opAvatar">{user.name.slice(0, 1)}</b>
-            <div className="opStack opTight">
-              <span className="opBold">{user.name}</span>
-              <span className="opMuted">{user.email}</span>
-              <span className="opMuted">
-                Preferred currency: {sectionMessage(settingsStatus, "currency") ?? preferredCurrency}
-              </span>
-              <div className="opRow">
-                <span className="opMuted">Two-factor authentication:</span>
-                <span className="opBadge">{twoFactorEnabled ? "Enabled" : "Not enabled"}</span>
+          </div>
+
+          {!user.emailVerified && (
+            <div role="alert" className="opAlert">
+              <strong>Verify your email address</strong>
+              <div className="opStack">
+                <span>
+                  Please verify your email address. Check your inbox for the verification email. If you haven&rsquo;t
+                  received it, click below to resend.
+                </span>
+                <Button
+                  onClick={onVerifyEmail}
+                  disabled={verifyPending}
+                  aria-busy={verifyPending}
+                  className="danger"
+                  data-agent-confirm="Confirm action"
+                >
+                  Resend verification email
+                </Button>
               </div>
             </div>
-          </div>
-        </Panel>
-
-        {!user.emailVerified && (
-          <div role="alert" className="opAlert">
-            <strong>Verify your email address</strong>
-            <div className="opStack">
-              <span>
-                Please verify your email address. Check your inbox for the verification email. If you haven&rsquo;t
-                received it, click below to resend.
-              </span>
-              <Button
-                onClick={onVerifyEmail}
-                disabled={verifyPending}
-                aria-busy={verifyPending}
-                className="danger"
-                data-agent-confirm="Confirm action"
-              >
-                Resend verification email
+          )}
+        </div>
+        <div>
+          <Panel
+            title="Passkeys"
+            description="Use biometrics, a device PIN, or a security key to sign in without your password."
+            actions={
+              <Button onClick={onAddPasskey} disabled={passkeyPending} aria-busy={passkeyPending}>
+                Add passkey
               </Button>
-            </div>
-          </div>
-        )}
-
-        <Panel
-          title="Passkeys"
-          description="Use biometrics, a device PIN, or a security key to sign in without your password."
-          actions={
-            <Button onClick={onAddPasskey} disabled={passkeyPending} aria-busy={passkeyPending}>
-              Add passkey
-            </Button>
-          }
-        >
-          {sectionMessage(passkeysStatus, "passkeys") ??
-            (passkeys.length === 0 ? (
-              <span className="opMuted">No passkeys registered yet.</span>
-            ) : (
-              <div className="opStack">
-                {passkeys.map((passkey) => (
-                  <div key={passkey.id} className="opBetween">
-                    <div className="opStack opTight">
-                      <span className="opBold">
-                        {passkey.name === user.email ? "Privé passkey" : passkey.name || "Passkey"}
-                      </span>
-                      <span className="opMuted">
-                        {passkey.deviceType}
-                        {passkey.backedUp ? " · Backed up" : ""}
-                      </span>
-                    </div>
-                    <div className="opRow">
-                      <span className="opBadge">Registered</span>
-                      <Button
-                        onClick={() => setPasskeyToRevoke(passkey)}
-                        disabled={revokingPasskeyId === passkey.id || revokingPasskeyId !== undefined}
-                        aria-busy={revokingPasskeyId === passkey.id}
-                        className="danger"
-                        data-agent-confirm="Confirm action"
-                      >
-                        Revoke
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-        </Panel>
-
-        <Panel title="Active sessions" description="Devices currently signed in to your account.">
-          {sectionMessage(sessionsStatus, "sessions") ??
-            (sessions.length === 0 ? (
-              <span className="opMuted">No active sessions.</span>
-            ) : (
-              <div className="opStack">
-                {sessions.flatMap((s) => {
-                  if (!s.userAgent) return []
-                  const ua = parseUA(s.userAgent)
-                  const isCurrent = s.id === currentSessionId
-                  return [
-                    <div key={s.id} className="opRow">
-                      {ua.isMobile ? <IconDeviceMobile size={16} /> : <IconDeviceLaptop size={16} />}
+            }
+          >
+            {sectionMessage(passkeysStatus, "passkeys") ??
+              (passkeys.length === 0 ? (
+                <span className="opMuted">No passkeys registered yet.</span>
+              ) : (
+                <div className="opStack">
+                  {passkeys.map((passkey) => (
+                    <div key={passkey.id} className="opBetween">
                       <div className="opStack opTight">
-                        <span>
-                          {s.ipAddress && `${s.ipAddress}, `}
-                          {ua.os}, {ua.browser}
+                        <span className="opBold">
+                          {passkey.name === user.email ? "Privé passkey" : passkey.name || "Passkey"}
                         </span>
                         <span className="opMuted">
-                          Signed in: {formatSessionDate(s.createdAt)} · Last active: {formatSessionDate(s.updatedAt)} ·
-                          Expires: {formatSessionDate(s.expiresAt)}
+                          {passkey.deviceType}
+                          {passkey.backedUp ? " · Backed up" : ""}
                         </span>
                       </div>
-                      <Button
-                        onClick={async () => {
-                          onTerminatingIdChange(s.id)
-                          await onRevokeSession(s.token)
-                        }}
-                        disabled={revokePending && terminatingId === s.id}
-                        className="danger"
-                        data-agent-confirm="Confirm action"
-                      >
-                        {revokePending && terminatingId === s.id ? (
-                          <span role="status">Loading…</span>
-                        ) : isCurrent ? (
-                          "Sign out"
-                        ) : (
-                          "Terminate"
-                        )}
-                      </Button>
-                    </div>,
-                  ]
-                })}
-              </div>
-            ))}
-        </Panel>
+                      <div className="opRow">
+                        <span className="opBadge">Registered</span>
+                        <Button
+                          onClick={() => setPasskeyToRevoke(passkey)}
+                          disabled={revokingPasskeyId === passkey.id || revokingPasskeyId !== undefined}
+                          aria-busy={revokingPasskeyId === passkey.id}
+                          className="danger"
+                          data-agent-confirm="Confirm action"
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+          </Panel>
+
+          <Panel title="Active sessions" description="Devices currently signed in to your account.">
+            {sectionMessage(sessionsStatus, "sessions") ??
+              (sessions.length === 0 ? (
+                <span className="opMuted">No active sessions.</span>
+              ) : (
+                <div className="opStack">
+                  {sessions.map((s) => {
+                    const ua = parseUA(s.userAgent ?? "")
+                    const isCurrent = s.id === currentSessionId
+                    return (
+                      <div key={s.id} className="sessionRow">
+                        {ua.isMobile ? <IconDeviceMobile size={16} /> : <IconDeviceLaptop size={16} />}
+                        <div className="opStack opTight">
+                          <span>
+                            {s.ipAddress && `${s.ipAddress}, `}
+                            {s.userAgent ? `${ua.os}, ${ua.browser}` : "Unknown device"}{" "}
+                            {isCurrent && <span className="opBadge">This session</span>}
+                          </span>
+                          <span className="opMuted">
+                            Signed in: {formatSessionDate(s.createdAt)} · Last active: {formatSessionDate(s.updatedAt)}{" "}
+                            · Expires: {formatSessionDate(s.expiresAt)}
+                          </span>
+                        </div>
+                        <Button
+                          onClick={async () => {
+                            onTerminatingIdChange(s.id)
+                            await onRevokeSession(s.token)
+                          }}
+                          disabled={revokePending && terminatingId === s.id}
+                          className="danger"
+                          data-agent-confirm="Confirm action"
+                        >
+                          {revokePending && terminatingId === s.id ? (
+                            <span role="status">Loading…</span>
+                          ) : isCurrent ? (
+                            "Sign out"
+                          ) : (
+                            "Terminate"
+                          )}
+                        </Button>
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
+          </Panel>
+        </div>
       </div>
 
       <Suspense fallback={<Loader />}>

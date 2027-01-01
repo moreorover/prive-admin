@@ -432,3 +432,16 @@ it("compares January with December and navigates sales months", async () => {
   expect((await createAgent().act({ steps: [{ ref: "Next month", action: "press" }] })).ok).toBe(true)
   expect(change).toHaveBeenLastCalledWith("2026-02")
 })
+it("keeps sessions without a user agent visible and revocable", () => {
+  const revoke = vi.fn<(token: string) => Promise<void>>().mockResolvedValue(undefined)
+  render(
+    <ProfilePage
+      {...profileProps()}
+      sessions={[{ id: "other", token: "test-token", userAgent: null }]}
+      onRevokeSession={revoke}
+    />,
+  )
+  expect(document.body.textContent).toContain("Unknown device")
+  click("Terminate")
+  expect(revoke).toHaveBeenCalledWith("test-token")
+})
