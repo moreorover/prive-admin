@@ -1,16 +1,6 @@
 .desk .matchDesk {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
   & > div:first-child {
-    background: var(--subtle);
-    padding: var(--gutter);
-    border-inline-end: 1px solid var(--line);
-  }
-  & > div:last-child {
-    padding-block: 14px;
-  }
-  & > div:last-child > .opStack > :not(.matchRows) {
-    padding-inline: var(--gutter);
+    margin-bottom: 22px;
   }
   & .opGrid {
     grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
@@ -26,15 +16,6 @@
     border-top: 1px solid var(--line);
   }
   & .matchRows {
-    border-bottom: 1px solid var(--line);
-  }
-}
-@container schedule (max-width:970px) {
-  .desk .matchDesk {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .desk .matchDesk > div:first-child {
-    border: 0;
     border-bottom: 1px solid var(--line);
   }
 }

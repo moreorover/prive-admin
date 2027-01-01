@@ -142,7 +142,7 @@ export function ProfilePage({
   const currentSessionId = current.session.id
 
   return (
-    <div className="opScreen">
+    <div className="opScreen recordPage">
       <HeadingBar title="Profile" />
       <div className="accountDesk">
         <div className="accountSummary">

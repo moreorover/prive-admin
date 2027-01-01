@@ -14,7 +14,6 @@ import {
 } from "@/lib/document-match-candidates"
 import { BackLink } from "@/routes/-components/back-link"
 import { Entry } from "@/routes/-components/console-fields"
-import { HeadingBar } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
 import { Pick } from "@/routes/-components/select-field"
 
@@ -79,15 +78,13 @@ export function DocumentMatchPage({
   const pageIsLoading = documentQuery.isPending
 
   return (
-    <div className="opScreen">
-      <HeadingBar
-        title="Match document"
-        actions={
-          <BackLink className="opLink" fallback={<Link to="/documents" />}>
-            Back to documents
-          </BackLink>
-        }
-      />
+    <div className="opScreen recordPage">
+      <div className="recordHeading">
+        <BackLink className="opLink" fallback={<Link to="/documents" />}>
+          Back to documents
+        </BackLink>
+        <h1>Match document</h1>
+      </div>
       <BoxWithLoader visible={pageIsLoading}>
         {documentQuery.isError ? (
           <span className="opError">Unable to load document.</span>

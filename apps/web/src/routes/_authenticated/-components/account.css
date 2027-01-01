@@ -1,11 +1,7 @@
 .desk .directory .accountDesk {
   display: grid;
-  grid-template-columns: minmax(260px, 28%) minmax(0, 1fr);
-  & .accountSummary {
-    background: var(--subtle);
-    border-inline-end: 1px solid var(--line);
-    padding: var(--gutter);
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
   & .identity {
     display: grid;
     gap: 8px;
@@ -15,7 +11,7 @@
   & .accountSummary .opAvatar {
     width: 32px;
     height: 32px;
-    font-size: 15px;
+    font-size: 17px;
   }
   & .opAlert {
     margin-top: 16px;
@@ -24,7 +20,7 @@
     width: fit-content;
   }
   & h2 {
-    font-size: 15px;
+    font-size: 17px;
   }
   & p {
     color: var(--muted);
@@ -33,7 +29,7 @@
   }
   & > div:last-child .opPanel {
     margin: 0;
-    padding: 16px var(--gutter);
+    padding: 16px 0;
     border-bottom: 1px solid var(--line);
   }
   & .sessionRow {
@@ -51,9 +47,9 @@
   }
   & .preferences div {
     display: grid;
-    grid-template-columns: minmax(100px, 30%) minmax(0, 1fr);
+    grid-template-columns: minmax(100px, 128px) minmax(0, 1fr);
     gap: 10px;
-    padding: 14px var(--gutter);
+    padding: 14px 0;
     border-bottom: 1px solid var(--line);
   }
   & dt {
@@ -62,14 +58,5 @@
   & dd {
     margin: 0;
     font-weight: 550;
-  }
-}
-@container schedule (max-width:780px) {
-  .desk .directory .accountDesk {
-    grid-template-columns: minmax(0, 1fr);
-    & .accountSummary {
-      border: 0;
-      border-bottom: 1px solid var(--line);
-    }
   }
 }

@@ -8,7 +8,7 @@ export function SettingsPage() {
   const { locale, timeZone } = useLocale()
 
   return (
-    <div className="opScreen">
+    <div className="opScreen recordPage">
       <HeadingBar title="Settings" />
       <div className="accountDesk">
         <div className="accountSummary">

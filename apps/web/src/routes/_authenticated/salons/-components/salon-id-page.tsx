@@ -5,7 +5,6 @@ import { salonSchema } from "@/lib/schemas"
 import { useFields } from "@/lib/use-fields"
 import { BackLink } from "@/routes/-components/back-link"
 import { Entry } from "@/routes/-components/console-fields"
-import { HeadingBar } from "@/routes/-components/console-layout"
 
 import type { salonReturn } from "../-data/salon-data"
 
@@ -77,15 +76,13 @@ function SalonForm({
   )
 
   return (
-    <div className="opScreen">
-      <HeadingBar
-        title={title}
-        actions={
-          <BackLink className="opLink" fallback={<Link {...back} />}>
-            {back.to === "/legal-entities" ? "Legal entities" : "Workspace salons"}
-          </BackLink>
-        }
-      />
+    <div className="opScreen recordPage">
+      <div className="recordHeading">
+        <BackLink className="opLink" fallback={<Link {...back} />}>
+          {back.to === "/legal-entities" ? "Legal entities" : "Workspace salons"}
+        </BackLink>
+        <h1>{title}</h1>
+      </div>
       <div className="salonEditor">
         <div>
           <h2>{salon?.name ?? "Salon details"}</h2>
