@@ -40,8 +40,10 @@
     padding-inline: 6px;
     line-height: 1.2;
   }
-  & .dateAnchor:hover {
-    background: var(--hover);
+  @media (hover: hover) and (pointer: fine) {
+    & .dateAnchor:hover {
+      background: var(--hover);
+    }
   }
   & .agendaFilters {
     margin-left: auto;
@@ -73,9 +75,11 @@
     background: transparent;
     padding: 4px 6px;
   }
-  & .agendaSummary > button:hover,
-  & .dayBar > button:hover {
-    background: var(--hover);
+  @media (hover: hover) and (pointer: fine) {
+    & .agendaSummary > button:hover,
+    & .dayBar > button:hover {
+      background: var(--hover);
+    }
   }
   & :is(.agendaTitle, .agendaSummary, .dayBar) > button:disabled {
     background: var(--subtle);
@@ -280,8 +284,13 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    & .calendarEvent:is(:hover, :focus-visible, [data-row-pressed]) {
+    & .calendarEvent:is(:focus-visible, [data-row-pressed]) {
       background: var(--selected);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      & .calendarEvent:hover {
+        background: var(--selected);
+      }
     }
     & .calendarEvent :is(span, svg) {
       display: none;
@@ -335,8 +344,10 @@
       border-radius: 4px;
       padding: 0;
     }
-    & [data-slot="calendar-day"]:hover {
-      background: var(--hover);
+    @media (hover: hover) and (pointer: fine) {
+      & [data-slot="calendar-day"]:hover {
+        background: var(--hover);
+      }
     }
     & [data-outside] {
       color: var(--muted);

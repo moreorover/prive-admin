@@ -56,9 +56,11 @@
     transform: translateY(-50%);
     color: var(--muted);
   }
-  & a:hover {
-    color: var(--accent);
-    text-underline-offset: 3px;
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      color: var(--accent);
+      text-underline-offset: 3px;
+    }
   }
 }
 @container schedule (max-width:660px) {

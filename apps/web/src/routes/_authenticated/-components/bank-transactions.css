@@ -66,10 +66,17 @@
   & .ledgerParty strong {
     font-weight: 600;
   }
-  & .ledgerParty button:is(:hover, :focus-visible) strong {
+  & .ledgerParty button:focus-visible strong {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .ledgerParty button:hover strong {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
   & :is(.ledgerParty, .ledgerAccount) :is(strong, small, span) {
     display: block;
@@ -120,8 +127,13 @@
     width: max(32px, var(--control-size));
     color: var(--muted);
   }
-  & .ledgerMenu button:is(:hover, [data-open]) {
+  & .ledgerMenu button[data-open] {
     color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .ledgerMenu button:hover {
+      color: var(--accent);
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     & .ledgerDocs button:hover {

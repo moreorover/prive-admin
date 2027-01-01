@@ -57,8 +57,10 @@
       font-weight: 550;
       text-decoration: none;
     }
-    & :is(.recordHeading, .recordSummary) a:hover {
-      text-decoration: underline;
+    @media (hover: hover) and (pointer: fine) {
+      & :is(.recordHeading, .recordSummary) a:hover {
+        text-decoration: underline;
+      }
     }
     & .recordSummary {
       margin-bottom: 22px;

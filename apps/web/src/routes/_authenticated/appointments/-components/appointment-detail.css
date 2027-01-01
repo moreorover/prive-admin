@@ -14,8 +14,10 @@
     font-weight: 550;
     text-decoration: none;
   }
-  & .details a:hover {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    & .details a:hover {
+      text-decoration: underline;
+    }
   }
   & .visitTitle,
   & .visitDate {
@@ -125,10 +127,14 @@
     min-width: var(--control-size);
     color: var(--muted);
   }
-  & .detailLine button[aria-label^="Delete"]:hover,
   & .outflow,
   & [role="alert"] {
     color: var(--negative);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .detailLine button[aria-label^="Delete"]:hover {
+      color: var(--negative);
+    }
   }
   & .inflow {
     color: var(--accent);
@@ -277,8 +283,10 @@
     border-color: transparent;
     color: var(--muted);
   }
-  & .rowActions button[aria-label^="Delete"]:hover {
-    color: var(--negative);
+  @media (hover: hover) and (pointer: fine) {
+    & .rowActions button[aria-label^="Delete"]:hover {
+      color: var(--negative);
+    }
   }
   & table + .detailLine {
     border-top: 1px solid var(--line);

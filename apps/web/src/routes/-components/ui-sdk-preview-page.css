@@ -51,9 +51,13 @@
     cursor: pointer;
     font-weight: 500;
   }
-  & button:hover,
   & button[data-open] {
     background: var(--hover);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & button:hover {
+      background: var(--hover);
+    }
   }
   & :focus-visible {
     outline: 2px solid var(--focus);
@@ -66,8 +70,10 @@
     color: white;
     font-weight: 600;
   }
-  & .primary:hover {
-    background: var(--solid-hover);
+  @media (hover: hover) and (pointer: fine) {
+    & .primary:hover {
+      background: var(--solid-hover);
+    }
   }
   & input {
     width: 100%;
@@ -339,8 +345,10 @@
     place-items: center;
     color: var(--muted);
   }
-  & .bookingRow a:hover {
-    color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    & .bookingRow a:hover {
+      color: var(--accent);
+    }
   }
   & .salon {
     font-size: 12px;

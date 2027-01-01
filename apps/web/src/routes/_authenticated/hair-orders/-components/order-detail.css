@@ -100,12 +100,18 @@
     color: var(--muted);
     padding: 6px;
   }
-  & .allocationActions button:hover {
-    color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    & .allocationActions button:hover {
+      color: var(--accent);
+    }
   }
-  & .allocationActions button:last-child:hover,
   & [data-loss="true"] {
     color: var(--negative);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .allocationActions button:last-child:hover {
+      color: var(--negative);
+    }
   }
 }
 @container schedule (max-width:620px) {

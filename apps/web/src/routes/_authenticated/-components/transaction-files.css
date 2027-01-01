@@ -85,8 +85,10 @@
     color: var(--negative);
     border-color: transparent;
   }
-  & .removeFile:hover {
-    border-color: currentColor;
-    background: none;
+  @media (hover: hover) and (pointer: fine) {
+    & .removeFile:hover {
+      border-color: currentColor;
+      background: none;
+    }
   }
 }

@@ -51,8 +51,10 @@
   font-size: 13px;
   font-weight: 500;
 }
-.pageState[role="alert"] > button:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .pageState[role="alert"] > button:hover {
+    background: var(--hover);
+  }
 }
 .pageFailure > a {
   display: inline-flex;

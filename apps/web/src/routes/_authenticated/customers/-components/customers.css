@@ -4,8 +4,10 @@
     color: var(--accent);
     text-decoration: none;
   }
-  & a:hover {
-    text-decoration: underline;
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      text-decoration: underline;
+    }
   }
   & .backCustomers,
   & .contact a,
@@ -120,8 +122,10 @@
   & .detailLine small.outflow {
     color: var(--negative);
   }
-  & .danger:hover {
-    background: #852f20;
+  @media (hover: hover) and (pointer: fine) {
+    & .danger:hover {
+      background: #852f20;
+    }
   }
 }
 @container schedule (max-width:900px) {
@@ -176,9 +180,15 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  & [data-slot="menu-item"]:is(:hover, :focus, [data-highlighted]) {
+  & [data-slot="menu-item"]:is(:focus, [data-highlighted]) {
     background: var(--hover);
     color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & [data-slot="menu-item"]:hover {
+      background: var(--hover);
+      color: var(--accent);
+    }
   }
 }
 @container schedule (max-width:600px) {
@@ -210,9 +220,11 @@
     color: var(--muted);
     background: transparent;
   }
-  & [data-slot="segmented-control"] button:hover {
-    background: var(--hover);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    & [data-slot="segmented-control"] button:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
   }
   & [data-slot="segmented-control"] [aria-checked="true"] {
     color: white;
