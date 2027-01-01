@@ -628,3 +628,35 @@
     padding-block: 4px;
   }
 }
+.desk .details .visitEditor {
+  margin-block: 14px;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+  & form {
+    grid-template-columns: minmax(0, 1fr) 168px minmax(230px, 30%);
+  }
+  & footer,
+  & [role="status"],
+  & [role="alert"] {
+    grid-column: 1/-1;
+  }
+  & footer {
+    margin-top: 0;
+  }
+  & input {
+    min-height: 38px;
+    width: 100%;
+    min-width: 0;
+  }
+  & .timePicker {
+    min-width: 0;
+  }
+}
+@container schedule (max-width:740px) {
+  .desk .details .visitEditor form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.desk .details [inert] :is(button, a) {
+  opacity: 0.55;
+}

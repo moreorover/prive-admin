@@ -2,6 +2,7 @@ import { IconArrowLeft, IconPencil, IconCalendarEvent } from "@tabler/icons-reac
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
+import { useEffect, useRef } from "react"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 import type { TransactionFormSubmit } from "@/components/transactions/transaction-form-data"
@@ -10,7 +11,7 @@ import type { useAppointmentDetailData } from "../-data/appointment-detail-data"
 import type { AppointmentTotals } from "../../-data/appointment-finance-data"
 
 import { DeskNavigation } from "../../../-components/preview-controls"
-import { AppointmentDialogs } from "./appointment-dialogs"
+import { AppointmentDialogs, AppointmentEditor } from "./appointment-dialogs"
 import { useAppointmentLayout } from "./appointment-layout-preview"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection, CustomerLink } from "./appointment-people-section"
@@ -58,8 +59,17 @@ export function AppointmentDetailPage(props: DetailProps) {
     panel,
   } = props
   const { layout, switcher } = useAppointmentLayout()
+  const editing = layout === "interactive" && panel?.kind === "edit"
+  const editor = useRef<HTMLDivElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!editing) return
+    const trigger = editButton.current
+    editor.current?.querySelector<HTMLInputElement>('input[name="title"]')?.focus()
+    return () => trigger?.focus()
+  }, [editing])
   const summary = a && (
-    <dl className="visitSummary" aria-label="Appointment details">
+    <dl inert={editing} className="visitSummary" aria-label="Appointment details">
       <div>
         <dt>Client</dt>
         <dd>
@@ -79,7 +89,7 @@ export function AppointmentDetailPage(props: DetailProps) {
       <DeskNavigation isAdmin={isAdmin} />
       <main aria-label="Appointments">
         <section className="details" data-layout={layout}>
-          <div className="visitHeading">
+          <div className="visitHeading" inert={editing}>
             <Link to="/appointments" search={a ? { date: start.format("YYYY-MM-DD") } : {}}>
               <IconArrowLeft size={15} />
               Appointments
@@ -98,7 +108,7 @@ export function AppointmentDetailPage(props: DetailProps) {
               )}
             </div>
             {a && (
-              <Button className="primary" onClick={() => onPanel({ kind: "edit" })}>
+              <Button ref={editButton} className="primary" onClick={() => onPanel({ kind: "edit" })}>
                 <IconPencil size={15} />
                 Edit appointment
               </Button>
@@ -107,13 +117,19 @@ export function AppointmentDetailPage(props: DetailProps) {
           {a && (
             <>
               <div className="visitBody">
+                {editing && (
+                  <div ref={editor} className="visitEditor">
+                    {props.error && <p role="alert">{props.error}</p>}
+                    <AppointmentEditor {...props} appointment={a} />
+                  </div>
+                )}
                 {summary}
-                <div className="visitRecords">
+                <div className="visitRecords" inert={editing}>
                   <DetailLedger {...props} financial={layout === "financial"} />
                   <AppointmentNotesCard notes={a.notes} />
                 </div>
               </div>
-              {panel && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
+              {panel && !editing && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
             </>
           )}
         </section>
