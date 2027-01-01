@@ -114,23 +114,12 @@
   & .opTools:has([data-slot="segmented-control"]) {
     display: flex;
   }
-  & .opToolbar > span,
   & .opMuted {
     color: var(--muted);
     font-size: 12px;
   }
   & .opToolbar {
     gap: 12px;
-  }
-  & .opToolbar:has(.opField:nth-child(3)) {
-    align-items: end;
-    background: var(--subtle);
-    border-radius: 8px;
-    padding: 12px;
-    border: 1px solid var(--line);
-  }
-  & .opToolbar:has(.opField:nth-child(3)) .opTools {
-    flex-basis: 100%;
   }
   & .opBold {
     font-weight: 600;
@@ -227,11 +216,6 @@
   & .monthControls button {
     flex: none;
   }
-  & .opTable {
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    min-width: 0;
-  }
   & table {
     width: 100%;
     border-spacing: 0;
@@ -248,12 +232,6 @@
     font-size: 12px;
     font-weight: 550;
   }
-  & th:first-child {
-    border-top-left-radius: 9px;
-  }
-  & th:last-child {
-    border-top-right-radius: 9px;
-  }
   & td {
     border-top: 1px solid var(--line);
   }
@@ -262,9 +240,6 @@
   }
   & td .opMuted {
     display: block;
-  }
-  & .opTable .directoryPages {
-    padding: 0 12px 12px;
   }
   & .opPages .directoryPages {
     margin: 0;
@@ -467,5 +442,106 @@
 @container schedule (max-width: 580px) {
   .desk .opScreen .documentActions .exportSubject {
     display: none;
+  }
+}
+.desk > main > section.directory:has(> .opScreen > .opHeading) {
+  padding: 0 0 40px;
+}
+.desk .directory .opScreen {
+  & .opHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & .opHeading > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  & .opHeading p {
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  & > .opToolbar {
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  & .opTable {
+    border-bottom: 1px solid var(--line);
+  }
+
+  & .opFooter,
+  & > .directoryPages,
+  & .opTable .directoryPages {
+    padding: 12px var(--gutter);
+    margin: 0;
+  }
+  & .opResults > span,
+  & .opTable > span {
+    display: block;
+    padding: 18px var(--gutter);
+    color: var(--muted);
+  }
+  & .opResults > .opError {
+    color: var(--negative);
+  }
+  & .opTable [data-label="Amount"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+@container schedule (min-width:961px) {
+  .desk .directory .opScreen .opTable {
+    & :is(td, th) {
+      padding: 8px 10px;
+    }
+    & :is(td, th):first-child {
+      padding-inline-start: var(--gutter);
+    }
+    & :is(td, th):last-child {
+      padding-inline-end: var(--gutter);
+    }
+    & td:last-child:has([data-slot="menu-trigger"]) {
+      width: 72px;
+    }
+  }
+}
+@container schedule (max-width:960px) {
+  .desk .directory .opScreen .opTable {
+    & tr {
+      padding: 12px var(--gutter);
+    }
+    & tr:has([data-slot="menu-trigger"]) td:last-child {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    & tr:has([data-slot="menu-trigger"]) td:first-child {
+      grid-column: 1/-1;
+      grid-row: 1;
+      padding-inline-end: 44px;
+    }
+    & td:first-child::before {
+      display: none;
+    }
+  }
+}
+@container schedule (max-width:570px) {
+  .desk .directory .opScreen {
+    & .opHeading {
+      padding-block: 10px;
+    }
+    & .opHeading h1 {
+      font-size: 19px;
+    }
+    & .opToolbar [data-slot="segmented-control"] {
+      width: 100%;
+    }
+    & .opToolbar [data-slot="segmented-control"] button {
+      flex: 1;
+      padding-inline: 4px;
+    }
   }
 }

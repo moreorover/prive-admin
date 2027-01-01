@@ -11,7 +11,7 @@ import {
   type ExportAccount,
 } from "@/components/bank-transactions/bank-attachment-export"
 import { type Currency, formatMinor } from "@/lib/currency"
-import { HeadingBar, Panel, Toolbar } from "@/routes/-components/console-layout"
+import { HeadingBar, Toolbar } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
 import { Switcher } from "@/routes/-components/switcher"
 
@@ -109,7 +109,7 @@ export function DocumentsPage({
       )}
       <HeadingBar
         title="Documents"
-        description="Uploaded bank statement documents and their assignment status."
+        count={`${totalCount} document${totalCount === 1 ? "" : "s"}`}
         actions={
           <div className="opRow documentActions">
             <BankAttachmentExport {...exportAction} accounts={accounts} />
@@ -118,54 +118,50 @@ export function DocumentsPage({
         }
       />
 
-      <Panel>
-        <div className="opStack">
-          <Toolbar count={totalCount} countLabel={totalCount === 1 ? "document" : "documents"}>
-            <Switcher
-              value={status}
-              data={[
-                { label: "Unassigned", value: "unassigned" },
-                { label: "Assigned", value: "assigned" },
-                { label: "All", value: "all" },
-              ]}
-              onChange={(value) => onStatusChange(value as DocumentStatus)}
-              label="Document assignment"
+      <Toolbar>
+        <Switcher
+          value={status}
+          data={[
+            { label: "Unassigned", value: "unassigned" },
+            { label: "Assigned", value: "assigned" },
+            { label: "All", value: "all" },
+          ]}
+          onChange={(value) => onStatusChange(value as DocumentStatus)}
+          label="Document assignment"
+        />
+      </Toolbar>
+
+      <div className="opResults">
+        {documentsQuery.isFetching && (
+          <span role="status" className="opMuted">
+            Updating…
+          </span>
+        )}
+        {documentsQuery.isError ? (
+          <span className="opError">Unable to load documents.</span>
+        ) : documents.length > 0 ? (
+          <div className="opTable">
+            <DocumentsTable
+              documents={documents}
+              unassignPending={unassignPending}
+              removePending={removePending}
+              onUnassign={onUnassign}
+              onRemove={onDeleting}
             />
-          </Toolbar>
-
-          <div>
-            {documentsQuery.isFetching && (
-              <span role="status" className="opMuted">
-                Updating…
-              </span>
-            )}
-            {documentsQuery.isError ? (
-              <span className="opError">Unable to load documents.</span>
-            ) : documents.length > 0 ? (
-              <div className="opTable">
-                <DocumentsTable
-                  documents={documents}
-                  unassignPending={unassignPending}
-                  removePending={removePending}
-                  onUnassign={onUnassign}
-                  onRemove={onDeleting}
-                />
-              </div>
-            ) : (
-              <span className="opMuted">No {status === "all" ? "" : `${status} `}documents.</span>
-            )}
           </div>
+        ) : (
+          <span className="opMuted">No {status === "all" ? "" : `${status} `}documents.</span>
+        )}
+      </div>
 
-          {totalCount > PAGE_SIZE ? (
-            <div className="opBetween">
-              <span className="opMuted">
-                {totalCount} document{totalCount === 1 ? "" : "s"} · Page {Math.min(page, totalPages)} of {totalPages}
-              </span>
-              <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
-            </div>
-          ) : null}
+      {totalCount > PAGE_SIZE ? (
+        <div className="opBetween opFooter">
+          <span className="opMuted">
+            {totalCount} document{totalCount === 1 ? "" : "s"} · Page {Math.min(page, totalPages)} of {totalPages}
+          </span>
+          <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
         </div>
-      </Panel>
+      ) : null}
     </div>
   )
 }

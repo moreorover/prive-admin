@@ -1,11 +1,18 @@
 import type { ReactNode } from "react"
 
 type Heading = { title?: ReactNode; description?: ReactNode; actions?: ReactNode }
-export function HeadingBar({ title, description, actions }: Heading) {
+export function HeadingBar({ title, description, actions, count }: Heading & { count?: string }) {
   return (
-    <div className="title">
+    <div className="opHeading">
       <div>
-        <h1>{title}</h1>
+        <div className="opRow">
+          <h1>{title}</h1>
+          {count != null && (
+            <span className="opMuted" role="status">
+              {count}
+            </span>
+          )}
+        </div>
         {description && <p>{description}</p>}
       </div>
       {actions}
@@ -28,13 +35,10 @@ export function Panel({ title, description, actions, children }: Heading & { chi
     </div>
   )
 }
-export function Toolbar({ count, countLabel, children }: { count: number; countLabel: string; children: ReactNode }) {
+export function Toolbar({ children }: { children: ReactNode }) {
   return (
     <div className="opToolbar">
       <div className="opTools">{children}</div>
-      <span role="status">
-        {count} {countLabel}
-      </span>
     </div>
   )
 }
