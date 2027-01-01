@@ -40,6 +40,11 @@ export function CashPage({
   customerSearch,
   createCustomerSearch,
   editCustomerSearch,
+  createError,
+  updateError,
+  deleteError,
+  createCustomersError,
+  editCustomersError,
   createPending,
   updatePending,
   deletePending,
@@ -68,6 +73,11 @@ export function CashPage({
   customerSearch: string
   createCustomerSearch: string
   editCustomerSearch: string
+  createError?: string
+  updateError?: string
+  deleteError?: string
+  createCustomersError?: boolean
+  editCustomersError?: boolean
   createPending: boolean
   updatePending: boolean
   deletePending: boolean
@@ -223,6 +233,7 @@ export function CashPage({
         customerSearch={createCustomerSearch}
         onCustomerSearchChange={onCreateCustomerSearchChange}
         loading={createPending}
+        {...customerFeedback(createCustomersData, createCustomersError, createError)}
         onCreate={onCreate}
       />
       {editing ? (
@@ -236,6 +247,7 @@ export function CashPage({
           customerSearch={editCustomerSearch}
           onCustomerSearchChange={onEditCustomerSearchChange}
           loading={updatePending}
+          {...customerFeedback(editCustomersData, editCustomersError, updateError)}
           onUpdate={onUpdate}
         />
       ) : null}
@@ -247,9 +259,17 @@ export function CashPage({
           }}
           transaction={deleting}
           loading={deletePending}
+          error={deleteError}
           onDelete={onDelete}
         />
       ) : null}
     </div>
   )
+}
+
+function customerFeedback(data?: CustomersData, failed?: boolean, error?: string) {
+  return {
+    error: error ?? (failed ? "Could not load customers. Reopen to retry." : undefined),
+    customersPending: !data && !failed,
+  }
 }

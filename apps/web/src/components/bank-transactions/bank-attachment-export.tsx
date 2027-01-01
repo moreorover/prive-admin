@@ -79,7 +79,7 @@ export function BankAttachmentExportForm({
             if (canExport) onExport(bankAccountId!, month!)
           }}
         >
-          Download zip
+          {pending ? "Downloading…" : "Download zip"}
         </Button>
       </footer>
     </div>

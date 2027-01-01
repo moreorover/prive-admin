@@ -65,6 +65,7 @@ function ImportActions({
       {file && preview && (
         <Button
           className="primary"
+          aria-busy={importPending}
           data-agent-confirm="Import bank statement"
           disabled={importPending || previewPending}
           onClick={onImport}

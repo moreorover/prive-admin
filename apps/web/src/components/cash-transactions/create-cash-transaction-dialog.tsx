@@ -13,6 +13,8 @@ type CreateCashTransactionDialogProps = {
   customers: CashTransactionFormCustomer[]
   customerSearch: string
   onCustomerSearchChange: (value: string) => void
+  error?: string
+  customersPending?: boolean
   loading?: boolean
   onCreate: (values: CashTransactionFormSubmit) => void
 }
@@ -23,11 +25,20 @@ export function CreateCashTransactionDialog({
   customers,
   customerSearch,
   onCustomerSearchChange,
+  error,
+  customersPending,
   loading,
   onCreate,
 }: CreateCashTransactionDialogProps) {
   return (
-    <Sheet title="New cash transaction" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
+    <Sheet
+      error={error}
+      title="New cash transaction"
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      pending={loading}
+    >
+      {customersPending && !error && <p role="status">Loading customers…</p>}
       <CashTransactionForm
         onClose={() => onOpenChange(false)}
         customers={customers}

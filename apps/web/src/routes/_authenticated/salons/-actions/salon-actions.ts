@@ -18,13 +18,11 @@ export function useSalonActions({ onSaved }: { onSaved?: () => void }) {
   const create = useMutation({
     ...trpc.salons.create.mutationOptions(),
     onSuccess: () => handleSaveSuccess(),
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
   const update = useMutation({
     ...trpc.salons.update.mutationOptions(),
     onSuccess: (_, variables) => handleSaveSuccess(variables.id),
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
   return { create, update }

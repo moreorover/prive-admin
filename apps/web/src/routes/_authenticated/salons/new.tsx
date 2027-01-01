@@ -14,5 +14,12 @@ function RouteComponent() {
   const back = salonReturn(Route.useSearch().entityId)
   const { create } = useSalonActions({ onSaved: () => navigate(back) })
 
-  return <SalonCreate back={back} createPending={create.isPending} onCreate={(values) => create.mutate(values)} />
+  return (
+    <SalonCreate
+      error={create.error?.message}
+      back={back}
+      createPending={create.isPending}
+      onCreate={(values) => create.mutate(values)}
+    />
+  )
 }

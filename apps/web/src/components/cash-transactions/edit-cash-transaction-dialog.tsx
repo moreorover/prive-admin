@@ -17,6 +17,8 @@ type EditCashTransactionDialogProps = {
   customers: CashTransactionFormCustomer[]
   customerSearch: string
   onCustomerSearchChange: (value: string) => void
+  error?: string
+  customersPending?: boolean
   loading?: boolean
   onUpdate: (values: EditCashTransactionSubmit) => void
 }
@@ -32,6 +34,8 @@ export function EditCashTransactionDialog({
   customers,
   customerSearch,
   onCustomerSearchChange,
+  error,
+  customersPending,
   loading,
   onUpdate,
 }: EditCashTransactionDialogProps) {
@@ -42,7 +46,14 @@ export function EditCashTransactionDialog({
   const initialCurrency = coerceCashTransactionCurrency(transaction.currency)
 
   return (
-    <Sheet title="Edit cash transaction" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
+    <Sheet
+      error={error}
+      title="Edit cash transaction"
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      pending={loading}
+    >
+      {customersPending && !error && <p role="status">Loading customers…</p>}
       <CashTransactionForm
         onClose={() => onOpenChange(false)}
         key={transaction.id}

@@ -91,14 +91,14 @@ function RouteComponent() {
       search: debouncedCreateCustomerSearch.trim() || undefined,
     }),
     enabled: createOpen,
-  }).data
+  })
   const editCustomersData = useQuery({
     ...trpc.customers.list.queryOptions({
       ...defaultCashCustomersListInput,
       search: debouncedEditCustomerSearch.trim() || undefined,
     }),
     enabled: !!editing,
-  }).data
+  })
   const cashTransactionsQuery = useQuery(cashOptions(input))
   const cashActions = useCashTransactionActions({
     onCreated: () => setCreateOpen(false),
@@ -123,16 +123,30 @@ function RouteComponent() {
   return (
     <CashPage
       createOpen={createOpen}
-      setCreateOpen={setCreateOpen}
+      setCreateOpen={(value) => {
+        if (!value) cashActions.createCashTransaction.reset()
+        setCreateOpen(value)
+      }}
+      createError={cashActions.createCashTransaction.error?.message}
       editing={editing}
-      setEditing={setEditing}
+      setEditing={(value) => {
+        if (!value) cashActions.updateCashTransaction.reset()
+        setEditing(value)
+      }}
+      updateError={cashActions.updateCashTransaction.error?.message}
       deleting={deleting}
-      setDeleting={setDeleting}
+      setDeleting={(value) => {
+        if (!value) cashActions.deleteCashTransaction.reset()
+        setDeleting(value)
+      }}
+      deleteError={cashActions.deleteCashTransaction.error?.message}
       page={page}
       filters={filters}
       customersData={customersData}
-      createCustomersData={createCustomersData}
-      editCustomersData={editCustomersData}
+      createCustomersData={createCustomersData.data}
+      createCustomersError={createCustomersData.isError}
+      editCustomersData={editCustomersData.data}
+      editCustomersError={editCustomersData.isError}
       result={cashTransactionsQuery.data}
       isFetching={cashTransactionsQuery.isFetching}
       customerSearch={customerSearch}

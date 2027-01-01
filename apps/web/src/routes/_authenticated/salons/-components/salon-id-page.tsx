@@ -5,6 +5,7 @@ import { salonSchema } from "@/lib/schemas"
 import { useFields } from "@/lib/use-fields"
 import { BackLink } from "@/routes/-components/back-link"
 import { Entry } from "@/routes/-components/console-fields"
+import { FormError } from "@/routes/-components/form-error"
 
 import type { salonReturn } from "../-data/salon-data"
 
@@ -16,25 +17,37 @@ type SalonRecord = { id: string; name: string; address: string | null }
 
 export function SalonCreate({
   back,
+  error,
   createPending,
   onCreate,
 }: {
+  error?: string
   back: Back
   createPending: boolean
   onCreate: (values: SalonValues) => void
 }) {
   return (
-    <SalonForm back={back} key="new" title="New salon" salon={undefined} pending={createPending} onSubmit={onCreate} />
+    <SalonForm
+      error={error}
+      back={back}
+      key="new"
+      title="New salon"
+      salon={undefined}
+      pending={createPending}
+      onSubmit={onCreate}
+    />
   )
 }
 
 export function SalonEdit({
   back,
+  error,
   salonId,
   salon,
   updatePending,
   onUpdate,
 }: {
+  error?: string
   back: Back
   salonId: string
   salon: SalonRecord | undefined
@@ -43,6 +56,7 @@ export function SalonEdit({
 }) {
   return (
     <SalonForm
+      error={error}
       back={back}
       key={salon?.id ?? salonId}
       title="Edit salon"
@@ -55,11 +69,13 @@ export function SalonEdit({
 
 function SalonForm({
   back,
+  error,
   title,
   salon,
   pending,
   onSubmit,
 }: {
+  error?: string
   back: Back
   title: string
   salon: SalonRecord | undefined
@@ -88,7 +104,12 @@ function SalonForm({
           <h2>{salon?.name ?? "Salon details"}</h2>
           <p>Workspace location</p>
         </div>
-        <form onSubmit={form.submit(onSubmit)}>
+        <form
+          onSubmit={form.submit((values) => {
+            if (!pending) onSubmit(values)
+          })}
+        >
+          <FormError message={error} />
           <div className="opStack">
             <Entry label="Name" required maxLength={120} {...form.field("name")} />
             <Entry label="Address" maxLength={255} {...form.field("address")} />

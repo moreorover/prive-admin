@@ -20,6 +20,7 @@ function RouteComponent() {
 
   return (
     <SalonEdit
+      error={update.error?.message}
       back={back}
       salonId={salonId}
       salon={salon}

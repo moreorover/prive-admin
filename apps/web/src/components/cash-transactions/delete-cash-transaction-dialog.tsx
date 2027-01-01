@@ -7,6 +7,7 @@ type DeleteCashTransactionDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   transaction: CashTransactionRow
+  error?: string
   loading?: boolean
   onDelete: (id: string) => void
 }
@@ -15,11 +16,13 @@ export function DeleteCashTransactionDialog({
   open,
   onOpenChange,
   transaction,
+  error,
   loading,
   onDelete,
 }: DeleteCashTransactionDialogProps) {
   return open ? (
     <ConfirmDelete
+      error={error}
       title="Delete cash transaction"
       description={
         "Permanently remove " +
