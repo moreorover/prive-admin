@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 // @vitest-environment happy-dom
 import { createAgent } from "@ui-sdk/react/agent"
 import { readFileSync } from "node:fs"
+import { useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { expect, it, vi, afterEach } from "vite-plus/test"
@@ -221,4 +222,35 @@ it("opens the new customer form on demand and forwards the entered name", async 
   await fill("Name", "Customer A")
   click("Create customer")
   expect(save).toHaveBeenCalledWith({ name: "Customer A", phoneNumber: null })
+})
+
+it("searches the directory and keeps the customer phone action separate from the profile", async () => {
+  const search = vi.fn<(v: string) => void>()
+  const open = vi.fn<(v: boolean) => void>()
+  function Directory() {
+    const [value, setValue] = useState("")
+    return (
+      <CustomersPage
+        page={1}
+        searchValue={value}
+        data={{ items: [{ id: "a", name: "Ada", phoneNumber: "+123", createdAt: "2026-09-10" }], totalCount: 1 }}
+        createCustomerPending={false}
+        onCreateCustomer={noop}
+        open={false}
+        onOpen={open}
+        onSearchChange={(next) => {
+          search(next)
+          setValue(next)
+        }}
+        onPageChange={noop}
+      />
+    )
+  }
+  const fill = render(<Directory />)
+  expect(document.querySelector("tbody th a")?.textContent).toBe("Ada")
+  expect(document.querySelector("tbody td a")?.getAttribute("href")).toBe("tel:+123")
+  await fill("Search customers", "123")
+  expect(search).toHaveBeenCalledWith("123")
+  click("New customer")
+  expect(open).toHaveBeenCalledWith(true)
 })

@@ -9,6 +9,7 @@ import Loader from "@/components/loader"
 import type { CustomerCreateValues } from "./customer-form-dialog"
 
 import { PAGE_SIZE } from "../-data/index-data"
+import "./customer-list.css"
 import { SearchBox, Pages } from "./customer-controls"
 
 const CustomerFormDialog = lazy(async () => ({ default: (await import("./customer-form-dialog")).CustomerFormDialog }))
@@ -50,41 +51,52 @@ export function CustomersPage({
 }: CustomersPageProps) {
   const count = data?.totalCount ?? 0
   return (
-    <>
-      <div className="title">
-        <h1>Customers</h1>
+    <div className="customerList">
+      <div className="directoryBar">
+        <h1>
+          Customers <span>{count.toLocaleString("en-GB")}</span>
+        </h1>
+        <SearchBox
+          resource="customers"
+          placeholder="Search by name or phone"
+          value={searchValue}
+          change={onSearchChange}
+        />
         <Button className="primary" onClick={() => onOpen(true)}>
           <IconPlus size={16} />
           New customer
         </Button>
       </div>
-      <div className="customerTools">
-        <SearchBox resource="customers" value={searchValue} change={onSearchChange} />
-        <span>
-          {count} {count === 1 ? "customer" : "customers"}
-        </span>
-      </div>
-      <div className="records">
-        <div className="record headings">
-          <span>Name</span>
-          <span>Phone</span>
-          <span>Created</span>
+      {count ? (
+        <table className="customerTable" aria-label="Customer directory">
+          <thead>
+            <tr>
+              <th scope="col">Customer</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data?.items.map((c) => (
+              <tr key={c.id}>
+                <th scope="row">
+                  <Link to="/customers/$customerId/appointments" params={{ customerId: c.id }}>
+                    {c.name}
+                    <IconChevronRight aria-hidden size={15} />
+                  </Link>
+                </th>
+                <td>{c.phoneNumber ? <a href={"tel:" + c.phoneNumber}>{c.phoneNumber}</a> : "—"}</td>
+                <td>{dayjs(c.createdAt).format("D MMM YYYY")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="empty">
+          {searchValue.trim() ? "No customers match your search." : "No customers yet."}
+          {searchValue && <Button onClick={() => onSearchChange("")}>Clear search</Button>}
         </div>
-        {data?.items.map((c) => (
-          <Link className="record" key={c.id} to="/customers/$customerId/appointments" params={{ customerId: c.id }}>
-            <strong>{c.name}</strong>
-            <span>{c.phoneNumber || "—"}</span>
-            <span>{dayjs(c.createdAt).format("D MMM YYYY")}</span>
-            <IconChevronRight size={15} />
-          </Link>
-        ))}
-        {!count && (
-          <div className="empty">
-            {searchValue.trim() ? "No customers match your search." : "No customers yet."}
-            {searchValue && <Button onClick={() => onSearchChange("")}>Clear search</Button>}
-          </div>
-        )}
-      </div>
+      )}
       <Pages page={page} count={count} size={PAGE_SIZE} change={onPageChange} />
       {open && (
         <Suspense fallback={<Loader />}>
@@ -96,6 +108,6 @@ export function CustomersPage({
           />
         </Suspense>
       )}
-    </>
+    </div>
   )
 }

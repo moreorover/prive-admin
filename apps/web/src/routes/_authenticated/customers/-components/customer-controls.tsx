@@ -12,10 +12,12 @@ import {
 
 export function SearchBox({
   resource,
+  placeholder,
   value,
   change,
 }: {
   resource: string
+  placeholder?: string
   value: string
   change: (v: string) => void
 }) {
@@ -23,7 +25,14 @@ export function SearchBox({
   return (
     <div className="customerSearch">
       <IconSearch size={16} />
-      <Input name="search" type="search" aria-label={label} placeholder={label} value={value} onValueChange={change} />
+      <Input
+        name="search"
+        type="search"
+        aria-label={label}
+        placeholder={placeholder ?? label}
+        value={value}
+        onValueChange={change}
+      />
     </div>
   )
 }
