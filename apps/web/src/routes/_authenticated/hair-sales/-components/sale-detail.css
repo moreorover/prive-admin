@@ -1,0 +1,37 @@
+.desk .directory .sales {
+  & .saleHeading,
+  & .saleLinks a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  & .saleSource {
+    display: inline-block;
+    background: #e6f0f9;
+    color: #235379;
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 5px;
+    font-weight: 550;
+  }
+  & .saleSource[data-direct="true"] {
+    color: #68488d;
+    background: #f3eef9;
+  }
+  & .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .saleLinks a {
+    gap: 4px;
+    min-height: 24px;
+  }
+  & svg {
+    flex: none;
+  }
+}
+@container schedule (max-width:560px) {
+  .desk .directory .sales .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

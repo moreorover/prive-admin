@@ -1,12 +1,13 @@
-import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconX, IconSearch } from "@tabler/icons-react"
+import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { Input } from "@ui-sdk/react/input"
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@ui-sdk/react/popover"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import dayjs from "dayjs"
 import { useState } from "react"
 
 import type { HairSalesSource } from "../-data/index-data"
+
+import { SearchBox } from "../../customers/-components/customer-controls"
 
 export type Filters = {
   source: HairSalesSource
@@ -29,17 +30,14 @@ export function SaleFilters({ source, searchValue, month, onSearchChange }: Filt
         <SegmentedControlItem value="appointment">Appointment</SegmentedControlItem>
         <SegmentedControlItem value="individual">Individual</SegmentedControlItem>
       </SegmentedControl>
-      <MonthFilter value={month} change={(value) => onSearchChange({ month: value, page: 1 })} />
-      <div className="customerSearch">
-        <IconSearch size={16} />
-        <Input
-          aria-label="Search hair sales"
-          type="search"
-          name="search"
+      <div className="saleCriteria">
+        <SearchBox
+          resource="hair sales"
           placeholder="Search client or order"
           value={searchValue}
-          onValueChange={(value) => onSearchChange({ search: value, page: 1 })}
+          change={(search) => onSearchChange({ search, page: 1 })}
         />
+        <MonthFilter value={month} change={(value) => onSearchChange({ month: value, page: 1 })} />
       </div>
     </div>
   )

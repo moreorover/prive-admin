@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 
 import { formatMinor } from "@/lib/currency"
 
+import "./sale-detail.css"
 import type { HairSalesSource } from "../-data/index-data"
 type HairSaleDetail = {
   id: string

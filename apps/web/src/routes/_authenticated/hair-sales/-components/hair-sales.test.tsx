@@ -119,6 +119,9 @@ it("keeps context on the sale link, shows signed amounts and pages through resul
     />,
   )
   expect(host.textContent).toContain("€98.01")
+  expect(host.textContent).toContain("€8.17")
+  expect(host.querySelector("tbody th")?.textContent).toContain("Appointment")
+  expect(host.querySelector(".profit")?.getAttribute("data-loss")).toBe("true")
   expect(host.textContent).toContain("€-1.01")
   expect(host.querySelector('a[href^="/hair-sales/"]')?.getAttribute("data-search")).toBe("true")
   click("Next page")
@@ -137,4 +140,22 @@ it.each(["index-page", "hair-sale-id-page", "sale-filters", "route-page"])("keep
   expect(readFileSync(new URL(file + ".tsx", import.meta.url), "utf8")).not.toMatch(
     /use(Query|Mutation|\w+Actions)\(|@\/utils\/trpc|@tanstack\/react-query/,
   )
+})
+
+it("can reset active filters without waiting for an empty result", () => {
+  const reset = vi.fn<() => void>()
+  const host = render(
+    <HairSalesPage
+      page={1}
+      source="individual"
+      searchValue=""
+      onSearchChange={() => {}}
+      isLoading={false}
+      onReset={reset}
+      data={{ items: [{ ...sale, appointmentId: null }], totalCount: 1 }}
+    />,
+  )
+  expect(host.querySelector("tbody th")?.textContent).toContain("Individual")
+  click("Clear filters")
+  expect(reset).toHaveBeenCalledOnce()
 })

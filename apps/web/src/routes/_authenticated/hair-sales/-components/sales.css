@@ -1,36 +1,62 @@
-.desk .directory .sales {
-  & .title > span {
-    font-size: 13px;
-    color: var(--muted);
-  }
+.desk > main > section.directory:has(> .salesList) {
+  padding: 0 0 42px;
+}
+.desk .directory .salesList {
+  & .salesBar,
   & .salesTools,
-  & .saleHeading,
+  & .saleCriteria,
   & .saleMonth,
-  & .monthPanel > div,
-  & .saleView,
-  & .saleLinks a {
+  & .monthPanel > div {
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  & .salesTools,
-  & .saleHeading {
-    flex-wrap: wrap;
-    gap: 12px;
+  & .salesBar {
+    justify-content: space-between;
+    padding: 16px var(--gutter);
+  }
+  & .salesBar h1 {
+    line-height: max(32px, var(--control-size));
+  }
+  & .salesBar span {
+    margin-inline-start: 4px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  & .salesBar button {
+    color: var(--accent);
+    border: 0;
+    padding-inline: 4px;
   }
   & .salesTools {
-    margin-bottom: 14px;
+    padding: 10px var(--gutter);
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    justify-content: space-between;
+  }
+  & .saleCriteria {
+    flex: 1;
+    justify-content: end;
+    min-width: 0;
   }
   & .customerSearch {
-    margin-left: auto;
-    max-width: 320px;
+    max-width: 340px;
+    min-width: 0;
   }
-
+  & .saleMonth > button {
+    white-space: nowrap;
+  }
+  & .saleMonth > button[aria-expanded="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
   & .saleMonth {
     gap: 4px;
   }
   & .saleMonth button {
-    min-height: 36px;
+    min-height: max(36px, var(--control-size));
   }
   & .monthPanel {
     background: var(--surface);
@@ -38,6 +64,8 @@
     border-radius: 9px;
     padding: 12px;
     width: min(290px, 94vw);
+    max-height: min(80dvh, 360px);
+    overflow: auto;
     color: var(--ink);
     box-shadow: 0 10px 24px #132f3426;
   }
@@ -60,196 +88,180 @@
     color: white;
     background: var(--solid);
   }
-  & table {
-    border-spacing: 0;
+  & .directoryPages {
+    padding-inline: var(--gutter);
+    flex-wrap: wrap;
+  }
+  & .salesLedger {
     width: 100%;
+    border-collapse: collapse;
     table-layout: fixed;
     font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
-  & th,
-  & td {
-    text-align: left;
-    padding: 10px 12px;
+  & .salesLedger :is(th, td) {
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: end;
   }
-  & th {
+  & .salesLedger th {
+    font-weight: 550;
+  }
+  & .salesLedger thead th {
+    background: var(--subtle);
     color: var(--muted);
     font-size: 12px;
-    font-weight: 600;
+    border-top: 1px solid var(--line);
+  }
+  & .salesLedger tr > :nth-child(-n + 3) {
+    text-align: start;
+  }
+  & .salesLedger tr > :first-child {
+    padding-inline-start: var(--gutter);
+    width: calc(108px + var(--gutter));
+  }
+  & .salesLedger thead th:nth-child(3) {
+    width: 9%;
+  }
+  & .salesLedger thead th:nth-child(n + 4):not(:last-child) {
+    width: 12%;
+  }
+  & .salesLedger tr > :last-child {
+    padding-inline-end: calc(var(--gutter) + 22px);
+    width: calc(102px + var(--gutter));
+  }
+  & .salesLedger tbody tr {
+    position: relative;
+  }
+  & .salesLedger tbody tr:is(:hover, :focus-within) {
     background: var(--subtle);
   }
-  & th:first-child {
-    width: 24%;
-    border-top-left-radius: 9px;
+  & .salesLedger .openSale {
+    color: var(--ink);
   }
-  & th:nth-child(2) {
-    width: 128px;
+  & .openSale::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
-  & th:nth-child(3) {
-    width: 78px;
+  & .openSale svg {
+    position: absolute;
+    inset-inline-end: var(--gutter);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
   }
-  & th:nth-child(4) {
-    width: 118px;
+  & .salesLedger td a {
+    position: relative;
+    font-weight: 550;
   }
-  & th:last-child {
-    width: 84px;
-    border-top-right-radius: 9px;
-  }
-  & :is(th, td):nth-child(n + 5) {
-    text-align: right;
-  }
-  & td {
-    border-top: 1px solid var(--line);
-    height: 47px;
-  }
-  & td small {
+  & .salesLedger td small {
     display: none;
   }
-  & tr:hover td {
-    background: var(--hover);
+  & .salesLedger tbody th small {
+    display: block;
+    font-weight: 400;
   }
-  & td a,
-  & .saleLinks a {
+  & .soldFor,
+  & .profit {
     font-weight: 550;
   }
-  & .saleView {
-    justify-content: flex-end;
-    gap: 3px;
-    min-height: 26px;
+  & .profit {
+    color: var(--accent);
   }
-  & .saleSource {
-    display: inline-block;
-    background: #e6f0f9;
-    color: #235379;
-    padding: 3px 8px;
-    font-size: 12px;
-    border-radius: 5px;
-    font-weight: 550;
-  }
-  & .saleSource[data-direct="true"] {
-    color: #68488d;
-    background: #f3eef9;
-  }
-  & .metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  & .saleLinks a {
-    gap: 4px;
-    min-height: 24px;
-  }
-  & svg {
-    flex: none;
+  & .profit[data-loss="true"] {
+    color: var(--negative);
   }
 }
-@container schedule (max-width:940px) {
-  .desk .directory .sales {
-    & :is(th, td) {
-      padding-inline: 7px;
+@container schedule (max-width:760px) {
+  .desk .directory .salesList {
+    & .salesTools {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
     }
-    & th:first-child {
-      width: 21%;
+    & .customerSearch {
+      max-width: none;
     }
-    & th:nth-child(2) {
-      width: 110px;
+    & [data-slot="segmented-control"] {
+      width: fit-content;
     }
-    & th:nth-child(3) {
-      width: 56px;
-    }
-    & th:nth-child(4) {
-      width: 100px;
-    }
-    & th:last-child {
-      width: 68px;
-    }
-  }
-}
-@container schedule (max-width:800px) {
-  .desk .directory .sales {
-    & thead {
+    & .salesLedger thead {
       position: absolute;
+      clip-path: inset(50%);
       width: 1px;
       height: 1px;
       overflow: hidden;
-      clip-path: inset(50%);
     }
-    & table,
-    & tbody {
+    & .salesLedger,
+    & .salesLedger tbody {
       display: block;
     }
-    & tr {
+    & .salesLedger tbody tr {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      padding: 12px;
-      align-items: center;
-    }
-    & tr + tr {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 11px calc(var(--gutter) + 20px) 11px var(--gutter);
+      gap: 8px 4px;
       border-top: 1px solid var(--line);
     }
-    & td,
-    & td:nth-child(n + 5) {
+    & .salesLedger tbody {
+      border-bottom: 1px solid var(--line);
+    }
+    & .salesLedger tbody tr > :nth-child(n) {
+      width: auto;
       padding: 0;
-      border: none;
-      text-align: left;
-      height: auto;
+      text-align: start;
+      border: 0;
     }
-    & td:first-child {
-      grid-column: 1/3;
-      font-size: 14px;
+    & .salesLedger .salesClient {
+      grid-area: 1/1/2/4;
     }
-    & td:nth-child(2) {
+    & .salesLedger .salesOrder {
+      grid-area: 1/4/2/5;
       justify-self: end;
     }
-    & td:nth-child(3) {
-      grid-row: 2;
-      grid-column: 1;
-    }
-    & td:nth-child(4) {
-      grid-row: 2;
-      grid-column: 2/4;
-      color: var(--muted);
-    }
-    & td:nth-child(8) {
-      grid-row: 2;
-      grid-column: 3;
-      justify-self: end;
-    }
-    & td:nth-child(4) {
-      padding-right: 60px;
-    }
-    & td small {
-      display: block;
+    & .salesLedger tbody th {
+      grid-area: 2/1/3/-1;
       font-size: 12px;
+      display: flex;
+      justify-content: space-between;
     }
-    & td a small {
-      display: inline;
-      color: inherit;
+    & .salesLedger td small {
+      display: block;
+      font-weight: 400;
     }
-    & .customerSearch {
-      flex-basis: 100%;
-      max-width: none;
+    & .salesLedger td:nth-child(n + 4) {
+      grid-row: 3;
     }
   }
 }
-@container schedule (max-width:560px) {
-  .desk .directory .sales {
-    & .salesTools {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
+@container schedule (max-width:510px) {
+  .desk .directory .salesList {
+    & [data-slot="segmented-control"] {
+      width: 100%;
     }
     & [data-slot="segmented-control"] button {
       flex: auto;
+      min-height: 38px;
       padding-inline: 5px;
     }
-    & .customerSearch {
-      margin-left: 0;
-      grid-row: 2;
+    & .salesLedger tbody tr {
+      font-size: 12px;
     }
-    & .saleMonth > button:first-of-type {
+    & .salesClient a {
+      font-size: 13px;
+    }
+    & .saleCriteria {
+      flex-wrap: wrap;
+    }
+    & .saleMonth {
+      flex: auto;
+    }
+    & .saleMonth > button:first-child {
       flex: 1;
     }
-    & .metrics {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    & .customerSearch {
+      flex-basis: 100%;
     }
   }
 }
