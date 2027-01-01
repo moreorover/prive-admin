@@ -12,6 +12,9 @@
     margin: 0;
     padding: var(--gutter) var(--gutter) 48px;
   }
+  & > main > section.directory {
+    container: schedule / inline-size;
+  }
   & .rail {
     flex: none;
     width: 224px;
@@ -173,6 +176,60 @@
     align-items: stretch;
     & > main {
       width: 100%;
+    }
+  }
+}
+
+.desk .directory {
+  & .pageHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  & .directoryBar .customerSearch {
+    margin-inline-start: auto;
+  }
+  &
+    :is(
+      table.customerTable,
+      table.orderTable,
+      table.salesLedger,
+      table.ledger,
+      .entityDirectory table,
+      .opTable table,
+      div.calendarGrid
+    ) {
+    --gutter: clamp(12px, 1.4vw, 16px);
+    border-radius: 8px;
+    outline: 1px solid var(--line);
+    border-collapse: separate;
+    border-spacing: 0;
+    & thead th {
+      border-top: 0;
+      background: var(--subtle);
+    }
+    & thead th:first-child {
+      border-start-start-radius: 8px;
+    }
+    & thead th:last-child {
+      border-start-end-radius: 8px;
+    }
+    & tbody tr:last-child > * {
+      border-bottom: 0;
+    }
+    @container schedule (min-width:961px) {
+      & tbody tr {
+        height: 48px;
+        font-size: 14px;
+      }
+    }
+  }
+  @container schedule (max-width:740px) {
+    & .pageHeading {
+      margin-bottom: 14px;
     }
   }
 }

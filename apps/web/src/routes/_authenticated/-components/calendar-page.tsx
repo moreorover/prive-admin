@@ -119,7 +119,7 @@ export function CalendarPage({
   const filterActive = !!(salon || stylist)
   return (
     <div className="opScreen calendar">
-      <div className="agendaTitle">
+      <div className="pageHeading agendaTitle">
         <h1>Calendar</h1>
         <Button className="primary" onClick={() => openCreate(date)}>
           <IconPlus size={16} />

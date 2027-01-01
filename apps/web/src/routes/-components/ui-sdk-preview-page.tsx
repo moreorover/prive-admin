@@ -105,7 +105,7 @@ export function UiSdkPreviewPage({
   const peak = Math.max(1, ...counts.map((c) => c.count))
   return (
     <div className="bookingList">
-      <div className="bookingTitle">
+      <div className="pageHeading bookingTitle">
         <h1>Appointments</h1>
 
         {!loading && !failed && <Booking date={date} editor={editor} visits={visits} />}

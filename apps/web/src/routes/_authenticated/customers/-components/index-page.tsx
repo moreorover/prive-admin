@@ -53,7 +53,7 @@ export function CustomersPage({
   const count = data?.totalCount ?? 0
   return (
     <div className="customerList">
-      <div className="directoryBar">
+      <div className="pageHeading directoryBar">
         <h1>
           Customers <span>{count.toLocaleString("en-GB")}</span>
         </h1>

@@ -59,7 +59,7 @@ export function LegalEntitiesIndex({
   return (
     <DirectoryLayout title="Legal entities" isAdmin={isAdmin}>
       <div className="entityDirectory">
-        <div className="entityToolbar">
+        <div className="pageHeading entityToolbar">
           <h1>
             Legal entities <span role="status">{rows.length}</span>
           </h1>

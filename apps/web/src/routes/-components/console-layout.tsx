@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 type Heading = { title?: ReactNode; description?: ReactNode; actions?: ReactNode }
 export function HeadingBar({ title, description, actions, count }: Heading & { count?: string }) {
   return (
-    <div className="opHeading">
+    <div className="pageHeading opHeading">
       <div>
         <div className="opRow">
           <h1>{title}</h1>

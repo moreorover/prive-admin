@@ -218,11 +218,6 @@
     align-items: center;
     gap: 8px;
   }
-  & .bookingTitle {
-    justify-content: space-between;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-  }
   & .bookingDate {
     position: relative;
     min-width: 0;
@@ -411,9 +406,6 @@
 }
 @container schedule (max-width:740px) {
   .desk .bookingList {
-    & .bookingTitle {
-      margin-bottom: 14px;
-    }
     & .dates {
       gap: 4px;
     }

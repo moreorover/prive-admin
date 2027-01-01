@@ -40,7 +40,7 @@ export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen
   const count = data?.totalCount ?? 0
   return (
     <div className="orders orderList">
-      <div className="orderBar">
+      <div className="pageHeading orderBar">
         <h1>
           Hair orders <span>{count}</span>
         </h1>

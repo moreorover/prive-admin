@@ -54,7 +54,7 @@ export function BankTransactionsPage({
   return (
     <DirectoryLayout title="Bank transactions" isAdmin={isAdmin}>
       <div className="bankDesk">
-        <div className="ledgerHeading">
+        <div className="pageHeading ledgerHeading">
           <h1>Bank transactions</h1>
           {importAction && (
             <Button onClick={importAction.onOpen}>

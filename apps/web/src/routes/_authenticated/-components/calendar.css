@@ -1,6 +1,3 @@
-.desk > main > section.directory:has(> .calendar) {
-  padding: 0 0 36px;
-}
 .desk .calendar {
   --columns: 76px minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr) 16px;
   & :is(.agendaTitle, .agendaSummary, .dateNav, .agendaTools, .agendaFilters, .dayBar, .jumpMonth, .nowLine) {
@@ -16,16 +13,12 @@
   & .jumpMonth {
     justify-content: space-between;
   }
-  & .agendaTitle {
-    padding: 16px var(--gutter);
-  }
   & .agendaTools {
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 10px var(--gutter);
-    background: var(--subtle);
-    border-block: 1px solid var(--line);
+    padding-block: 8px;
+    background: var(--surface);
     flex-wrap: wrap;
     gap: 12px;
   }
@@ -59,7 +52,7 @@
     width: clamp(128px, 13vw, 188px);
   }
   & .agendaSummary {
-    padding: 8px var(--gutter);
+    padding-block: 8px;
     min-height: 44px;
     color: var(--muted);
     font-size: 12px;
@@ -365,12 +358,6 @@
 }
 @container schedule (max-width: 650px) {
   .desk .directory .calendar.opScreen {
-    & .agendaTitle {
-      padding-block: 10px;
-    }
-    & .agendaTitle h1 {
-      font-size: 19px;
-    }
     & .agendaTools {
       display: flex;
       gap: 6px;

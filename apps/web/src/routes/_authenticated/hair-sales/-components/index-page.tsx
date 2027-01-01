@@ -41,7 +41,7 @@ export function HairSalesPage({ page, data, isLoading, onReset, ...filters }: Pr
   const filtered = !!(filters.month || filters.source !== "all" || filters.searchValue)
   return (
     <div className="sales salesList">
-      <div className="salesBar">
+      <div className="pageHeading salesBar">
         <h1>
           Hair sales <span>{count}</span>
         </h1>

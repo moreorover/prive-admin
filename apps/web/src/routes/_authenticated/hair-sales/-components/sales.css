@@ -1,6 +1,3 @@
-.desk > main > section.directory:has(> .salesList) {
-  padding: 0 0 42px;
-}
 .desk .directory .salesList {
   & .salesBar,
   & .salesTools,
@@ -10,10 +7,6 @@
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  & .salesBar {
-    justify-content: space-between;
-    padding: 16px var(--gutter);
   }
   & .salesBar h1 {
     line-height: max(32px, var(--control-size));
@@ -31,9 +24,8 @@
     padding-inline: 4px;
   }
   & .salesTools {
-    padding: 10px var(--gutter);
+    margin-bottom: 12px;
     gap: 12px;
-    border-top: 1px solid var(--line);
     justify-content: space-between;
   }
   & .saleCriteria {
@@ -89,7 +81,6 @@
     background: var(--solid);
   }
   & .directoryPages {
-    padding-inline: var(--gutter);
     flex-wrap: wrap;
   }
   & .salesLedger {
