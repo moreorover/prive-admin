@@ -51,32 +51,41 @@ export function CustomerAppointmentsPage(props: Props) {
   return (
     <>
       <div className="customerTools">
-        <SearchBox resource="appointments" value={searchValue} change={onSearchChange} />
+        <SearchBox placeholder="Search" resource="appointments" value={searchValue} change={onSearchChange} />
         <Button className="primary" onClick={() => onCreateDialogOpenChange(true)}>
           <IconPlus size={15} />
           New appointment
         </Button>
       </div>
-      <div className="records">
-        <div className="record headings">
-          <span>Appointment</span>
-          <span>Date &amp; time</span>
-          <span>Role</span>
+      {data?.items.length ? (
+        <table className="visitHistory" aria-label="Customer appointments">
+          <thead>
+            <tr>
+              <th scope="col">Date &amp; time</th>
+              <th scope="col">Appointment</th>
+              <th scope="col">Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((a) => (
+              <tr key={a.id}>
+                <td>{dayjs(a.startsAt).format("D MMM YYYY · HH:mm")}</td>
+                <th scope="row">
+                  <Link to="/appointments/$appointmentId" params={{ appointmentId: a.id }}>
+                    {a.name}
+                    <IconChevronRight aria-hidden size={15} />
+                  </Link>
+                </th>
+                <td>{a.role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="empty">
+          {searchValue.trim() ? "No appointments match your search." : "No appointments yet."}
         </div>
-        {data?.items.map((a) => (
-          <Link className="record" key={a.id} to="/appointments/$appointmentId" params={{ appointmentId: a.id }}>
-            <strong>{a.name}</strong>
-            <span>{dayjs(a.startsAt).format("D MMM YYYY · HH:mm")}</span>
-            <span>{a.role}</span>
-            <IconChevronRight size={15} />
-          </Link>
-        ))}
-        {!data?.items.length && (
-          <div className="empty">
-            {searchValue.trim() ? "No appointments match your search." : "No appointments yet."}
-          </div>
-        )}
-      </div>
+      )}
       <Pages count={data?.totalCount ?? 0} page={page} size={PAGE_SIZE} change={onPageChange} />
       {createDialogOpen && <NewAppointment {...props} />}
     </>

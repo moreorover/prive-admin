@@ -1,0 +1,269 @@
+.desk > main > section.directory:has(> .customerProfile) {
+  padding: 0 0 42px;
+}
+.desk .directory .customerProfile {
+  & .profileBar,
+  & .customerActions,
+  & .profileBar a,
+  & aside a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .profileBar {
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    gap: 16px;
+  }
+  & .profileBar a {
+    font-size: 13px;
+    font-weight: 550;
+    padding-inline-end: 16px;
+    border-inline-end: 1px solid var(--line);
+  }
+  & .customerActions {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+  }
+  & .profileBody {
+    display: grid;
+    grid-template-columns: clamp(236px, 24%, 320px) minmax(0, 1fr);
+    min-height: calc(100dvh - 110px);
+  }
+  & aside {
+    background: var(--subtle);
+    border-inline-end: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  & aside section {
+    width: 100%;
+    margin: 0;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & aside h2 {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  & dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  & dl div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  & dd {
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--ink);
+    margin: 0 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    letter-spacing: normal;
+  }
+  & dd span {
+    display: block;
+  }
+  & [data-slot="tabs-list"] {
+    padding-inline: var(--gutter);
+    justify-content: flex-start;
+  }
+  & .customerTools {
+    font-weight: 400;
+    margin: 0;
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & .customerHistory {
+    min-width: 0;
+  }
+  & .customerSearch {
+    min-width: 0;
+  }
+  & .records {
+    border: 0;
+    border-radius: 0;
+  }
+  & .detailLine {
+    padding-inline: var(--gutter);
+    border-radius: 0;
+  }
+  & .entry .note {
+    white-space: pre-wrap;
+  }
+  & .directoryPages {
+    padding: 12px var(--gutter);
+    margin: 0;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+  }
+  & .visitHistory {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  & .visitHistory :is(th, td) {
+    padding: 10px;
+    text-align: start;
+  }
+  & .visitHistory th {
+    font-weight: 550;
+  }
+  & .visitHistory thead th {
+    background: var(--subtle);
+    font-size: 12px;
+    padding-block: 8px;
+  }
+  & .visitHistory tr > :first-child {
+    padding-inline-start: var(--gutter);
+    width: calc(154px + var(--gutter));
+  }
+  & .visitHistory tr > :last-child {
+    width: calc(106px + var(--gutter));
+    padding-inline-end: var(--gutter);
+  }
+  & .visitHistory tbody tr {
+    position: relative;
+    border-top: 1px solid var(--line);
+  }
+  & .visitHistory tr:is(:hover, :focus-within) {
+    background: var(--subtle);
+  }
+  & .visitHistory a {
+    color: var(--ink);
+  }
+  & .visitHistory a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  & .visitHistory svg {
+    position: absolute;
+    inset-inline-end: var(--gutter);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+  }
+}
+@container schedule (max-width:820px) {
+  .desk .directory .customerProfile {
+    & .profileBody {
+      display: block;
+      min-height: 0;
+    }
+    & aside {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-inline-end: 0;
+    }
+    & aside section {
+      padding: 12px var(--gutter);
+    }
+    & .profileBar {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    & .profileBar h1 {
+      order: 3;
+      width: 100%;
+    }
+    & .profileBar a {
+      border: 0;
+      padding: 0;
+    }
+  }
+}
+@container schedule (max-width:600px) {
+  .desk .directory .customerProfile {
+    & aside {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & aside section:first-child {
+      grid-column: 1/-1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+    }
+    & aside section:first-child h2 {
+      display: none;
+    }
+    & aside section:last-child {
+      border-inline-start: 1px solid var(--line);
+    }
+    & .customerActions {
+      flex-wrap: wrap;
+      flex-shrink: 1;
+    }
+    & .customerActions button {
+      font-size: 12px;
+      padding-inline: 8px;
+    }
+    & .customerTools {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px;
+    }
+    & .customerTools button {
+      font-size: 12px;
+      padding-inline: 8px;
+    }
+    & .visitHistory thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & .visitHistory :is(tbody, tr),
+    & .visitHistory {
+      display: block;
+    }
+    & .visitHistory tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 10px calc(var(--gutter) + 22px) 10px var(--gutter);
+      gap: 4px;
+    }
+    & .visitHistory tr > :is(th, td):nth-child(n) {
+      width: auto;
+      padding: 0;
+    }
+    & .visitHistory tbody th {
+      grid-area: 1/1/2/-1;
+    }
+    & .visitHistory td {
+      font-size: 12px;
+    }
+  }
+}
+
+@container schedule (max-width:380px) {
+  .desk .directory .customerProfile {
+    & .profileBar h1 {
+      order: initial;
+      width: 100%;
+    }
+    & .customerActions {
+      margin: 0;
+    }
+    & .customerTools {
+      grid-template-columns: 1fr;
+    }
+    & .customerTools button {
+      justify-self: start;
+    }
+  }
+}

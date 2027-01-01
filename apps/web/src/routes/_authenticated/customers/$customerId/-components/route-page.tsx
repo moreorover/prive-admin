@@ -1,5 +1,4 @@
-import { IconChevronDown } from "@tabler/icons-react"
-import { IconPencil, IconPhone, IconArrowLeft } from "@tabler/icons-react"
+import { IconChevronDown, IconPencil, IconPhone, IconArrowLeft } from "@tabler/icons-react"
 import { Outlet, useLocation, Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu"
@@ -9,6 +8,8 @@ import dayjs from "dayjs"
 import { CURRENCIES, formatMinor } from "@/lib/currency"
 
 import { CustomerFormDialog } from "../../-components/customer-form-dialog"
+import "./profile.css"
+
 const views = [
   ["appointments", "Appointments"],
   ["notes", "Notes"],
@@ -68,39 +69,15 @@ export function CustomerDetailPage({
   const sums = CURRENCIES.filter((c) => summary.transactionSumsMinor[c] !== 0).map((c) =>
     formatMinor(summary.transactionSumsMinor[c], c),
   )
-  const metrics = [
-    ["Appointments", summary.appointmentCount],
-    ["Transactions", sums.join(" · ") || formatMinor(0, "EUR")],
-    ["Hair sold for", "€" + summary.hairAssignedSoldForSum.toFixed(2)],
-    ["Hair profit", "€" + summary.hairAssignedProfitSum.toFixed(2)],
-    ["Hair weight", summary.hairAssignedWeightInGramsSum + " g"],
-    ["Notes", summary.noteCount],
-  ]
   return (
-    <>
-      <Link className="backCustomers" to="/customers">
-        <IconArrowLeft size={15} />
-        Customers
-      </Link>
-      <div className="title">
-        <div>
-          <h1>{customer.name}</h1>
-          <div className="contact">
-            {customer.phoneNumber && (
-              <a href={"tel:" + customer.phoneNumber}>
-                <IconPhone size={14} />
-                {customer.phoneNumber}
-              </a>
-            )}
-            <span>Joined {dayjs(summary.customerCreatedAt).format("D MMM YYYY")}</span>
-            {onCreatePersonnel && customer.personnel && (
-              <span>
-                Personnel · {customer.personnel.type} · {customer.personnel.active ? "Active" : "Inactive"}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="profileActions">
+    <div className="customerProfile">
+      <div className="profileBar">
+        <Link to="/customers">
+          <IconArrowLeft size={15} />
+          Customers
+        </Link>
+        <h1>{customer.name}</h1>
+        <div className="customerActions">
           {onCreatePersonnel && !customer.personnel && (
             <Menu>
               <MenuTrigger disabled={createPersonnelPending}>
@@ -108,7 +85,12 @@ export function CustomerDetailPage({
               </MenuTrigger>
               <MenuContent sideOffset={4}>
                 {(["master", "assistant"] as const).map((type) => (
-                  <MenuItem key={type} value={type} onSelect={() => onCreatePersonnel(type)}>
+                  <MenuItem
+                    key={type}
+                    value={type}
+                    data-agent-confirm={`Register ${customer.name} as ${type}`}
+                    onSelect={() => onCreatePersonnel(type)}
+                  >
                     Register as {type}
                   </MenuItem>
                 ))}
@@ -121,28 +103,77 @@ export function CustomerDetailPage({
           </Button>
         </div>
       </div>
-      <dl className="metrics">
-        {metrics.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <Tabs value={activeTab} onValueChange={(value) => onTabChange(activeTab, value)}>
-        <TabsList aria-label="Customer history">
-          {views.map(([key, label]) => (
-            <TabsTab key={key} value={key}>
-              {label}
-            </TabsTab>
-          ))}
-        </TabsList>
-        {views.map(([key]) => (
-          <TabsPanel key={key} value={key}>
-            {key === activeTab && <Outlet />}
-          </TabsPanel>
-        ))}
-      </Tabs>
+      <div className="profileBody">
+        <aside aria-label="Customer summary">
+          <section>
+            <h2>Contact</h2>
+            {customer.phoneNumber ? (
+              <a href={"tel:" + customer.phoneNumber}>
+                <IconPhone size={15} />
+                {customer.phoneNumber}
+              </a>
+            ) : (
+              <span>No phone number</span>
+            )}
+            <span>Joined {dayjs(summary.customerCreatedAt).format("D MMM YYYY")}</span>
+            {onCreatePersonnel && customer.personnel && (
+              <span>
+                Personnel · {customer.personnel.type} · {customer.personnel.active ? "Active" : "Inactive"}
+              </span>
+            )}
+          </section>
+          <section>
+            <h2>Activity</h2>
+            <dl>
+              <div>
+                <dt>Appointments</dt>
+                <dd>{summary.appointmentCount}</dd>
+              </div>
+              <div>
+                <dt>Notes</dt>
+                <dd>{summary.noteCount}</dd>
+              </div>
+              <div>
+                <dt>Transactions</dt>
+                <dd>{sums.length ? sums.map((sum) => <span key={sum}>{sum}</span>) : formatMinor(0, "EUR")}</dd>
+              </div>
+            </dl>
+          </section>
+          <section>
+            <h2>Hair sales</h2>
+            <dl>
+              <div>
+                <dt>Weight</dt>
+                <dd>{summary.hairAssignedWeightInGramsSum} g</dd>
+              </div>
+              <div>
+                <dt>Sold for</dt>
+                <dd>€{summary.hairAssignedSoldForSum.toFixed(2)}</dd>
+              </div>
+              <div>
+                <dt>Profit</dt>
+                <dd>€{summary.hairAssignedProfitSum.toFixed(2)}</dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+        <div className="customerHistory">
+          <Tabs value={activeTab} onValueChange={(value) => onTabChange(activeTab, value)}>
+            <TabsList aria-label="Customer history">
+              {views.map(([key, label]) => (
+                <TabsTab key={key} value={key}>
+                  {label}
+                </TabsTab>
+              ))}
+            </TabsList>
+            {views.map(([key]) => (
+              <TabsPanel key={key} value={key}>
+                {key === activeTab && <Outlet />}
+              </TabsPanel>
+            ))}
+          </Tabs>
+        </div>
+      </div>
       {editOpen && (
         <CustomerFormDialog
           customer={customer}
@@ -152,6 +183,6 @@ export function CustomerDetailPage({
           save={(values) => onUpdateCustomer({ id: customerId, ...values })}
         />
       )}
-    </>
+    </div>
   )
 }

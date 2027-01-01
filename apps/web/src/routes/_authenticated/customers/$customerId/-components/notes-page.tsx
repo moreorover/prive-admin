@@ -55,7 +55,7 @@ export function NotesPage({
   return (
     <>
       <div className="customerTools">
-        <SearchBox resource="notes" value={searchValue} change={onSearchChange} />
+        <SearchBox placeholder="Search" resource="notes" value={searchValue} change={onSearchChange} />
         <Button className="primary" onClick={() => onOpen(true)}>
           <IconPlus size={15} />
           Add note

@@ -57,7 +57,7 @@ export function HairSalesPage({
   return (
     <>
       <div className="customerTools">
-        <SearchBox resource="hair sales" value={searchValue} change={onSearchChange} />
+        <SearchBox placeholder="Search" resource="hair sales" value={searchValue} change={onSearchChange} />
         <Button className="primary" onClick={() => onHairCreateOpenChange(true)}>
           <IconPlus size={15} />
           New hair sale

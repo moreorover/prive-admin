@@ -68,6 +68,8 @@ it("changes result pages", () => {
   expect(change).toHaveBeenCalledWith(3)
 })
 it.each([true, false])("keeps staff registration admin-only (admin %s)", async (admin) => {
+  const changeTab = vi.fn<(active: string, next: string | null) => void>()
+  const edit = vi.fn<(open: boolean) => void>()
   const register = vi.fn<(type: string) => void>()
   render(
     <CustomerDetailPage
@@ -86,14 +88,20 @@ it.each([true, false])("keeps staff registration admin-only (admin %s)", async (
       createPersonnelPending={false}
       editOpen={false}
       updatePending={false}
-      onEditOpenChange={noop}
+      onEditOpenChange={edit}
       onUpdateCustomer={noop}
-      onTabChange={noop}
+      onTabChange={changeTab}
     />,
   )
   expect(document.body.textContent?.includes("Register staff")).toBe(admin)
   expect(document.body.textContent).toContain("€1.23")
   expect(document.body.textContent).toContain("£-0.10")
+  expect(document.querySelector("aside")?.textContent).toContain("€12.00")
+  expect(document.querySelector("[role=tab][aria-selected=true]")?.textContent).toBe("Appointments")
+  click("Notes")
+  expect(changeTab).toHaveBeenCalledWith("appointments", "notes")
+  click("Edit customer")
+  expect(edit).toHaveBeenCalledWith(true)
   if (admin) {
     click("Register staff")
     await vi.waitUntil(() => document.querySelector("[role=menuitem]"))
