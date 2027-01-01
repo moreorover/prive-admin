@@ -1,0 +1,115 @@
+.desk .directory .bankDesk {
+  & [data-slot="dialog-content"] {
+    inset: 0 0 0 auto;
+    width: min(456px, 100vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 22px clamp(16px, 2vw, 26px);
+    border-radius: 0;
+    box-shadow: -12px 0 42px #0e223225;
+  }
+  & [data-slot="dialog-content"]::backdrop {
+    background: #0b1c2a42;
+  }
+  & [data-slot="dialog-content"] footer {
+    margin-top: 20px;
+  }
+  & [role="alert"] {
+    color: var(--negative);
+  }
+  & .bankFiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  & .bankFiles h3 {
+    margin: 6px 0 0;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  & .bankFiles [data-slot="file-input-dropzone"] {
+    padding: 22px 10px;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    background: var(--subtle);
+    color: var(--muted);
+    border: 1px dashed var(--edge);
+    border-radius: var(--control-radius);
+    text-align: center;
+  }
+  & .bankFiles [data-slot="file-input-dropzone"][data-dragging] {
+    border-color: var(--accent);
+    background: var(--hover);
+  }
+  & .bankFiles [data-slot="file-input-trigger"] {
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  & .bankFiles [data-slot="select-trigger"] {
+    width: 100%;
+  }
+  & .bankFiles [data-slot="select-content"] input {
+    width: 100%;
+  }
+  & .bankFiles dl {
+    margin: 0;
+    padding-block: 6px;
+    border-block: 1px solid var(--line);
+  }
+  & .bankFiles dl div {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-block: 6px;
+  }
+  & .bankFiles dt {
+    color: var(--muted);
+    flex: 0 0 94px;
+  }
+  & .bankFiles dd {
+    margin: 0;
+    min-width: 0;
+  }
+  & .bankFiles [role="status"] dd {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  & .dismissReview {
+    position: absolute;
+    inset: 12px 14px auto auto;
+    border-color: transparent;
+    width: var(--control-size);
+    padding: 0;
+  }
+  & .statementSummary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    font-size: 16px;
+  }
+  & .statementSummary strong {
+    min-width: 0;
+  }
+  & .attached {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  & .attached a {
+    flex: 1 1 124px;
+    text-decoration: underline;
+  }
+  & .removeFile {
+    color: var(--negative);
+    border-color: transparent;
+  }
+  & .removeFile:hover {
+    border-color: currentColor;
+    background: none;
+  }
+}

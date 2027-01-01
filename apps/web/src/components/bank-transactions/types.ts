@@ -7,6 +7,10 @@ export type StatementEntry = {
   currency: string
   direction: string
   counterpartyName: string | null
+  counterpartyBank?: string | null
+  counterpartyIban?: string | null
+  externalRef?: string
+  docNumber?: string | null
   purpose: string | null
   status: string
   isInternal: boolean

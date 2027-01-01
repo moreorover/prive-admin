@@ -1,289 +1,231 @@
 .desk .directory .bankDesk {
-  & .bankFilters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 175px repeat(2, 155px) auto;
-    align-items: end;
-    gap: 10px;
-    padding: 12px;
-    background: var(--subtle);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-  }
-  & .bankFilters > div {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-  }
-  & .bankFilters :is(label, div > span) {
-    font-size: 12px;
-    font-weight: 550;
-    color: var(--muted);
-  }
-  & .bankFilters :is(input, button) {
-    min-width: 0;
+  & .ledger {
+    border-collapse: collapse;
+    table-layout: fixed;
     width: 100%;
-  }
-  & .bankAccounts [data-slot="select-item"],
-  & .bankCount {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    justify-content: space-between;
-  }
-  & .bankAccounts input {
-    width: 100%;
-  }
-  & .bankCount {
-    margin: 20px 0 9px;
-    color: var(--muted);
-    font-size: 12px;
-    flex-wrap: wrap;
-  }
-  & h2 {
-    color: var(--ink);
-  }
-  & .records {
-    font-size: 13px;
-  }
-  & table {
-    width: 100%;
-    border-spacing: 0;
     text-align: left;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
-  & th {
-    background: var(--subtle);
+  & .ledger :is(th, td) {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  & .ledger th {
     font-size: 12px;
-    color: var(--muted);
     font-weight: 550;
-  }
-  & th:first-child {
-    border-top-left-radius: 9px;
-  }
-  & th:last-child {
-    border-top-right-radius: 9px;
-  }
-  & th,
-  & td {
-    padding: 9px 10px;
-  }
-  & td {
+    color: var(--muted);
+    background: var(--subtle);
     border-top: 1px solid var(--line);
   }
-  & td:nth-child(2) {
-    width: 34%;
+  & .ledger :is(th, td):where(:first-child) {
+    padding-inline-start: var(--gutter);
   }
-  & td:nth-child(3) {
-    width: 24%;
+  & .ledger :is(th, td):where(:last-child) {
+    padding-inline-end: var(--gutter);
   }
-  & :is(td, th):nth-child(5) {
+  & .ledger th:nth-child(1) {
+    width: calc(68px + var(--gutter));
+  }
+  & .ledger th:nth-child(3) {
+    width: 23%;
+  }
+  & .ledger th:nth-child(4) {
+    width: 89px;
+  }
+  & .ledger th:nth-child(5),
+  & .ledgerSum {
+    width: 152px;
     text-align: right;
   }
-  & :is(td, th):nth-child(6) {
-    text-align: center;
+  & .ledger th:nth-child(6) {
+    width: 118px;
+    padding-inline-start: 26px;
   }
-  & tbody tr:hover {
-    background: var(--hover);
+  & .ledger th:last-child {
+    width: calc(50px + var(--gutter));
   }
-  & strong {
+  & .ledger tbody tr:is(:hover, :focus-within, [data-active="true"]) {
+    background: var(--subtle);
+  }
+  & .ledgerParty button,
+  & .ledgerDocs button,
+  & .ledgerMenu button {
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  & .ledgerParty button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    color: var(--ink);
+    font-weight: 400;
+  }
+  & .ledgerParty strong {
     font-weight: 600;
   }
-  & small {
+  & .ledgerParty button:is(:hover, :focus-visible) strong {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & :is(.ledgerParty, .ledgerAccount) :is(strong, small, span) {
     display: block;
-    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .ledger :is(.ledgerParty, .ledgerAccount, .ledgerDate) small {
+    display: block;
     color: var(--muted);
+    font-size: 12px;
     margin-top: 2px;
   }
-  & time,
-  & .credit,
-  & .debit {
+  & .ledgerDate {
     white-space: nowrap;
   }
-  & .credit,
-  & .debit {
-    font-weight: 600;
-  }
-  & .credit {
-    color: var(--accent);
-  }
-  & .debit {
-    color: var(--negative);
-  }
-  & .internal,
-  & .external {
+  & .ledgerKind span {
+    color: var(--muted);
     font-size: 12px;
-    display: inline-block;
-    padding: 2px 6px;
+  }
+  & .ledgerKind [data-internal="true"] {
+    color: var(--accent);
+    font-weight: 600;
+    background: var(--hover);
+    padding: 3px 6px;
     border-radius: 4px;
-    background: #eff2f5;
-    color: #465664;
   }
-  & .internal {
-    background: #e8f1ff;
-    color: #234e85;
+  & .transactionAmount {
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
-  & td button {
-    min-height: 32px;
-    padding: 5px 7px;
-    border-color: transparent;
+  & .transactionAmount small {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
   }
-  & td:nth-child(6) button {
-    margin: auto;
+  & .transactionAmount[data-credit="true"] {
     color: var(--accent);
   }
-  & td button:hover {
-    border-color: var(--line);
+  & .ledgerDocs button {
+    color: var(--accent);
+    padding-inline: 7px;
+    margin-left: 9px;
+    font-weight: 550;
   }
-  & .empty {
-    display: grid;
-    gap: 6px;
-    padding: 42px 12px;
+  & .ledgerMenu button {
+    width: max(32px, var(--control-size));
+    color: var(--muted);
+  }
+  & :is(.ledgerDocs, .ledgerMenu) button:is(:hover, [data-open]) {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  & .ledgerResults .empty {
+    padding: 72px var(--gutter);
     text-align: center;
     color: var(--muted);
   }
-  & .bankFiles {
-    display: grid;
-    gap: 12px;
-    margin: 16px 0;
-    grid-template-columns: minmax(0, 1fr);
+  & .ledgerResults .empty strong {
+    font-size: 16px;
+    color: var(--ink);
   }
-  & .bankFiles :is([data-slot="file-input-dropzone"], .attached, dl) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  & .bankFiles [data-slot="file-input-dropzone"] {
-    padding: 16px;
-    border: 1px dashed #82909b;
-    border-radius: 7px;
-    background: var(--subtle);
-    color: var(--muted);
-    font-size: 13px;
-  }
-  & .bankFiles [data-dragging] {
-    background: var(--hover);
-  }
-  & .attached a {
-    flex: 1 1 124px;
-  }
-  & .bankFiles dl {
-    justify-content: space-between;
-    background: var(--subtle);
-    padding: 12px;
-    border-radius: 6px;
-    margin: 0;
-  }
-  & .bankFiles dt {
-    color: var(--muted);
-    font-size: 12px;
-  }
-  & .bankFiles dd {
-    margin: 0;
-    font-weight: 600;
-    font-size: 18px;
+  & .ledgerResults [role="alert"] {
+    color: var(--negative);
   }
 }
-@container schedule (max-width:950px) {
+@container schedule (max-width: 930px) {
   .desk .directory .bankDesk {
-    & .bankFilters {
-      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-    }
-    & .bankFilters > div:first-child {
-      grid-column: span 2;
-    }
-    & .bankFilters > div:nth-child(2) {
-      min-width: 155px;
-    }
-    & table,
-    & tbody {
+    & .ledger,
+    & .ledger tbody {
       display: block;
     }
-    & thead {
+    & .ledger thead {
       position: absolute;
-      clip-path: inset(50%);
       width: 1px;
       height: 1px;
+      clip-path: inset(50%);
       overflow: hidden;
     }
-    & tr {
+    & .ledger tbody tr {
       display: grid;
+      grid-template-columns: 96px minmax(0, 1.3fr) minmax(0, 1fr) 130px 88px 44px;
+      grid-template-areas: "date party account amount docs menu" "type party account amount docs menu";
+      gap: 0 6px;
       align-items: center;
-      grid-template-columns: 1fr auto auto;
-      gap: 6px;
-      padding: 12px;
-    }
-    & tr + tr {
       border-top: 1px solid var(--line);
+      padding: 8px var(--gutter);
     }
-    & td:nth-child(n) {
-      border: 0;
-      width: auto;
+    & .ledger tbody tr td {
       padding: 0;
+      border: 0;
       min-width: 0;
     }
-    & td:nth-child(2) {
-      grid-area: 2/1/3/4;
+    & .ledgerDate {
+      grid-area: date;
+      font-size: 12px;
     }
-    & td:nth-child(3) {
-      grid-area: 3/1/4/4;
+    & .ledger .ledgerDate small {
+      display: inline;
+      font-size: inherit;
+    }
+    & .ledgerParty {
+      grid-area: party;
+    }
+    & .ledgerAccount {
+      grid-area: account;
+    }
+    & .ledgerKind {
+      grid-area: type;
+    }
+    & .ledgerSum {
+      grid-area: amount;
+      width: auto;
+    }
+    & .ledgerDocs {
+      grid-area: docs;
+    }
+    & .ledgerDocs button {
+      margin: 0;
+    }
+    & .ledgerMenu {
+      grid-area: menu;
+      justify-self: end;
+    }
+  }
+}
+@container schedule (max-width: 730px) {
+  .desk .directory .bankDesk {
+    & .ledger tbody tr {
+      grid-template-columns: minmax(0, 1fr) auto 44px;
+      grid-template-areas: "date type menu" "party amount amount" "account docs docs";
+      gap: 3px 8px;
+      padding-block: 6px 12px;
+    }
+    & .ledgerParty strong {
+      font-size: 14px;
+    }
+    & .ledgerSum {
+      align-self: start;
+      padding-top: 1px;
+    }
+    & .ledgerAccount {
+      font-size: 12px;
+    }
+    & .ledgerDocs {
+      justify-self: end;
+    }
+    & .ledger :is(.ledgerParty, .ledgerAccount) small {
+      font-size: 12px;
+    }
+    & .ledgerDate {
       color: var(--muted);
-      font-size: 12px;
     }
-    & td:nth-child(5) {
-      grid-area: 1/2/2/4;
-      white-space: normal;
-    }
-    & td:nth-child(1) {
-      grid-area: 1/1;
-    }
-  }
-}
-@container schedule (max-width:600px) {
-  .desk .directory .bankDesk {
-    & .bankFilters {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      padding: 9px;
-      gap: 8px;
-    }
-    & .bankFilters > div:nth-child(2),
-    & .bankFilters > button {
-      grid-column: span 2;
-    }
-    & .bankFilters input {
-      padding: 5px;
-      font-size: 12px;
-    }
-    & .customerSearch {
-      max-width: none;
-      flex-basis: 100%;
-    }
-    & .bankCount h2 {
-      font-size: 15px;
-    }
-    & .title h1 {
-      font-size: 21px;
-    }
-  }
-}
-@container schedule (max-width:350px) {
-  .desk .directory .bankDesk .bankFilters > div {
-    grid-column: span 2;
-  }
-}
-
-.desk .directory .bankDesk .bankToggle {
-  display: none;
-}
-@container schedule (max-width:600px) {
-  .desk .directory .bankDesk {
-    & .customerTools {
-      justify-content: space-between;
-    }
-    & .bankToggle {
-      display: flex;
-    }
-    & .bankFilters[data-expanded="false"] {
-      display: none;
+    & .ledgerParty button {
+      min-height: 0;
     }
   }
 }

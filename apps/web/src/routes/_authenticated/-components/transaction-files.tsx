@@ -1,4 +1,6 @@
+import { IconX } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
+import { DialogClose } from "@ui-sdk/react/dialog"
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input"
 import { useState } from "react"
 
@@ -10,14 +12,15 @@ import { formatBankAccountLabel } from "@/lib/bank-account-display"
 
 import type { Review } from "./transaction-rows"
 
+import "./transaction-files.css"
 import { Choice } from "../../-components/desk-choice"
 import { Editor, ConfirmDelete } from "../customers/-components/customer-dialogs"
+import { TransactionAmount } from "./transaction-amount"
 
 function ImportSummary({ preview, importResult }: Pick<BankTransactionImportProps, "preview" | "importResult">) {
   const result = importResult ?? preview
   return (
     <>
-      {" "}
       {result && (
         <div role="status">
           {preview && <strong>{preview.account.legalEntity.name}</strong>}
@@ -136,13 +139,40 @@ export function TransactionFiles({ entry, review: r }: { entry: StatementEntry; 
     )
   return (
     <Editor
-      title="Transaction files"
-      description={[entry.date, entry.counterpartyName || entry.purpose].filter(Boolean).join(" · ")}
+      title="Transaction details"
+      description={entry.date + " · " + (entry.isInternal ? "Internal" : "External")}
       pending={busy}
       error={r.attachmentError}
       close={close}
     >
       <div className="bankFiles">
+        <DialogClose aria-label="Close transaction details" className="dismissReview" disabled={busy}>
+          <IconX size={18} />
+        </DialogClose>
+        <div className="statementSummary">
+          <strong>{entry.counterpartyName || "Bank transaction"}</strong>
+          <TransactionAmount entry={entry} />
+        </div>
+        <dl className="statementFacts">
+          {[
+            ["Purpose", entry.purpose],
+            ["Entity", entry.bankAccount?.legalEntity?.name],
+            ["Account", formatBankAccountLabel(entry.bankAccount ?? {})],
+            ["Reference", entry.externalRef],
+            ["Document no.", entry.docNumber],
+            ["Other bank", entry.counterpartyBank],
+            ["Other IBAN", entry.counterpartyIban],
+          ].map(
+            ([label, value]) =>
+              value && (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+        <h3>Documents</h3>
         {r.attachmentsLoading ? (
           <span role="status">Loading files…</span>
         ) : (
@@ -156,7 +186,12 @@ export function TransactionFiles({ entry, review: r }: { entry: StatementEntry; 
             <Button disabled={busy} aria-label={"Unassign " + a.originalName} onClick={() => r.onUnassign(a.id)}>
               Unassign
             </Button>
-            <Button disabled={busy} aria-label={"Delete " + a.originalName} onClick={() => r.onDeleting(a.id)}>
+            <Button
+              className="removeFile"
+              disabled={busy}
+              aria-label={"Delete " + a.originalName}
+              onClick={() => r.onDeleting(a.id)}
+            >
               Delete
             </Button>
           </div>

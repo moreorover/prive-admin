@@ -28,6 +28,7 @@ describe("route component organization", () => {
   it.each([
     "bank-transactions-page",
     "transaction-rows",
+    "transaction-amount",
     "transaction-dialogs",
     "transaction-files",
     "transaction-filters",

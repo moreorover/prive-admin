@@ -64,12 +64,12 @@ it("keeps the review queue when clearing search and transaction filters", async 
   expect(current.internal).toBeUndefined()
   expect(current.ignored).toBe(true)
 })
-it.each(["Ignore", "Mark as internal", "Undo (IGNORED)"])("routes %s to the correct entry", (label) => {
+it.each(["Ignore", "Mark as internal", "Restore to pending"])("routes %s to the correct entry", (label) => {
   const review = reviewProps()
   render(
     <TransactionRows
       {...review}
-      entries={[{ ...entry, status: label.startsWith("Undo") ? "IGNORED" : "PENDING" }]}
+      entries={[{ ...entry, status: label.startsWith("Restore") ? "IGNORED" : "PENDING" }]}
       undoPending={false}
     />,
   )
@@ -81,6 +81,27 @@ it.each(["Ignore", "Mark as internal", "Undo (IGNORED)"])("routes %s to the corr
     label === "Ignore" ? review.onIgnore : label === "Mark as internal" ? review.onSetInternal : review.onUndo
   expect(handler.mock.calls).toEqual(label === "Mark as internal" ? [[entry.id, true]] : [[entry.id]])
 })
+it("opens the same review from the counterparty and the empty document action", () => {
+  const review = reviewProps()
+  render(<TransactionRows {...review} entries={[{ ...entry, id: "debit", direction: "D" }]} />)
+  expect(document.querySelector(".transactionAmount")?.textContent).toBe("−€123.45 EUR")
+  flushSync(() => document.querySelector<HTMLButtonElement>(".ledgerParty button")!.click())
+  click("Attach document to transaction 1")
+  expect(review.onOpenAttachmentEntryChange.mock.calls).toEqual([["debit"], ["debit"]])
+})
+
+it("shows the amount, purpose and bank reference alongside file actions", () => {
+  const review = reviewProps()
+  render(<TransactionFiles entry={entry} review={review} />)
+  const summary = document.querySelector(".statementSummary")
+  expect(summary?.textContent).toContain("+€123.45 EUR")
+  expect(summary?.textContent).toContain(entry.counterpartyName)
+  expect(document.querySelector(".statementFacts")?.textContent).toContain(entry.externalRef)
+  expect(document.querySelector(".statementFacts")?.textContent).toContain(entry.purpose)
+  click("Close transaction details")
+  expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledWith(null)
+})
+
 it("distinguishes unassign from confirmed attachment deletion", () => {
   const review = reviewProps()
   function Files() {
