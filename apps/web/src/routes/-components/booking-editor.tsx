@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { DialogClose } from "@ui-sdk/react/dialog"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 
 import { DialogFrame } from "@/routes/-components/dialog-frame"
+import { FormField } from "@/routes/-components/form-field"
 
 import { busyTimes, type Draft, type Visit, type Person } from "../-data/desk"
 import { ChoiceField } from "./desk-choice"
@@ -41,10 +41,9 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
           if (!pending) editor.submit(active)
         }}
       >
-        <Field>
-          <FieldLabel>Appointment name</FieldLabel>
+        <FormField label="Appointment name">
           <Input required pattern=".*\S.*" value={active.name} onValueChange={(name) => change({ ...active, name })} />
-        </Field>
+        </FormField>
         {visit ? (
           <div>
             Client: <strong>{visit.client.name}</strong>
@@ -82,7 +81,7 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
           busy={busyTimes(active, visits)}
           onChange={(time) => change({ ...active, time })}
         />
-        {editor.error && <div aria-live="polite">{editor.error}</div>}
+        {editor.error && <div role="alert">{editor.error}</div>}
         <footer>
           {visit && (
             <Button
@@ -104,6 +103,7 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
           <Button
             type="submit"
             className="primary"
+            aria-busy={pending}
             data-agent-confirm="Saves this appointment to the salon schedule"
             disabled={pending || !active.client || !active.salon || !active.master}
           >

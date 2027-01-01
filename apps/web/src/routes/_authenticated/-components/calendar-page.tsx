@@ -58,6 +58,8 @@ export function CalendarPage({
   masterCustomersData,
   salonsData,
   createPending,
+  createError,
+  optionsPending,
   onViewChange,
   onDateChange,
   onCreateOpenChange,
@@ -78,6 +80,8 @@ export function CalendarPage({
   masterCustomersData: OptionData | undefined
   salonsData: OptionData | undefined
   createPending: boolean
+  createError?: string
+  optionsPending?: boolean
   onViewChange: (view: ScheduleViewLevel) => void
   onDateChange: (date: string, view?: ScheduleViewLevel) => void
   onCreateOpenChange: (open: boolean) => void
@@ -194,6 +198,8 @@ export function CalendarPage({
             defaultMaster={stylist}
             defaultStartsAt={defaultStartsAt}
             loading={createPending}
+            error={createError}
+            optionsPending={optionsPending}
             onCreate={onCreateAppointment}
             clientOptions={clientOptions}
             masterOptions={masterOptions}

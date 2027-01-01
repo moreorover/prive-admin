@@ -1,13 +1,13 @@
 import { IconPlus, IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 import { useState } from "react"
 
 import { clickableRow } from "@/lib/clickable-row"
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
 import type { CustomerAppointmentRole } from "../-data/appointments-data"
@@ -114,16 +114,7 @@ function NewAppointment({
   const busy = new Set(visits?.filter((v) => v.date === date && v.master.id === master?.id).map((v) => v.time))
   const stamp = date + "T" + time
   const start = dayjs(stamp)
-  const valid = !!(
-    visits &&
-    master &&
-    salon &&
-    name.trim() &&
-    date &&
-    start.isValid() &&
-    start.format("YYYY-MM-DDTHH:mm") === stamp &&
-    !busy.has(time)
-  )
+  const valid = visits && master && salon && name.trim() && validStart(start, stamp) && !busy.has(time)
   return (
     <Editor
       title="New appointment"
@@ -145,10 +136,9 @@ function NewAppointment({
             })
         }}
       >
-        <Field>
-          <FieldLabel>Appointment name</FieldLabel>
+        <FormField label="Appointment name" error={name && !name.trim() ? "Appointment name is required" : undefined}>
           <Input name="title" value={name} onValueChange={setName} required />
-        </Field>
+        </FormField>
         <ChoiceField
           label="Master"
           placeholder="Select master"
@@ -170,14 +160,20 @@ function NewAppointment({
           change={setSalon}
           options={salonsData?.items ?? []}
         />
-        <Field>
-          <FieldLabel>Date</FieldLabel>
+        <FormField label="Date" error={!date ? "Date is required" : undefined}>
           <Input type="date" name="date" required value={date} onValueChange={onDate} />
-        </Field>
+        </FormField>
         <StartTimePicker busy={busy} value={time} onChange={setTime} />
-        {busy.has(time) && <span role="alert">This master already has a booking at this time.</span>}
+
+        {!error && [visits, masterCustomersData, salonsData].some((data) => !data) && (
+          <span role="status">Loading booking options…</span>
+        )}
         <FormActions pending={createPending} disabled={!valid} label="Create appointment" onClose={close} />
       </form>
     </Editor>
   )
+}
+
+function validStart(start: dayjs.Dayjs, stamp: string) {
+  return start.isValid() && start.format("YYYY-MM-DDTHH:mm") === stamp
 }

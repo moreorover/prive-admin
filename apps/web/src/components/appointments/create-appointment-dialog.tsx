@@ -18,6 +18,8 @@ type CreateAppointmentDialogProps = {
   defaultClientId?: string
   defaultStartsAt?: string | null
   loading?: boolean
+  error?: string
+  optionsPending?: boolean
   onCreate: (values: CreateAppointmentSubmit) => void
   clientOptions: SelectOption[]
   masterOptions: SelectOption[]
@@ -30,7 +32,8 @@ type CreateAppointmentDialogProps = {
 
 type FormValues = {
   name: string
-  startsAt: string | null
+  date: string
+  time: string
   clientId: string
   masterId: string
   salonId: string
@@ -54,6 +57,8 @@ export function CreateAppointmentDialog({
   defaultClientId,
   defaultStartsAt,
   loading,
+  error,
+  optionsPending,
   onCreate,
   clientOptions,
   masterOptions,
@@ -65,6 +70,7 @@ export function CreateAppointmentDialog({
 }: CreateAppointmentDialogProps) {
   return (
     <Sheet title="New appointment" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
+      {error ? <p role="alert">{error}</p> : optionsPending ? <p role="status">Loading booking options…</p> : null}
       <CreateAppointmentForm
         defaultMaster={defaultMaster}
         defaultSalon={defaultSalon}
@@ -105,21 +111,29 @@ function CreateAppointmentForm({
     defaultMaster ? { [defaultMaster.id]: { label: defaultMaster.name, value: defaultMaster.id } } : {},
   )
 
+  const initial = defaultStartsAt ?? defaultStartsAtString()
   const form = useFields<FormValues>(
     {
       name: "",
-      startsAt: defaultStartsAt ?? defaultStartsAtString(),
+      date: initial.slice(0, 10),
+      time: initial.slice(11, 16),
       clientId: defaultClientId ?? "",
       masterId: defaultMaster?.id ?? "",
       salonId: defaultSalon?.id ?? "",
     },
-    z.object({
-      name: z.string().trim().min(1, "Name is required"),
-      startsAt: z.string().min(1, "Start time is required"),
-      clientId: z.string().min(1, "Client is required"),
-      masterId: z.string().min(1, "Master is required"),
-      salonId: z.string().min(1, "Salon is required"),
-    }),
+    z
+      .object({
+        name: z.string().trim().min(1, "Name is required"),
+        date: z.iso.date("Date is required"),
+        time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Enter a 24-hour time, for example 10:15."),
+        clientId: z.string().min(1, "Client is required"),
+        masterId: z.string().min(1, "Master is required"),
+        salonId: z.string().min(1, "Salon is required"),
+      })
+      .refine(({ date, time }) => dayjs(date + "T" + time).format("YYYY-MM-DDTHH:mm") === date + "T" + time, {
+        path: ["time"],
+        message: "Choose a valid local time.",
+      }),
   )
 
   const clientOptions = withPinnedOption(rawClientOptions, selectedCustomerOptions[form.values.clientId])
@@ -135,7 +149,7 @@ function CreateAppointmentForm({
   const handleSubmit = (values: FormValues) =>
     onCreate({
       name: values.name.trim(),
-      startsAt: dayjs(values.startsAt!).toISOString(),
+      startsAt: dayjs(values.date + "T" + values.time).toISOString(),
       clientId: values.clientId,
       masterId: values.masterId,
       salonId: values.salonId,
@@ -145,18 +159,8 @@ function CreateAppointmentForm({
     <form onSubmit={form.submit(handleSubmit)}>
       <div className="opStack">
         <Entry label="Appointment name" placeholder="Appointment name" required={true} {...form.field("name")} />
-        <Entry
-          label="Date"
-          type="date"
-          required
-          value={form.values.startsAt?.slice(0, 10)}
-          onChange={(date) => form.set("startsAt", date + " " + (form.values.startsAt?.split(" ")[1] ?? "09:00"))}
-        />
-        <StartTimePicker
-          value={form.values.startsAt?.split(" ")[1]?.slice(0, 5) ?? ""}
-          busy={new Set()}
-          onChange={(time) => form.set("startsAt", (form.values.startsAt?.split(" ")[0] ?? "") + " " + time)}
-        />
+        <Entry label="Date" type="date" required {...form.field("date")} />
+        <StartTimePicker busy={new Set()} {...form.field("time")} />
         {!defaultClientId && (
           <Pick
             label="Client"

@@ -2,10 +2,16 @@
   & .timePicker {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 8px;
+    align-items: start;
+    gap: 4px 8px;
+  }
+  & .timePicker > [data-slot="popover-trigger"] {
+    grid-area: 2/2;
   }
   & .timePicker [data-slot="field"] {
+    grid-area: 1/1/4/2;
+    grid-template-rows: subgrid;
+    row-gap: 4px;
     min-width: 0;
   }
   & .timePicker :is(input, [data-slot="popover-trigger"]) {

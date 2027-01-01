@@ -1,9 +1,9 @@
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
 import { useState } from "react"
 
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
 import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
 export function EditAppointmentForm({
@@ -48,12 +48,10 @@ export function EditAppointmentForm({
           })
       }}
     >
-      <Field>
-        <FieldLabel>Appointment name</FieldLabel>
+      <FormField label="Appointment name" error={name && !name.trim() ? "Appointment name is required" : undefined}>
         <Input name="title" required value={name} onValueChange={setName} />
-      </Field>
-      <Field>
-        <FieldLabel>Date</FieldLabel>
+      </FormField>
+      <FormField label="Date" error={!date ? "Date is required" : undefined}>
         <Input
           name="date"
           type="date"
@@ -64,10 +62,10 @@ export function EditAppointmentForm({
             onDateChange?.(v)
           }}
         />
-      </Field>
+      </FormField>
       <StartTimePicker value={time} onChange={setTime} busy={busy} />
       {availabilityMessage && <span role="status">{availabilityMessage}</span>}
-      {busy.has(time) && <span role="alert">This master already has a booking at this time.</span>}
+
       <FormActions pending={loading} disabled={!valid} onClose={onClose} />
     </form>
   )

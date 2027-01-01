@@ -1,9 +1,10 @@
 import { IconClock } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@ui-sdk/react/popover"
 import { useRef, useState } from "react"
+
+import { FormField } from "@/routes/-components/form-field"
 
 const slots = Array.from(
   { length: 96 },
@@ -13,24 +14,35 @@ const slots = Array.from(
 export function StartTimePicker({
   value,
   busy,
+  error,
   onChange,
 }: {
   value: string
   busy: Set<string>
+  error?: string
   onChange: (time: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const initialSlot = useRef<HTMLButtonElement>(null)
+  const [blurred, setBlurred] = useState(false)
   const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
+  const message =
+    error ??
+    (busy.has(value)
+      ? "This master already has a booking at this time."
+      : !validTime && (blurred || value.length >= 5)
+        ? "Enter a 24-hour time, for example 10:15."
+        : undefined)
   const custom = validTime && !slots.includes(value)
   const times = custom ? [value, ...slots] : slots
   const start = validTime ? value : "08:00"
   return (
     <div className="timePicker">
-      <Field>
-        <FieldLabel>Start time</FieldLabel>
+      <FormField label="Start time" error={message}>
         <Input
           name="start"
+          onBlur={() => setBlurred(true)}
+          onFocus={() => setBlurred(false)}
           required
           inputMode="numeric"
           placeholder="HH:MM"
@@ -39,7 +51,7 @@ export function StartTimePicker({
           value={value}
           onValueChange={(text) => onChange(text.replace(/^([0-9]{2})([0-9]{2})$/, "$1:$2"))}
         />
-      </Field>
+      </FormField>
       <Popover
         open={open}
         onOpenChange={setOpen}

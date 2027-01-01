@@ -6,7 +6,6 @@ import {
   AlertDialogClose,
 } from "@ui-sdk/react/alert-dialog"
 import { Dialog } from "@ui-sdk/react/dialog"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Textarea } from "@ui-sdk/react/textarea"
 import { useState } from "react"
@@ -15,6 +14,7 @@ import { transactionFormSchema } from "@/components/transactions/transaction-for
 import { formatMinor, CURRENCY_OPTIONS, isCurrency } from "@/lib/currency"
 import { DialogFrame } from "@/routes/-components/dialog-frame"
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
 
 import type { DetailProps, DetailPanel } from "./appointment-detail-page"
 
@@ -154,15 +154,16 @@ function TransactionForm({
           change={(option) => setRecipientId(option.id)}
         />
       )}
-      <Field>
-        <FieldLabel>Name</FieldLabel>
+      <FormField label="Name">
         <Input name="name" value={name} onValueChange={setName} />
-      </Field>
-      <Field>
-        <FieldLabel>Amount</FieldLabel>
+      </FormField>
+      <FormField
+        label="Amount"
+        error={amount && !result.success ? "Enter a nonzero amount with up to two decimal places." : undefined}
+      >
         <Input name="amount" required placeholder="0.00" value={amount} onValueChange={setAmount} />
-      </Field>
-      {amount && !result.success && <span role="alert">Enter a nonzero amount with up to two decimal places.</span>}
+      </FormField>
+
       <ChoiceField
         label="Currency"
         placeholder="Currency"
@@ -172,10 +173,9 @@ function TransactionForm({
           if (isCurrency(o.id)) setCurrency(o.id)
         }}
       />
-      <Field>
-        <FieldLabel>Notes</FieldLabel>
+      <FormField label="Notes">
         <Textarea name="notes" rows={3} value={notes} onValueChange={setNotes} />
-      </Field>
+      </FormField>
       <FormActions
         pending={pending}
         disabled={!result.success || (!row && !recipient)}

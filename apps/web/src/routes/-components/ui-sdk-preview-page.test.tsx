@@ -144,14 +144,17 @@ it("formats compact times in one required field and rejects invalid starts", asy
     for (const [typed, expected, valid] of [
       ["1015", "10:15", true],
       ["23:59", "23:59", true],
-      ["2460", "24:60", false],
       ["12:", "12:", false],
+      ["2460", "24:60", false],
     ] as const) {
       const result = await agent.act({ steps: [{ ref: "Start time", action: "setValue", args: [typed] }] })
       await expect.poll(() => input.value).toBe(expected)
       expect(input.checkValidity()).toBe(valid)
+
       expect(result.ok).toBe(true)
     }
+    await expect.poll(() => input.getAttribute("aria-invalid")).toBe("true")
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("24-hour time")
   } finally {
     root.unmount()
     host.remove()

@@ -45,7 +45,6 @@ export function useCreateAppointmentAction({
       notifications.show({ color: "green", message: "Appointment created" })
       onCreated?.(created)
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 }
 

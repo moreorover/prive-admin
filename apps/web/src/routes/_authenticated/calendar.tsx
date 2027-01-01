@@ -45,15 +45,15 @@ function RouteComponent() {
   const clientCustomersData = useQuery({
     ...appointmentCustomerOptionsQueryOptions(debouncedClientSearch),
     enabled: createOpen,
-  }).data
+  })
   const masterCustomersData = useQuery({
     ...appointmentMasterOptionsQueryOptions(debouncedMasterSearch),
     enabled: createOpen,
-  }).data
+  })
   const salonsData = useQuery({
     ...appointmentSalonOptionsQueryOptions(),
     enabled: createOpen,
-  }).data
+  })
   const createAppointment = useCreateAppointmentAction({
     invalidateKeys: [{ queryKey: trpc.appointments.list.queryKey() }],
     onCreated: (created) => {
@@ -74,15 +74,23 @@ function RouteComponent() {
       appointmentsData={appointments.data}
       loading={appointments.isPending}
       error={appointments.error?.message}
-      clientCustomersData={clientCustomersData}
-      masterCustomersData={masterCustomersData}
-      salonsData={salonsData}
+      clientCustomersData={clientCustomersData.data}
+      masterCustomersData={masterCustomersData.data}
+      salonsData={salonsData.data}
+      createError={
+        createAppointment.error?.message ??
+        (clientCustomersData.isError || masterCustomersData.isError || salonsData.isError
+          ? "Could not load booking options. Reopen to retry."
+          : undefined)
+      }
+      optionsPending={clientCustomersData.isPending || masterCustomersData.isPending || salonsData.isPending}
       createPending={createAppointment.isPending}
       onViewChange={(view) => void navigate({ search: { date, view } })}
       onDateChange={(date, nextView = view) => void navigate({ search: { date, view: nextView } })}
       onCreateOpenChange={(open) => {
         setCreateOpen(open)
         if (!open) {
+          createAppointment.reset()
           setClientSearch("")
           setMasterSearch("")
         }
