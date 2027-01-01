@@ -66,8 +66,7 @@
   & .customerSearch input::placeholder {
     color: var(--muted);
   }
-  & .records,
-  & .metrics {
+  & .records {
     border: 1px solid var(--line);
     border-radius: 9px;
   }
@@ -91,28 +90,10 @@
     border-color: var(--accent);
     color: white;
   }
-  & .metrics {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--line);
-    overflow: hidden;
-    margin: 0 0 18px;
-  }
-  & .metrics div {
-    background: var(--subtle);
-    padding: 14px;
-  }
   & dt,
   & small {
     font-size: 12px;
     color: var(--muted);
-  }
-  & dd {
-    margin: 5px 0 0;
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
   }
   & [data-slot="tabs-list"] {
     border-bottom: 1px solid var(--line);
@@ -144,21 +125,12 @@
   }
 }
 @container schedule (max-width:900px) {
-  .desk .directory .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .desk .directory .hairValues {
     gap: 8px;
   }
 }
 @container schedule (max-width:600px) {
   .desk .directory {
-    & .metrics div {
-      padding: 10px;
-    }
-    & dd {
-      font-size: 15px;
-    }
     & .profileActions button {
       font-size: 12px;
       padding: 6px 8px;
@@ -183,9 +155,6 @@
   }
 }
 @container schedule (max-width:420px) {
-  .desk .directory .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .desk .directory [role="tab"] {
     padding-inline: 3px;
     font-size: 12px;
