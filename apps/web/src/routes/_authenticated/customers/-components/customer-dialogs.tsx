@@ -7,10 +7,27 @@ import {
   AlertDialogDescription,
   AlertDialogClose,
 } from "@ui-sdk/react/alert-dialog"
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ui-sdk/react/dialog"
+import { Dialog } from "@ui-sdk/react/dialog"
 
-type Popup = { title: string; description: string; pending: boolean; error?: string; close: () => void }
-export function Editor({ title, description, pending, error, close, children }: Popup & { children: ReactNode }) {
+import { DialogFrame } from "@/routes/-components/dialog-frame"
+
+type Popup = {
+  title: string
+  description: string
+  pending: boolean
+  error?: string
+  closeLabel?: string
+  close: () => void
+}
+export function Editor({
+  title,
+  description,
+  pending,
+  error,
+  close,
+  closeLabel,
+  children,
+}: Popup & { children: ReactNode }) {
   return (
     <Dialog
       open
@@ -18,12 +35,10 @@ export function Editor({ title, description, pending, error, close, children }: 
         if (!open && !pending) close()
       }}
     >
-      <DialogContent>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+      <DialogFrame closeLabel={closeLabel} title={title} description={description} pending={pending}>
         {error && <p role="alert">{error}</p>}
         {children}
-      </DialogContent>
+      </DialogFrame>
     </Dialog>
   )
 }

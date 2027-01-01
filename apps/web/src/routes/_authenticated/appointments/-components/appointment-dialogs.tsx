@@ -5,7 +5,7 @@ import {
   AlertDialogDescription,
   AlertDialogClose,
 } from "@ui-sdk/react/alert-dialog"
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ui-sdk/react/dialog"
+import { Dialog } from "@ui-sdk/react/dialog"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Textarea } from "@ui-sdk/react/textarea"
@@ -13,6 +13,7 @@ import { useState } from "react"
 
 import { transactionFormSchema } from "@/components/transactions/transaction-form-data"
 import { formatMinor, CURRENCY_OPTIONS, isCurrency } from "@/lib/currency"
+import { DialogFrame } from "@/routes/-components/dialog-frame"
 import { FormActions } from "@/routes/-components/form-actions"
 
 import type { DetailProps, DetailPanel } from "./appointment-detail-page"
@@ -67,9 +68,7 @@ export function AppointmentDialogs(props: Props) {
         if (!open) close()
       }}
     >
-      <DialogContent>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{dialogDescription(panel, a)}</DialogDescription>
+      <DialogFrame title={title} description={dialogDescription(panel, a)} pending={pending}>
         {props.error && <p role="alert">{props.error}</p>}
         {panel.kind === "edit" ? (
           <EditAppointmentForm
@@ -98,7 +97,7 @@ export function AppointmentDialogs(props: Props) {
             close={close}
           />
         )}
-      </DialogContent>
+      </DialogFrame>
     </Dialog>
   )
 }

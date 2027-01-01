@@ -1,20 +1,4 @@
 .desk .directory .bankDesk {
-  & [data-slot="dialog-content"] {
-    inset: 0 0 0 auto;
-    width: min(456px, 100vw);
-    height: 100dvh;
-    max-height: 100dvh;
-    margin: 0;
-    padding: 22px clamp(16px, 2vw, 26px);
-    border-radius: 0;
-    box-shadow: -12px 0 42px #0e223225;
-  }
-  & [data-slot="dialog-content"]::backdrop {
-    background: #0b1c2a42;
-  }
-  & [data-slot="dialog-content"] footer {
-    margin-top: 20px;
-  }
   & [role="alert"] {
     color: var(--negative);
   }
@@ -76,13 +60,6 @@
   & .bankFiles [role="status"] dd {
     margin-left: auto;
     font-weight: 600;
-  }
-  & .dismissReview {
-    position: absolute;
-    inset: 12px 14px auto auto;
-    border-color: transparent;
-    width: var(--control-size);
-    padding: 0;
   }
   & .statementSummary {
     display: flex;

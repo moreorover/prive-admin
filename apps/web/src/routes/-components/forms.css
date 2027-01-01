@@ -1,0 +1,76 @@
+.desk :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  --dialog-padding: clamp(16px, 4vw, 22px);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, 100% - 24px);
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--dialog-padding);
+  box-shadow: 0 15px 70px #11232d44;
+
+  &::backdrop {
+    background: #0d222f66;
+  }
+  & .dialogHeading {
+    padding-inline-end: calc(var(--control-size) + 4px);
+    min-height: 26px;
+    margin-bottom: 18px;
+  }
+  & .dialogHeading > h2,
+  & > h2 {
+    font-size: 19px;
+    line-height: 1.3;
+    letter-spacing: -0.035em;
+  }
+  & .dialogHeading p,
+  & > p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  & > p {
+    margin-bottom: 16px;
+  }
+  & .dialogDismiss {
+    position: absolute;
+    inset-block-start: calc(var(--dialog-padding) - (var(--control-size) - 24px) / 2);
+    inset-inline-end: calc(var(--dialog-padding) - 6px);
+    width: var(--control-size);
+    padding: 0;
+    border-color: transparent;
+    color: var(--muted);
+  }
+  & :is(footer, .opEnd) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    margin-top: 16px;
+  }
+  & :is(form, .opStack) > :is(footer, .opEnd) {
+    margin-top: 4px;
+  }
+  & :is(footer, .opEnd) button {
+    min-width: min(76px, 100%);
+    max-width: 100%;
+  }
+  & [role="alert"] {
+    color: var(--negative);
+  }
+}
+@media (max-width: 420px) {
+  .desk [data-slot="dialog-content"] footer a {
+    flex-basis: 100%;
+  }
+}

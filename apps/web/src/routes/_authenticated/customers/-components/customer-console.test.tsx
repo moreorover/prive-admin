@@ -278,3 +278,22 @@ it("searches the directory and keeps the customer phone action separate from the
   click("New customer")
   expect(open).toHaveBeenCalledWith(true)
 })
+
+it.each(["Cancel", "Close dialog"])("dismisses a customer draft with %s without saving", async (label) => {
+  const close = vi.fn<() => void>()
+  const save = vi.fn<(v: unknown) => void>()
+  const fill = render(<CustomerFormDialog close={close} pending={false} save={save} />)
+  await fill("Name", "Draft")
+  click(label)
+  expect(close).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it("keeps the customer editor open while saving", () => {
+  const close = vi.fn<() => void>()
+  render(<CustomerFormDialog close={close} pending save={noop} />)
+  const dismiss = document.querySelector<HTMLButtonElement>('button[aria-label="Close dialog"]')
+  expect(dismiss?.disabled).toBe(true)
+  dismiss?.click()
+  expect(close).not.toHaveBeenCalled()
+})

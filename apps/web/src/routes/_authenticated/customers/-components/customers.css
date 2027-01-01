@@ -180,10 +180,6 @@
     background: var(--hover);
     color: var(--accent);
   }
-  & [data-slot="dialog-content"],
-  & [data-slot="alert-dialog-content"] {
-    overflow-wrap: anywhere;
-  }
 }
 @container schedule (max-width:600px) {
   .desk .directory .customerTools:has(> span) {

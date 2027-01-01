@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { DialogContent, DialogTitle, DialogDescription, DialogClose } from "@ui-sdk/react/dialog"
+import { DialogClose } from "@ui-sdk/react/dialog"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import dayjs from "dayjs"
+
+import { DialogFrame } from "@/routes/-components/dialog-frame"
 
 import { busyTimes, type Draft, type Visit, type Person } from "../-data/desk"
 import { Choice } from "./desk-choice"
@@ -28,9 +30,11 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
   const { change, pending } = editor
   const { original: visit, date } = active
   return (
-    <DialogContent>
-      <DialogTitle>{visit ? "Edit" : "New"} appointment</DialogTitle>
-      <DialogDescription>{dayjs(date).format("dddd, D MMMM YYYY")}</DialogDescription>
+    <DialogFrame
+      title={<>{visit ? "Edit" : "New"} appointment</>}
+      description={dayjs(date).format("dddd, D MMMM YYYY")}
+      pending={pending}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -116,6 +120,6 @@ export default function BookingEditor({ active, visits, editor }: { active: Draf
           </Button>
         </footer>
       </form>
-    </DialogContent>
+    </DialogFrame>
   )
 }

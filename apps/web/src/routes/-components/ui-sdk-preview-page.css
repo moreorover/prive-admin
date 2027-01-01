@@ -147,24 +147,6 @@
     gap: 12px;
     padding: 40px 10px;
   }
-  & :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    width: min(420px, 94vw);
-    height: fit-content;
-    max-height: 94dvh;
-    overflow: auto;
-    background: var(--surface);
-    color: var(--ink);
-    border: none;
-    border-radius: 12px;
-    padding: 22px;
-    box-shadow: 0 15px 70px #11232d44;
-  }
-  & :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])::backdrop {
-    background: #0d222f66;
-  }
   & p {
     margin: 5px 0 18px;
     font-size: 13px;

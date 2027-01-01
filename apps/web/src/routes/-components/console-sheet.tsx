@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
 
-import { IconX } from "@tabler/icons-react"
-import { Dialog, DialogContent, DialogTitle, DialogClose } from "@ui-sdk/react/dialog"
+import { Dialog } from "@ui-sdk/react/dialog"
+
+import { DialogFrame } from "@/routes/-components/dialog-frame"
 
 export function Sheet({
   title,
@@ -23,15 +24,9 @@ export function Sheet({
         if (!v && !pending) onClose()
       }}
     >
-      <DialogContent>
-        <div className="opBetween">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogClose aria-label="Close dialog" disabled={pending}>
-            <IconX size={15} />
-          </DialogClose>
-        </div>
+      <DialogFrame title={title} pending={pending}>
         {children}
-      </DialogContent>
+      </DialogFrame>
     </Dialog>
   ) : null
 }

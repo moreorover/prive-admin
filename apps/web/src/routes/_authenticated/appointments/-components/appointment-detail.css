@@ -182,9 +182,6 @@
     color: white;
     border-color: var(--negative);
   }
-  & [data-slot="alert-dialog-content"] footer {
-    justify-content: end;
-  }
 }
 @container schedule (max-width:920px) {
   .desk .hairValues {

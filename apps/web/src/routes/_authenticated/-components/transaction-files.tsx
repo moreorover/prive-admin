@@ -1,6 +1,4 @@
-import { IconX } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { DialogClose } from "@ui-sdk/react/dialog"
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input"
 import { useState } from "react"
 
@@ -140,15 +138,13 @@ export function TransactionFiles({ entry, review: r }: { entry: StatementEntry; 
   return (
     <Editor
       title="Transaction details"
+      closeLabel="Close transaction details"
       description={entry.date + " · " + (entry.isInternal ? "Internal" : "External")}
       pending={busy}
       error={r.attachmentError}
       close={close}
     >
       <div className="bankFiles">
-        <DialogClose aria-label="Close transaction details" className="dismissReview" disabled={busy}>
-          <IconX size={18} />
-        </DialogClose>
         <div className="statementSummary">
           <strong>{entry.counterpartyName || "Bank transaction"}</strong>
           <TransactionAmount entry={entry} />
