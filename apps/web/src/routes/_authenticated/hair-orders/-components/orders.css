@@ -71,7 +71,7 @@
     font-size: 12px;
     font-weight: 550;
     gap: 6px;
-    color: #865113;
+    color: var(--warning);
   }
   & .orderState::before {
     content: "";

@@ -142,7 +142,7 @@
     background: light-dark(#fff0ee, #422828);
   }
   & .opWarn {
-    color: light-dark(#915300, #ffe2a8);
+    color: var(--warning);
   }
   & .opLink {
     display: inline-flex;

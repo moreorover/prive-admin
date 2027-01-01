@@ -12,6 +12,7 @@
   --hover: light-dark(#e4f2f0, #203f42);
   --selected: light-dark(#d6eee9, #214b4b);
   --negative: light-dark(#a53732, #ffaaa3);
+  --warning: light-dark(#865113, #ffe2a8);
   --focus: light-dark(#135ece, #99ceff);
   --control-size: 32px;
   --control-radius: 5px;

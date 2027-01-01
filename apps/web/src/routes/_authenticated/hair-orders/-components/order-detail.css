@@ -68,7 +68,7 @@
     text-align: end;
   }
   & [role="status"] {
-    color: #824909;
+    color: var(--warning);
     margin: 0;
     font-size: 12px;
   }
