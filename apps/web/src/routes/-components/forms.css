@@ -126,7 +126,7 @@
     overflow-wrap: anywhere;
   }
   &
-    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], form)
+    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], .accessCard, form)
     [role="alert"]:not([data-slot="field-error"]) {
     padding: 9px 12px;
     margin: 0;
@@ -147,10 +147,12 @@
     background: var(--subtle);
     border-color: var(--line);
   }
-  & button[aria-busy="true"] {
+  & :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], .accessCard, form) button[aria-busy="true"] {
     cursor: progress;
   }
-  & button[aria-busy="true"]::before {
+  &
+    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], .accessCard, form)
+    button[aria-busy="true"]::before {
     content: "";
     width: 12px;
     height: 12px;
@@ -167,7 +169,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .desk button[aria-busy="true"]::before {
+  .desk
+    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], .accessCard, form)
+    button[aria-busy="true"]::before {
     animation: none;
   }
 }

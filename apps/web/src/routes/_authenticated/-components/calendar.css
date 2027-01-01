@@ -178,7 +178,7 @@
     color: var(--muted);
     font-weight: 400;
   }
-  & [role="alert"] {
+  & > [role="alert"] {
     padding: var(--gutter);
     color: var(--negative);
   }
