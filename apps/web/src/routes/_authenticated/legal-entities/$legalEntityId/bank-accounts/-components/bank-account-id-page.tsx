@@ -1,4 +1,4 @@
-import { IconPencil } from "@tabler/icons-react"
+import { IconArrowLeft, IconPencil } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
@@ -49,7 +49,7 @@ export function BankAccountPage({
         <div className="entityBar">
           <h2>New bank account</h2>
         </div>
-        <div className="records accountCreate">
+        <div className="accountCreate">
           <BankAccountForm
             legalEntityId={legalEntityId}
             legalEntities={legalEntities}
@@ -63,11 +63,12 @@ export function BankAccountPage({
   if (!bankAccount) return <p role="status">Loading bank account…</p>
   return (
     <>
-      <Link className="backCustomers" to="/legal-entities/$legalEntityId/bank-accounts" params={{ legalEntityId }}>
+      <Link className="accountBack" to="/legal-entities/$legalEntityId/bank-accounts" params={{ legalEntityId }}>
+        <IconArrowLeft size={15} />
         All bank accounts
       </Link>
       <div className="entityBar">
-        <h2>{bankAccount.displayName}</h2>
+        <h2 className="bankTitle">{bankAccount.displayName}</h2>
         <Link to="/bank-transactions" search={{ entityId: legalEntityId, bankAccountId, page: 1 }}>
           Bank transactions
         </Link>
@@ -76,7 +77,7 @@ export function BankAccountPage({
           Edit account
         </Button>
       </div>
-      <dl className="entityFacts">
+      <dl className="bankData">
         <div>
           <dt>Legal entity</dt>
           <dd>

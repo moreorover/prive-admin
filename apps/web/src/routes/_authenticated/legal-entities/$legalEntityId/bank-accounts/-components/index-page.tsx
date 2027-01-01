@@ -12,7 +12,9 @@ export function BankAccountsTab({
   return (
     <>
       <div className="entityBar">
-        <h2>Bank accounts</h2>
+        <h2>
+          Bank accounts <span>{accounts.length}</span>
+        </h2>
         <Link to="/bank-transactions" search={{ entityId: legalEntityId, page: 1 }}>
           Bank transactions
         </Link>
@@ -25,38 +27,45 @@ export function BankAccountsTab({
           New bank account
         </Link>
       </div>
-      <div className="records">
-        <div className="accountRow entityHead">
-          <span>Account / Bank</span>
-          <span>IBAN</span>
-          <span>Currency</span>
-        </div>
-        {accounts.length ? (
-          accounts.map((a) => (
-            <div key={a.id} className="accountRow">
-              <div>
-                <Link
-                  to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
-                  params={{ legalEntityId, bankAccountId: a.id }}
-                >
-                  <strong>{a.displayName}</strong>
-                </Link>
-                <small>{a.bankName || "—"}</small>
-              </div>
-              <Link
-                to="/bank-transactions"
-                search={{ entityId: legalEntityId, bankAccountId: a.id, page: 1 }}
-                aria-label={"Transactions for " + a.iban}
-              >
-                <code>{a.iban}</code>
-              </Link>
-              <span>{a.currency}</span>
-            </div>
-          ))
-        ) : (
-          <p>No bank accounts.</p>
-        )}
-      </div>
+      {accounts.length ? (
+        <table className="entityTable" aria-label="Bank accounts">
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">IBAN</th>
+              <th scope="col">Currency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {accounts.map((account) => (
+              <tr key={account.id}>
+                <th scope="row">
+                  <Link
+                    className="accountName"
+                    to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
+                    params={{ legalEntityId, bankAccountId: account.id }}
+                  >
+                    {account.displayName}
+                  </Link>
+                  <small>{account.bankName || "—"}</small>
+                </th>
+                <td>
+                  <Link
+                    to="/bank-transactions"
+                    search={{ entityId: legalEntityId, bankAccountId: account.id, page: 1 }}
+                    aria-label={"Transactions for " + account.iban}
+                  >
+                    <code>{account.iban}</code>
+                  </Link>
+                </td>
+                <td>{account.currency}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="empty">No bank accounts.</div>
+      )}
     </>
   )
 }

@@ -8,11 +8,17 @@ import { it, expect, vi, afterEach } from "vite-plus/test"
 
 import { OverviewTab } from "../$legalEntityId/-components/overview-page"
 import { EntityEditor } from "../$legalEntityId/-components/route-page"
+import { SalonsTab } from "../$legalEntityId/-components/salons-page"
 import { BankAccountForm } from "../$legalEntityId/bank-accounts/-components/bank-account-form-modals"
+import { BankAccountsTab } from "../$legalEntityId/bank-accounts/-components/index-page"
 import { LegalEntitiesIndex } from "./index-page"
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+  Link: ({ children, to, search, params }: { children: ReactNode; to: string; search?: unknown; params?: unknown }) => (
+    <a href={to} data-search={JSON.stringify(search)} data-params={JSON.stringify(params)}>
+      {children}
+    </a>
+  ),
 }))
 vi.mock("../../-components/directory-layout", () => ({
   DirectoryLayout: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -61,7 +67,9 @@ it("filters by registration and VAT and keeps the unassigned link", async () => 
   await fill("Search legal entities", "123")
   expect(document.body.textContent).toContain("Example")
   expect(document.body.textContent).not.toContain("Another")
-  expect(document.querySelector('a[href="/documents"]')?.textContent).toContain("4")
+  const docs = document.querySelector('a[href="/documents"]')
+  expect(docs?.textContent).toContain("4")
+  expect(docs?.getAttribute("data-search")).toBe(JSON.stringify({ status: "unassigned", page: 1 }))
 })
 it("validates the name and submits all editable legal entity fields", async () => {
   const submit = vi.fn<ComponentProps<typeof EntityEditor>["onSaveLegalEntity"]>()
@@ -196,4 +204,30 @@ it("expands account reports independently and retains account and transaction li
   expect(triggers[1].getAttribute("aria-expanded")).toBe("true")
   expect(document.querySelectorAll('a[href="/bank-transactions"]')).toHaveLength(2)
   expect(document.querySelectorAll('a[href$="/$bankAccountId"]')).toHaveLength(2)
+})
+
+it("links each account to its own details and filtered transactions", () => {
+  render(
+    <BankAccountsTab
+      legalEntityId="one"
+      legalEntity={{
+        bankAccounts: [{ id: "current", displayName: "Main", iban: "LT123", currency: "EUR", bankName: "Bank" }],
+      }}
+    />,
+  )
+  expect(document.querySelector("tbody th a")?.getAttribute("data-params")).toBe(
+    JSON.stringify({ legalEntityId: "one", bankAccountId: "current" }),
+  )
+  expect(document.querySelector("tbody td a")?.getAttribute("data-search")).toBe(
+    JSON.stringify({ entityId: "one", bankAccountId: "current", page: 1 }),
+  )
+  expect(document.querySelector('.entityBar a[href$="/$bankAccountId"]')?.getAttribute("data-params")).toBe(
+    JSON.stringify({ legalEntityId: "one", bankAccountId: "new" }),
+  )
+})
+it("preserves the current entity on both salon links", () => {
+  render(<SalonsTab entityId="one" salons={[{ id: "s1", name: "Studio", address: null }]} />)
+  expect(Array.from(document.querySelectorAll("a"), (link) => link.getAttribute("data-search"))).toEqual(
+    Array(2).fill(JSON.stringify({ entityId: "one" })),
+  )
 })

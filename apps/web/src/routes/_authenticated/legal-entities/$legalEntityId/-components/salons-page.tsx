@@ -11,17 +11,19 @@ export function SalonsTab({
   return (
     <>
       <div className="entityBar">
-        <h2>All salons</h2>
+        <h2>
+          Workspace salons <span>{salons.length}</span>
+        </h2>
         <Link className="entityAction" to="/salons/new" search={{ entityId }}>
           <IconPlus size={15} />
           New salon
         </Link>
       </div>
-      <div className="records">
+      <div className="entitySalons">
         {salons.length ? (
           salons.map((s) => (
             <div key={s.id} className="salonRow">
-              <div>
+              <div className="salonName">
                 <strong>{s.name}</strong>
                 <small>{s.address || "—"}</small>
               </div>
@@ -36,7 +38,7 @@ export function SalonsTab({
             </div>
           ))
         ) : (
-          <p>No salons.</p>
+          <div className="empty">No salons.</div>
         )}
       </div>
     </>
