@@ -141,12 +141,6 @@
     margin-right: auto;
     font-size: 13px;
   }
-  & .empty {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding: 40px 10px;
-  }
   & p {
     margin: 5px 0 18px;
     font-size: 13px;

@@ -124,12 +124,7 @@
     background: var(--hover);
     color: var(--accent);
   }
-  & .ledgerResults .empty {
-    padding: 72px var(--gutter);
-    text-align: center;
-    color: var(--muted);
-  }
-  & .ledgerResults .empty strong {
+  & .ledgerResults .pageState strong {
     font-size: 16px;
     color: var(--ink);
   }

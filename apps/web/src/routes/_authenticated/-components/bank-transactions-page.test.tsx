@@ -94,7 +94,7 @@ describe("BankTransactionsPage shell", () => {
 
   it("distinguishes failures and loading from a successful empty result", () => {
     expect(renderPage({ result: undefined, error: "Unable to load transactions" })).toContain(
-      "Unable to load transactions",
+      "Could not load bank transactions.",
     )
     expect(renderPage({ result: undefined, error: "Unable to load transactions" })).not.toContain(
       "No transactions found",

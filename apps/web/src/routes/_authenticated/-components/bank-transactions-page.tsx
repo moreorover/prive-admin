@@ -6,6 +6,7 @@ import type { BankTransactionImportProps } from "@/components/bank-transactions/
 import type { TransactionReview } from "@/components/bank-transactions/types"
 
 import Loader from "@/components/loader"
+import { Results, EmptyState } from "@/components/page-state"
 
 import type {
   BankTransactionsFilters,
@@ -30,6 +31,7 @@ export function BankTransactionsPage({
   result,
   isFetching,
   error,
+  onRetry,
   review,
   onFiltersChange,
   onPageChange,
@@ -40,6 +42,7 @@ export function BankTransactionsPage({
   options: BankTransactionsOptions
   result: BankTransactionsResult | undefined
   isFetching: boolean
+  onRetry?: () => void
   error: string | null
   review: TransactionReview & {
     attachmentError?: string
@@ -69,22 +72,22 @@ export function BankTransactionsPage({
           </Suspense>
         )}
         <TransactionFilters options={options} values={search} onChange={onFiltersChange}>
-          <ResultCount result={result} isFetching={isFetching} error={error} page={search.page} />
+          <ResultCount result={result} page={search.page} />
         </TransactionFilters>
         <div className="ledgerResults" aria-busy={isFetching}>
-          {error ? (
-            <div className="empty" role="alert">
-              Unable to load bank transactions. {error}
-            </div>
-          ) : result?.items.length ? (
-            <TransactionRows {...review} entries={result.items} />
-          ) : isFetching ? (
-            <div className="empty" role="status">
-              Loading transactions…
-            </div>
-          ) : (
-            <EmptyResults search={search} onPageChange={onPageChange} />
-          )}
+          <Results
+            resource="bank transactions"
+            ready={!!result}
+            failed={!!error}
+            updating={isFetching}
+            onRetry={onRetry}
+          >
+            {result?.items.length ? (
+              <TransactionRows {...review} entries={result.items} />
+            ) : (
+              <EmptyResults search={search} onPageChange={onPageChange} />
+            )}
+          </Results>
         </div>
         {result && result.items.length > 0 && result.totalCount > result.pageSize && (
           <Pages count={totalCount} page={search.page} size={result.pageSize} change={onPageChange} />
@@ -94,21 +97,11 @@ export function BankTransactionsPage({
   )
 }
 
-function ResultCount({
-  result,
-  isFetching,
-  error,
-  page,
-}: {
-  result?: BankTransactionsResult
-  isFetching: boolean
-  error: string | null
-  page: number
-}) {
+function ResultCount({ result, page }: { result?: BankTransactionsResult; page: number }) {
   const totalCount = result?.totalCount ?? 0
   return (
     <div className="ledgerCount" role="status">
-      {result && !error && (
+      {result && (
         <>
           <span>
             {totalCount} {totalCount === 1 ? "transaction" : "transactions"}
@@ -120,7 +113,6 @@ function ResultCount({
           )}
         </>
       )}
-      {result && isFetching && <span>Updating…</span>}
     </div>
   )
 }
@@ -133,7 +125,7 @@ function EmptyResults({
   onPageChange: (page: number) => void
 }) {
   return (
-    <div className="empty">
+    <EmptyState>
       <strong>No transactions found</strong>
       {search.page > 1 ? (
         <Button onClick={() => onPageChange(1)}>Return to first page</Button>
@@ -142,6 +134,6 @@ function EmptyResults({
           {search.ignored ? "No ignored transactions match this view." : "Try another account, date range or search."}
         </span>
       )}
-    </div>
+    </EmptyState>
   )
 }

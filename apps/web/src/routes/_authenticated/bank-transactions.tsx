@@ -93,6 +93,10 @@ function RouteComponent() {
       result={transactionsQuery.data}
       isFetching={transactionsQuery.isFetching || optionsQuery.isFetching}
       error={transactionsQuery.error?.message ?? optionsQuery.error?.message ?? null}
+      onRetry={() => {
+        if (transactionsQuery.isError) void transactionsQuery.refetch()
+        if (optionsQuery.isError) void optionsQuery.refetch()
+      }}
       review={{
         attachmentCounts: attachmentCounts.data,
         attachments: attachmentsQuery.data?.items.map((row) => row.attachment) ?? [],

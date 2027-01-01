@@ -3,6 +3,8 @@ import type { ReactNode } from "react"
 import { IconAlertCircle, IconInbox } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 
+import Loader from "./loader"
+
 type StateProps = { children: ReactNode; compact?: boolean }
 
 export function EmptyState({ children, compact }: StateProps) {
@@ -25,5 +27,40 @@ export function LoadError({ children, compact, onRetry }: StateProps & { onRetry
         </Button>
       )}
     </div>
+  )
+}
+
+export function Results({
+  resource,
+  ready,
+  failed,
+  updating,
+  onRetry,
+  children,
+}: {
+  resource: string
+  ready: boolean
+  failed: boolean
+  updating?: boolean
+  onRetry?: () => void
+  children: ReactNode
+}) {
+  if (!ready) {
+    if (failed && !updating) return <LoadError onRetry={onRetry}>Could not load {resource}.</LoadError>
+    return <Loader label={`Loading ${resource}…`} />
+  }
+  return (
+    <>
+      {updating ? (
+        <Loader compact label="Updating…" />
+      ) : (
+        failed && (
+          <LoadError compact onRetry={onRetry}>
+            Could not update {resource}. Showing previously loaded data.
+          </LoadError>
+        )
+      )}
+      {children}
+    </>
   )
 }

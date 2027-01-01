@@ -9,6 +9,7 @@ import { createContext, useContext } from "react"
 import type { CompoundTableColumnComponent } from "@/components/compound-table-helpers"
 
 import { CompoundTable } from "@/components/compound-table"
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 import { Pages } from "@/routes/_authenticated/customers/-components/customer-controls"
@@ -117,7 +118,7 @@ function CashTransactionsTableRoot({ items, children }: CashTransactionsTableRoo
   return (
     <CompoundTable
       items={items}
-      emptyMessage={<span className="opMuted">No cash transactions.</span>}
+      emptyMessage={<EmptyState>No cash transactions.</EmptyState>}
       renderRow={(row, columns) => (
         <CashTransactionRowContext.Provider key={row.id} value={row}>
           <tr {...clickableRow} data-return-row={row.id}>

@@ -149,6 +149,8 @@ function RouteComponent() {
       editCustomersError={editCustomersData.isError}
       result={cashTransactionsQuery.data}
       isFetching={cashTransactionsQuery.isFetching}
+      failed={cashTransactionsQuery.isError}
+      onRetry={() => void cashTransactionsQuery.refetch()}
       customerSearch={customerSearch}
       createCustomerSearch={createCustomerSearch}
       editCustomerSearch={editCustomerSearch}

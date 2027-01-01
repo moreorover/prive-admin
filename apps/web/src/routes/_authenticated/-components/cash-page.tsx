@@ -8,6 +8,7 @@ import { CashTransactionsTable, type CashTransactionRow } from "@/components/cas
 import { CreateCashTransactionDialog } from "@/components/cash-transactions/create-cash-transaction-dialog"
 import { DeleteCashTransactionDialog } from "@/components/cash-transactions/delete-cash-transaction-dialog"
 import { EditCashTransactionDialog } from "@/components/cash-transactions/edit-cash-transaction-dialog"
+import { Results } from "@/components/page-state"
 import { dateRangeError } from "@/lib/date-range-error"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { Entry } from "@/routes/-components/console-fields"
@@ -38,6 +39,8 @@ export function CashPage({
   editCustomersData,
   result,
   isFetching,
+  failed,
+  onRetry,
   customerSearch,
   createCustomerSearch,
   editCustomerSearch,
@@ -71,6 +74,8 @@ export function CashPage({
   editCustomersData: CustomersData | undefined
   result: CashTransactionsData | undefined
   isFetching: boolean
+  failed?: boolean
+  onRetry?: () => void
   customerSearch: string
   createCustomerSearch: string
   editCustomerSearch: string
@@ -114,7 +119,7 @@ export function CashPage({
     <div className="opScreen cashDesk" data-expanded={expanded}>
       <HeadingBar
         title="Cash"
-        count={`${totalCount} transaction${totalCount === 1 ? "" : "s"}`}
+        count={result ? `${totalCount} transaction${totalCount === 1 ? "" : "s"}` : undefined}
         actions={
           <Button onClick={() => setCreateOpen(true)} className="primary">
             {<IconPlus size={14} />}
@@ -206,28 +211,31 @@ export function CashPage({
       </Toolbar>
 
       <div>
-        {isFetching && (
-          <span role="status" className="opMuted">
-            Updating…
-          </span>
-        )}
-        <div className="opTable">
-          <CashTransactionsTable items={result?.items ?? []}>
-            <CashTransactionsTable.Date />
-            <CashTransactionsTable.Customer />
-            <CashTransactionsTable.Description />
-            <CashTransactionsTable.Amount />
-            <CashTransactionsTable.CreatedBy />
-            <CashTransactionsTable.Actions onEdit={setEditing} onDelete={setDeleting} />
-            <CashTransactionsTable.Pagination
-              page={page}
-              pageSize={CASH_TRANSACTIONS_PAGE_SIZE}
-              itemCount={result?.items.length ?? 0}
-              totalCount={totalCount}
-              onChange={onPageChange}
-            />
-          </CashTransactionsTable>
-        </div>
+        <Results
+          resource="cash transactions"
+          ready={!!result}
+          failed={!!failed}
+          updating={isFetching}
+          onRetry={onRetry}
+        >
+          <div className="opTable">
+            <CashTransactionsTable items={result?.items ?? []}>
+              <CashTransactionsTable.Date />
+              <CashTransactionsTable.Customer />
+              <CashTransactionsTable.Description />
+              <CashTransactionsTable.Amount />
+              <CashTransactionsTable.CreatedBy />
+              <CashTransactionsTable.Actions onEdit={setEditing} onDelete={setDeleting} />
+              <CashTransactionsTable.Pagination
+                page={page}
+                pageSize={CASH_TRANSACTIONS_PAGE_SIZE}
+                itemCount={result?.items.length ?? 0}
+                totalCount={totalCount}
+                onChange={onPageChange}
+              />
+            </CashTransactionsTable>
+          </div>
+        </Results>
       </div>
 
       <CreateCashTransactionDialog
