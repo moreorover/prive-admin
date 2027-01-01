@@ -70,11 +70,11 @@
     background: transparent;
     border-color: transparent;
 
-    &:is([data-open], :active):enabled {
+    &:is([data-open], [data-row-pressed]):enabled {
       background: var(--hover);
     }
     @media (hover: hover) and (pointer: fine) {
-      &:hover:enabled {
+      &:is(:hover, :active):enabled {
         background: var(--hover);
       }
     }
@@ -102,8 +102,17 @@
     text-underline-offset: 3px;
   }
 
-  &:active:not(:has(:where(a, button, input, select, textarea, label):not([data-row-action]):is(:active, [data-open]))),
-  &.bookingRow:active {
+  @media (hover: hover) and (pointer: fine) {
+    &:active:not(
+        :has(:where(a, button, input, select, textarea, label):not([data-row-action]):is(:active, [data-open]))
+      ),
+    &.bookingRow:active {
+      background-color: var(--hover);
+      border-radius: var(--control-radius);
+    }
+  }
+  &[data-row-pressed],
+  & :is(button, a)[data-row-pressed] {
     background-color: var(--hover);
     border-radius: var(--control-radius);
   }

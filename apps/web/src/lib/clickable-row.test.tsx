@@ -208,21 +208,32 @@ it("blocks a release click after a fast swipe or long press while preserving nat
     const contact = { identifier: 1, clientX: 77, clientY: y }
     Object.defineProperties(event, {
       timeStamp: { value: timeStamp },
-      touches: { value: type === "touchstart" ? [contact] : [] },
+      touches: { value: type === "touchstart" || type === "touchmove" ? [contact] : [] },
       changedTouches: { value: [contact] },
     })
     return target.dispatchEvent(event)
   }
   try {
     for (const target of [cell, host.querySelector("a")!, host.querySelector("button")!]) {
+      const pressed = () => host.querySelector("[data-row-pressed]")
+      expect(touch(target, "touchstart", 390, 0)).toBe(true)
+      expect(pressed()).toBe(target.matches("button") ? target : host.querySelector("tr"))
+      expect(touch(target, "touchmove", 300, 30)).toBe(true)
+      expect(pressed()).toBeNull()
+      expect(touch(target, "touchend", 390, 60)).toBe(false)
+      touch(target, "touchstart", 390, 70)
+      touch(target, "touchcancel", 390, 80)
+      expect(pressed()).toBeNull()
       // Chrome can deliver a swipe without an intermediate touchmove.
       expect(touch(target, "touchstart", 390, 1)).toBe(true)
       expect(touch(target, "touchend", 206, 2)).toBe(false)
       expect(touch(target, "touchstart", 390, 10)).toBe(true)
       expect(target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }))).toBe(true)
       expect(touch(target, "touchend", 390, 850)).toBe(false)
+      expect(pressed()).toBeNull()
       expect(touch(target, "touchstart", 390, 900)).toBe(true)
       expect(touch(target, "touchend", 393, 960)).toBe(true)
+      expect(pressed()).toBeNull()
     }
     expect(primary).not.toHaveBeenCalled()
     expect(secondary).not.toHaveBeenCalled()

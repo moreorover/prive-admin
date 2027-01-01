@@ -6,6 +6,8 @@ import { Fragment, useState } from "react"
 
 import type { Person } from "@/routes/-data/desk"
 
+import { rowTouch } from "@/lib/clickable-row"
+
 import type { ScheduleViewLevel } from "../-data/calendar-data"
 
 export type AppointmentData = {
@@ -148,7 +150,12 @@ function VisitRows({
               <time>{now.format("HH:mm")}</time>Now
             </div>
           )}
-          <Button data-return-row={a.id} className="calendarEvent" onClick={() => onOpenAppointment(a.id)}>
+          <Button
+            {...rowTouch}
+            data-return-row={a.id}
+            className="calendarEvent"
+            onClick={() => onOpenAppointment(a.id)}
+          >
             <time>{dayjs(a.startsAt).format("HH:mm")}</time>
             <b>{a.client?.name ?? a.name}</b>
             <span>{a.client ? a.name : ""}</span>

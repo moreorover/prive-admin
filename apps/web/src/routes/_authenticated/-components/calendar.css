@@ -141,7 +141,13 @@
       text-underline-offset: 3px;
     }
   }
-  & .calendarEvent:active {
+  @media (hover: hover) and (pointer: fine) {
+    & .calendarEvent:active {
+      background-color: var(--hover);
+      border-radius: var(--control-radius);
+    }
+  }
+  & .calendarEvent[data-row-pressed] {
     background-color: var(--hover);
     border-radius: var(--control-radius);
   }
@@ -274,7 +280,7 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    & .calendarEvent:is(:hover, :focus-visible) {
+    & .calendarEvent:is(:hover, :focus-visible, [data-row-pressed]) {
       background: var(--selected);
     }
     & .calendarEvent :is(span, svg) {

@@ -119,34 +119,59 @@ function moveRowFocus(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-const touches = new WeakMap<HTMLElement, { id: number; x: number; y: number; time: number }>()
+type RowTouch = { id: number; x: number; y: number; time: number; pressed: HTMLElement; moved: boolean }
+const touches = new WeakMap<HTMLElement, RowTouch>()
+
+function clearTouch(row: HTMLElement) {
+  const start = touches.get(row)
+  if (start) {
+    delete start.pressed.dataset.rowPressed
+    touches.delete(row)
+  }
+  return start
+}
+
+function dragged(start: RowTouch, touch: { clientX: number; clientY: number }) {
+  return Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10
+}
+
+// Chrome may retain :active when we cancel a long press. Track contact explicitly.
+export const rowTouch = {
+  onTouchStartCapture(event: TouchEvent<HTMLElement>) {
+    const { currentTarget: row, target, touches: contacts } = event
+    clearTouch(row)
+    if (contacts.length !== 1 || !(target instanceof Element) || !row.contains(target)) return
+    const { identifier, clientX, clientY } = contacts[0]!
+    const action = target.closest<HTMLElement>("button, a")
+    const pressed = action && row.contains(action) && !action.hasAttribute("data-row-action") ? action : row
+    if (!pressed.matches(":disabled, [aria-disabled=true]")) pressed.dataset.rowPressed = ""
+    touches.set(row, { id: identifier, x: clientX, y: clientY, time: event.timeStamp, pressed, moved: false })
+  },
+  onTouchMoveCapture(event: TouchEvent<HTMLElement>) {
+    const start = touches.get(event.currentTarget)
+    const touch = event.changedTouches[0]
+    if (start && touch?.identifier === start.id && dragged(start, touch)) {
+      start.moved = true
+      delete start.pressed.dataset.rowPressed
+    }
+  },
+  onTouchCancelCapture(event: TouchEvent<HTMLElement>) {
+    clearTouch(event.currentTarget)
+  },
+  onTouchEndCapture(event: TouchEvent<HTMLElement>) {
+    const start = clearTouch(event.currentTarget)
+    const end = event.changedTouches[0]
+    if (!start || !end || end.identifier !== start.id || !event.cancelable) return
+    // A fast swipe can generate a click on a different control at the release point.
+    if (start.moved || dragged(start, end) || event.timeStamp - start.time >= 500) event.preventDefault()
+  },
+}
 
 export const selectableRow = {
   "data-row-navigation": "",
   onKeyDownCapture: moveRowFocus,
   onClickCapture: guardRowSelection,
-  onTouchStartCapture(event: TouchEvent<HTMLElement>) {
-    const row = event.currentTarget
-    if (event.touches.length !== 1 || !row.contains(event.target as Node)) {
-      touches.delete(row)
-      return
-    }
-    const { identifier, clientX, clientY } = event.touches[0]!
-    touches.set(row, { id: identifier, x: clientX, y: clientY, time: event.timeStamp })
-  },
-  onTouchCancelCapture(event: TouchEvent<HTMLElement>) {
-    touches.delete(event.currentTarget)
-  },
-  onTouchEndCapture(event: TouchEvent<HTMLElement>) {
-    const start = touches.get(event.currentTarget)
-    touches.delete(event.currentTarget)
-    const end = event.changedTouches[0]
-    if (!start || !end || end.identifier !== start.id || !event.cancelable) return
-    // A fast swipe can generate a click on a different control at the release point.
-    if (Math.hypot(end.clientX - start.x, end.clientY - start.y) > 10 || event.timeStamp - start.time >= 500) {
-      event.preventDefault()
-    }
-  },
+  ...rowTouch,
 }
 
 export const clickableRow = {
