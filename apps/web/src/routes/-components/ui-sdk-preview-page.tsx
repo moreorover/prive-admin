@@ -9,6 +9,7 @@ import dayjs from "dayjs"
 import { lazy, Suspense } from "react"
 
 import Loader from "@/components/loader"
+import { EmptyState, LoadError } from "@/components/page-state"
 import { selectableRow } from "@/lib/clickable-row"
 
 import type { Visit } from "../-data/desk"
@@ -25,6 +26,7 @@ type Props = {
   visits: Visit[]
   loading: boolean
   failed: boolean
+  stale?: boolean
   retry: () => void
   setDate: (date: string) => void
   filters: Filters
@@ -81,6 +83,7 @@ export function UiSdkPreviewPage({
   setDate,
   loading,
   failed,
+  stale,
   retry,
   editor,
   filters,
@@ -110,12 +113,15 @@ export function UiSdkPreviewPage({
 
         {!loading && !failed && <Booking date={date} editor={editor} visits={visits} />}
       </div>
+      {stale && (
+        <LoadError compact onRetry={retry}>
+          Could not update appointments. Showing previously loaded data.
+        </LoadError>
+      )}
       {failed ? (
-        <div className="empty">
-          Could not load appointments.<Button onClick={retry}>Retry</Button>
-        </div>
+        <LoadError onRetry={retry}>Could not load appointments.</LoadError>
       ) : loading ? (
-        <div className="empty">Loading appointments…</div>
+        <Loader label="Loading appointments…" />
       ) : (
         <>
           <div className="dates">
@@ -208,7 +214,7 @@ export function UiSdkPreviewPage({
               </div>
             ))}
             {!rows.length && (
-              <div className="empty">
+              <EmptyState>
                 {text || staff || salon ? (
                   <>
                     No matching appointments.
@@ -217,7 +223,7 @@ export function UiSdkPreviewPage({
                 ) : (
                   "No appointments scheduled for this day."
                 )}
-              </div>
+              </EmptyState>
             )}
           </div>
         </>

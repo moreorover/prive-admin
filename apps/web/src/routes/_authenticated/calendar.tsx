@@ -74,6 +74,7 @@ function RouteComponent() {
       appointmentsData={appointments.data}
       loading={appointments.isPending}
       error={appointments.error?.message}
+      onRetry={() => void appointments.refetch()}
       clientCustomersData={clientCustomersData.data}
       masterCustomersData={masterCustomersData.data}
       salonsData={salonsData.data}

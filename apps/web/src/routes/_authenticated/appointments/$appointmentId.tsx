@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 import { useState } from "react"
 import { useDebounce } from "use-debounce"
 
+import { PageData } from "@/routes/-data/page-data"
 import { trpc } from "@/utils/trpc"
 
 import { useAppointmentPersonnelActions } from "../-actions/appointment-actions"
@@ -130,67 +131,69 @@ function RouteComponent() {
   }
   const active = panel ? actions[panel.kind] : null
   return (
-    <AppointmentDetailPage
-      financeTotals={isAdmin ? finance.data?.totals : undefined}
-      availabilityMessage={
-        availability.isError
-          ? "Could not check availability. Close and reopen to retry."
-          : availability.isLoading
-            ? "Checking availability…"
-            : undefined
-      }
-      busy={
-        new Set(
-          otherVisits
-            .filter(
-              (v) =>
-                v.master.id === detailData.appointment?.master.id &&
-                day + "T" + v.time !== dayjs(detailData.appointment?.startsAt).format("YYYY-MM-DDTHH:mm"),
-            )
-            .map((v) => v.time),
-        )
-      }
-      onDateChange={setDate}
-      conflicts={
-        new Set(
-          otherVisits
-            .filter((v) => v.time === dayjs(detailData.appointment?.startsAt).format("HH:mm"))
-            .map((v) => v.master.id),
-        )
-      }
-      isAdmin={isAdmin}
-      panel={panel}
-      onPanel={(next) => {
-        if (next) actions[next.kind].reset()
-        changePanel(next)
-      }}
-      search={changeMasterOpen ? masterSearch : pickPersonnelSearch}
-      onSearch={changeMasterOpen ? setMasterSearch : setPickPersonnelSearch}
-      options={changeMasterOpen ? masters.data?.items : people.data?.items}
-      optionsError={changeMasterOpen ? masters.isError : people.isError}
-      pending={!!active?.isPending}
-      error={active?.error?.message}
-      detailData={detailData}
-      onCreateHairAssigned={createHairAssigned.mutate}
-      onUpdateHairAssigned={(values) => updateHairAssigned.mutate(values)}
-      onDeleteHairAssigned={(id) => {
-        deleteHairAssigned.mutate({ id })
-      }}
-      onCreateTransaction={createTransaction.mutate}
-      onUpdateTransaction={(values) => updateTransaction.mutate(values)}
-      onDeleteTransaction={(id) => {
-        deleteTransaction.mutate({ id })
-      }}
-      onUpdateAppointment={(values) => updateAppointment.mutate(values)}
-      onUpdateMaster={(values) => updateAppointment.mutate(values)}
-      onLinkPersonnel={(values) => {
-        unlinkPersonnel.reset()
-        linkPersonnel.mutate(values)
-      }}
-      onRemovePersonnel={(personnelId) => {
-        linkPersonnel.reset()
-        unlinkPersonnel.mutate({ appointmentId, personnelId })
-      }}
-    />
+    <PageData resource="appointment" queries={detailData.pageQueries}>
+      <AppointmentDetailPage
+        financeTotals={isAdmin ? finance.data?.totals : undefined}
+        availabilityMessage={
+          availability.isError
+            ? "Could not check availability. Close and reopen to retry."
+            : availability.isLoading
+              ? "Checking availability…"
+              : undefined
+        }
+        busy={
+          new Set(
+            otherVisits
+              .filter(
+                (v) =>
+                  v.master.id === detailData.appointment?.master.id &&
+                  day + "T" + v.time !== dayjs(detailData.appointment?.startsAt).format("YYYY-MM-DDTHH:mm"),
+              )
+              .map((v) => v.time),
+          )
+        }
+        onDateChange={setDate}
+        conflicts={
+          new Set(
+            otherVisits
+              .filter((v) => v.time === dayjs(detailData.appointment?.startsAt).format("HH:mm"))
+              .map((v) => v.master.id),
+          )
+        }
+        isAdmin={isAdmin}
+        panel={panel}
+        onPanel={(next) => {
+          if (next) actions[next.kind].reset()
+          changePanel(next)
+        }}
+        search={changeMasterOpen ? masterSearch : pickPersonnelSearch}
+        onSearch={changeMasterOpen ? setMasterSearch : setPickPersonnelSearch}
+        options={changeMasterOpen ? masters.data?.items : people.data?.items}
+        optionsError={changeMasterOpen ? masters.isError : people.isError}
+        pending={!!active?.isPending}
+        error={active?.error?.message}
+        detailData={detailData}
+        onCreateHairAssigned={createHairAssigned.mutate}
+        onUpdateHairAssigned={(values) => updateHairAssigned.mutate(values)}
+        onDeleteHairAssigned={(id) => {
+          deleteHairAssigned.mutate({ id })
+        }}
+        onCreateTransaction={createTransaction.mutate}
+        onUpdateTransaction={(values) => updateTransaction.mutate(values)}
+        onDeleteTransaction={(id) => {
+          deleteTransaction.mutate({ id })
+        }}
+        onUpdateAppointment={(values) => updateAppointment.mutate(values)}
+        onUpdateMaster={(values) => updateAppointment.mutate(values)}
+        onLinkPersonnel={(values) => {
+          unlinkPersonnel.reset()
+          linkPersonnel.mutate(values)
+        }}
+        onRemovePersonnel={(personnelId) => {
+          linkPersonnel.reset()
+          unlinkPersonnel.mutate({ appointmentId, personnelId })
+        }}
+      />
+    </PageData>
   )
 }

@@ -7,6 +7,7 @@ import { lazy, Suspense, useState, useEffect, type ComponentProps } from "react"
 import type { Person } from "@/routes/-data/desk"
 
 import Loader from "@/components/loader"
+import { LoadError } from "@/components/page-state"
 
 import type { ScheduleViewLevel } from "../-data/calendar-data"
 
@@ -54,6 +55,7 @@ export function CalendarPage({
   appointmentsData,
   loading,
   error,
+  onRetry,
   clientCustomersData,
   masterCustomersData,
   salonsData,
@@ -76,6 +78,7 @@ export function CalendarPage({
   appointmentsData: AppointmentData["items"] | undefined
   loading: boolean
   error?: string
+  onRetry?: () => void
   clientCustomersData: OptionData | undefined
   masterCustomersData: OptionData | undefined
   salonsData: OptionData | undefined
@@ -120,12 +123,13 @@ export function CalendarPage({
   }, [])
   const today = now.format("YYYY-MM-DD")
   const count = filtered.length
+  const unavailable = Boolean(error && !appointmentsData)
   const filterActive = !!(salon || stylist)
   return (
     <div className="opScreen calendar">
       <div className="pageHeading agendaTitle">
         <h1>Calendar</h1>
-        <Button className="primary" onClick={() => openCreate(date)}>
+        <Button className="primary" disabled={loading || unavailable} onClick={() => openCreate(date)}>
           <IconPlus size={16} />
           New appointment
         </Button>
@@ -146,7 +150,7 @@ export function CalendarPage({
       <CalendarSummary
         count={count}
         loading={loading}
-        error={error}
+        error={unavailable ? error : undefined}
         filterActive={filterActive}
         onClear={() => {
           setStylist(undefined)
@@ -156,9 +160,8 @@ export function CalendarPage({
         date={date}
         openCreate={openCreate}
       />
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : (
+      <ScheduleFailure error={error} cached={!!appointmentsData} onRetry={onRetry} />
+      {!unavailable && (
         <div className="calendarGrid" data-view={view} aria-busy={loading}>
           {view === "month" && (
             <>
@@ -246,10 +249,19 @@ function CalendarSummary({
               : count + " appointments"}
       </span>
       {filterActive && <Button onClick={onClear}>Clear filters</Button>}
-      {view === "day" && <QuickBook date={date} loading={loading} onBook={openCreate} />}
+      {view === "day" && <QuickBook date={date} loading={loading || !!error} onBook={openCreate} />}
       <Link to="/appointments" search={{ date }}>
         Daily appointments <IconArrowUpRight size={14} />
       </Link>
     </div>
+  )
+}
+
+function ScheduleFailure({ error, cached, onRetry }: { error?: string; cached: boolean; onRetry?: () => void }) {
+  if (!error) return null
+  return (
+    <LoadError compact={cached} onRetry={onRetry}>
+      {cached ? "Could not update appointments. Showing previously loaded data." : "Could not load appointments."}
+    </LoadError>
   )
 }

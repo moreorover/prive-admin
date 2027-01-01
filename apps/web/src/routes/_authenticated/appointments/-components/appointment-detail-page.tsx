@@ -19,7 +19,7 @@ import { AppointmentPeopleSection, CustomerLink } from "./appointment-people-sec
 import { DetailLedger } from "./detail-ledger"
 import "./appointment-detail.css"
 
-type AppointmentDetailData = ReturnType<typeof useAppointmentDetailData>
+type AppointmentDetailData = Omit<ReturnType<typeof useAppointmentDetailData>, "pageQueries">
 export type Customer = { id: string; name: string }
 export type DetailPanel =
   | { kind: "master" | "people" | "edit" | "assign" }
@@ -71,7 +71,7 @@ export function AppointmentDetailPage(props: DetailProps) {
               Appointments
             </BackLink>
             <div className="visitTitle">
-              <h1>{a?.name ?? "Appointment unavailable"}</h1>
+              <h1 role={a ? undefined : "alert"}>{a?.name ?? "Appointment unavailable"}</h1>
               {a && (
                 <div className="visitDate">
                   <IconCalendarEvent size={19} />

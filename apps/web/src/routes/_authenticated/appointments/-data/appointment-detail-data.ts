@@ -87,7 +87,8 @@ export function useAppointmentDetailData({
   const hairAssignedQueryOptions = appointmentHairAssignedQueryOptions(appointmentId)
   const transactionsQueryOptions = appointmentTransactionsQueryOptions(appointmentId)
 
-  const { data: appointment } = useQuery(appointmentQueryOptions)
+  const appointmentQuery = useQuery(appointmentQueryOptions)
+  const appointment = appointmentQuery.data
   const {
     data: availableHairOrdersData,
     isError: ordersError,
@@ -96,14 +97,10 @@ export function useAppointmentDetailData({
     ...availableHairOrdersQueryOptions,
     enabled: availableHairOrdersEnabled,
   })
-  const { data: hairAssignedData, isLoading: hairLoading } = useQuery({
-    ...hairAssignedQueryOptions,
-    throwOnError: true,
-  })
-  const { data: transactionsData, isLoading: transactionsLoading } = useQuery({
-    ...transactionsQueryOptions,
-    throwOnError: true,
-  })
+  const hairAssignedQuery = useQuery(hairAssignedQueryOptions)
+  const { data: hairAssignedData, isLoading: hairLoading } = hairAssignedQuery
+  const transactionsQuery = useQuery(transactionsQueryOptions)
+  const { data: transactionsData, isLoading: transactionsLoading } = transactionsQuery
   const { data: userSettings } = useQuery(trpc.userSettings.get.queryOptions())
 
   const hairAssigned = (hairAssignedData ?? []) as HairAssignedRow[]
@@ -114,6 +111,7 @@ export function useAppointmentDetailData({
     userSettings && isCurrency(userSettings.preferredCurrency) ? userSettings.preferredCurrency : "EUR"
 
   return {
+    pageQueries: [appointmentQuery, hairAssignedQuery, transactionsQuery],
     appointment,
     ordersError,
     hairLoading,

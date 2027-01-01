@@ -57,7 +57,7 @@ function RouteComponent() {
       date={date}
       visits={week.data ?? []}
       loading={week.isPending}
-      failed={week.isError && !draft}
+      {...scheduleFailure(week.isError, !!week.data, !!draft)}
       retry={() => void week.refetch()}
       setDate={(next) => {
         setDraft(undefined)
@@ -89,4 +89,8 @@ function RouteComponent() {
       }}
     />
   )
+}
+
+function scheduleFailure(failed: boolean, cached: boolean, editing: boolean) {
+  return { failed: failed && !cached && !editing, stale: failed && cached }
 }

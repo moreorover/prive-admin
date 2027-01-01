@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
+import Loader from "@/components/loader"
+import { EmptyState } from "@/components/page-state"
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 
@@ -52,9 +54,9 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
           </Button>
         </div>
         {d.transactionsLoading ? (
-          <div className="detailLine">Loading transactions…</div>
+          <Loader compact label="Loading transactions…" />
         ) : !d.txRows.length ? (
-          <div className="detailLine">No transactions recorded.</div>
+          <EmptyState compact>No transactions recorded.</EmptyState>
         ) : (
           <table aria-label="Transactions">
             <thead>
@@ -121,9 +123,9 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
           </Button>
         </div>
         {d.hairLoading ? (
-          <div className="detailLine">Loading assignments…</div>
+          <Loader compact label="Loading assignments…" />
         ) : !d.hairAssigned.length ? (
-          <div className="detailLine">No hair assigned.</div>
+          <EmptyState compact>No hair assigned.</EmptyState>
         ) : (
           <table aria-label="Hair assigned" className="visitHair">
             <thead>
