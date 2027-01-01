@@ -37,8 +37,7 @@
     justify-self: start;
   }
   & .visitTitle,
-  & .visitDate,
-  & .visitPerson {
+  & .visitDate {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -77,7 +76,7 @@
     gap: 4px;
     justify-content: center;
   }
-  & .visitPersonnel .visitPerson {
+  & .visitPersonnel a {
     min-height: var(--control-size);
   }
   & .visitSummary dt,
@@ -95,11 +94,6 @@
     font-size: 13px;
     font-weight: 550;
   }
-  & .visitPerson button {
-    flex: none;
-    color: var(--muted);
-  }
-
   & .visitRecords {
     container: records / inline-size;
     min-width: 0;
@@ -405,4 +399,13 @@
   .desk .details .visitLedger .net {
     padding-inline-end: 108px;
   }
+}
+.desk .transactionRecipient {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+.desk .transactionRecipient strong {
+  color: var(--ink);
+  font-size: 15px;
 }

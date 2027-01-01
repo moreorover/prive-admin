@@ -95,9 +95,8 @@ describe("AppointmentDetailPage", () => {
       for (const [ref, panel] of [
         ["Edit appointment", { kind: "edit" }],
         ["Change master", { kind: "master" }],
-        ["Pick personnel", { kind: "people" }],
-        ["New transaction for Master One", { kind: "newTx", customer: appointment.master }],
-        ["New transaction for Client One", { kind: "newTx", customer: appointment.client }],
+        ["Manage personnel", { kind: "people" }],
+        ["New transaction", { kind: "newTx" }],
         ["Assign hair", { kind: "assign" }],
       ] as const) {
         expect((await agent.act({ steps: [{ ref, action: "press" }] })).ok).toBe(true)

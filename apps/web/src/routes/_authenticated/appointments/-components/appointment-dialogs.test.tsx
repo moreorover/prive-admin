@@ -33,8 +33,11 @@ function openPanel(panel: DetailPanel) {
     id: "booking",
     client: customer,
     salon: customer,
-    master: customer,
-    personnel: [],
+    master: { id: "master", name: "Alex" },
+    personnel: [
+      { personnelId: "staff", personnel: { name: "Jo" } },
+      { personnelId: "staff2", personnel: { name: "Taylor" } },
+    ],
     name: "Visit",
     startsAt: "2026-08-01T10:00:00.000Z",
   } as unknown as NonNullable<DetailProps["detailData"]["appointment"]>
@@ -79,14 +82,28 @@ function openPanel(panel: DetailPanel) {
   }
 }
 
-it("creates a signed transaction for the selected customer in minor units", async () => {
-  const modal = openPanel({ kind: "newTx", customer })
+it.each([
+  ["Customer · Client", "customer"],
+  ["Alex · Master", "master"],
+  ["Jo · Personnel", "staff"],
+  ["Taylor · Personnel", "staff2"],
+])("requires an explicit recipient and saves the ID for %s", async (label, id) => {
+  const modal = openPanel({ kind: "newTx" })
   try {
     await modal.fill("Amount", "-21.06")
+    expect(document.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true)
+    document.querySelector("form")!.requestSubmit()
+    expect(modal.save).not.toHaveBeenCalled()
+    modal.click("Select participant")
+    await vi.waitFor(() => expect(document.querySelectorAll('[role="option"]')).toHaveLength(4))
+    const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      (el) => el.textContent.trim() === label,
+    )
+    flushSync(() => option!.click())
     modal.click("Create transaction")
     expect(modal.save).toHaveBeenCalledWith({
       appointmentId: "booking",
-      customerId: "customer",
+      customerId: id,
       amount: -2106,
       currency: "EUR",
       name: null,
@@ -136,6 +153,19 @@ it("links the chosen order to this appointment and client", async () => {
     flushSync(() => document.querySelector<HTMLElement>('[role="option"]')!.click())
     modal.click("Assign hair")
     expect(modal.save).toHaveBeenCalledWith({ appointmentId: "booking", clientId: "customer", hairOrderId: "order" })
+  } finally {
+    modal.close()
+  }
+})
+
+it.each([
+  ["customer", "Customer · Client"],
+  ["previous", "Customer · No longer assigned"],
+])("keeps the original recipient %s visible and read-only when editing", (id, label) => {
+  const modal = openPanel({ kind: "editTx", row: { ...transaction, customerId: id, customer: { ...customer, id } } })
+  try {
+    expect(document.querySelector(".transactionRecipient strong")?.textContent).toBe(label)
+    expect(document.querySelector('[aria-label="Transaction for"]')).toBeNull()
   } finally {
     modal.close()
   }

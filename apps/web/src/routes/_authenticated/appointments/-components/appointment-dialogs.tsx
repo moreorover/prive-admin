@@ -20,12 +20,13 @@ import type { DetailProps, DetailPanel } from "./appointment-detail-page"
 import { HairForm } from "../../-components/hair-sale-form"
 import { Choice } from "../../../-components/desk-choice"
 import { EditAppointmentForm } from "./appointment-edit-modals"
+import { appointmentParticipants } from "./appointment-participants"
 import { PickPersonnelModal } from "./pick-personnel-modal"
 type Props = DetailProps & { appointment: NonNullable<DetailProps["detailData"]["appointment"]>; panel: DetailPanel }
 const titles = {
   edit: "Edit appointment",
   master: "Change master",
-  people: "Pick personnel",
+  people: "Manage personnel",
   assign: "Assign hair",
   editHair: "Edit hair assignment",
   deleteHair: "Delete hair assignment",
@@ -46,13 +47,8 @@ function deletionDescription(panel: Extract<DetailPanel, { row: unknown }>, clie
 }
 
 function dialogDescription(panel: DetailPanel, a: Props["appointment"]) {
-  return panel.kind === "newTx"
-    ? panel.customer.name
-    : panel.kind === "editTx"
-      ? (panel.row.customer?.name ?? a.name)
-      : panel.kind === "master"
-        ? "Current master · " + a.master.name
-        : a.client.name + " · " + a.salon.name
+  if (panel.kind === "newTx" || panel.kind === "editTx") return a.name
+  return panel.kind === "master" ? "Current master · " + a.master.name : a.client.name + " · " + a.salon.name
 }
 
 export function AppointmentDialogs(props: Props) {
@@ -116,6 +112,10 @@ function TransactionForm({
   onPanel,
 }: Props) {
   const row = panel.kind === "editTx" ? panel.row : null
+  const participants = appointmentParticipants(a)
+  const choices = Array.from(participants.values(), ({ id, name, role }) => ({ id, name: name + " · " + role }))
+  const [recipientId, setRecipientId] = useState("")
+  const recipient = choices.find((option) => option.id === recipientId)
   const [name, setName] = useState(row?.name ?? "")
   const [notes, setNotes] = useState(row?.notes ?? "")
   const [amount, setAmount] = useState(row ? formatMinor(row.amount, row.currency).slice(1) : "")
@@ -133,10 +133,31 @@ function TransactionForm({
         e.preventDefault()
         if (!result.success || pending) return
         if (row) onUpdateTransaction({ ...result.data, id: row.id })
-        else if (panel.kind === "newTx")
-          onCreateTransaction({ ...result.data, appointmentId: a.id, customerId: panel.customer.id })
+        else if (panel.kind === "newTx" && recipient)
+          onCreateTransaction({ ...result.data, appointmentId: a.id, customerId: recipient.id })
       }}
     >
+      {row ? (
+        <div className="transactionRecipient">
+          <span>Transaction for</span>
+          <strong>
+            {row.customer
+              ? row.customer.name + " · " + (participants.get(row.customer.id)?.role ?? "No longer assigned")
+              : "Unknown participant"}
+          </strong>
+        </div>
+      ) : (
+        <Field>
+          <FieldLabel>Transaction for</FieldLabel>
+          <Choice
+            label="Transaction for"
+            placeholder="Select participant"
+            options={choices}
+            value={recipient}
+            change={(option) => setRecipientId(option.id)}
+          />
+        </Field>
+      )}
       <Field>
         <FieldLabel>Name</FieldLabel>
         <Input name="name" value={name} onValueChange={setName} />
@@ -161,7 +182,7 @@ function TransactionForm({
       </Field>
       <FormActions
         pending={pending}
-        disabled={!result.success}
+        disabled={!result.success || (!row && !recipient)}
         label={row ? "Save changes" : "Create transaction"}
         onClose={() => onPanel(null)}
       />

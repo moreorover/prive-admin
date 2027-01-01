@@ -7,6 +7,7 @@ import { formatMinor } from "@/lib/currency"
 
 import type { DetailProps } from "./appointment-detail-page"
 
+import { appointmentParticipants } from "./appointment-participants"
 import { CustomerLink } from "./appointment-people-section"
 
 const hairMetrics = ["Weight", "Sold for", "Per gram", "Profit"]
@@ -26,16 +27,14 @@ function Actions({ label, edit, remove }: { label: string; edit: () => void; rem
 export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailProps) {
   const a = d.appointment
   if (!a) return null
+  const participants = appointmentParticipants(a)
   const totals = financeTotals ?? Array.from(d.totalsByCurrency, ([currency, total]) => ({ currency, total }))
   return (
     <div className="visitLedger">
       <article>
         <div className="detailLine">
           <h2>Transactions</h2>
-          <Button
-            aria-label={"New transaction for " + a.client.name}
-            onClick={() => onPanel({ kind: "newTx", customer: a.client })}
-          >
+          <Button onClick={() => onPanel({ kind: "newTx" })}>
             <IconPlus size={15} />
             New transaction
           </Button>
@@ -48,7 +47,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
           <table aria-label="Transactions">
             <thead>
               <tr>
-                <th>Customer</th>
+                <th>Participant</th>
                 <th>Transaction</th>
                 <th className="metric">Amount</th>
                 <th aria-label="Actions" />
@@ -59,7 +58,16 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
                 const label = row.name || row.customer?.name || "Transaction"
                 return (
                   <tr key={row.id}>
-                    <td>{row.customer ? <CustomerLink customer={row.customer} /> : "—"}</td>
+                    <td>
+                      {row.customer ? (
+                        <>
+                          <CustomerLink customer={row.customer} />
+                          <small>{participants.get(row.customer.id)?.role ?? "No longer assigned"}</small>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td>
                       {row.name || "Transaction"}
                       {row.notes && <small className="note">{row.notes}</small>}

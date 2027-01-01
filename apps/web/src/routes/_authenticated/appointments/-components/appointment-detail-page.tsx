@@ -20,7 +20,7 @@ type AppointmentDetailData = ReturnType<typeof useAppointmentDetailData>
 export type Customer = { id: string; name: string }
 export type DetailPanel =
   | { kind: "master" | "people" | "edit" | "assign" }
-  | { kind: "newTx"; customer: Customer }
+  | { kind: "newTx" }
   | { kind: "editTx" | "deleteTx"; row: AppointmentDetailData["txRows"][number] }
   | { kind: "editHair" | "deleteHair"; row: HairAssignedRow }
 export type DetailProps = {

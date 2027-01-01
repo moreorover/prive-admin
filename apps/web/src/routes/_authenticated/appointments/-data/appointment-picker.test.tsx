@@ -91,8 +91,8 @@ it("keeps the selection pending and reopens empty after a successful assignment"
         </LocaleProvider>
       </QueryClientProvider>,
     )
-    await vi.waitFor(() => expect(button("Pick")).toBeDefined())
-    button("Pick")!.click()
+    await vi.waitFor(() => expect(button("Manage")).toBeDefined())
+    button("Manage")!.click()
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Select Alice"]')).toBeTruthy())
     document.querySelector<HTMLInputElement>('[aria-label="Select Alice"]')!.click()
     await vi.waitFor(() => expect(button("Confirm")?.disabled).toBe(false))
@@ -104,7 +104,7 @@ it("keeps the selection pending and reopens empty after a successful assignment"
     completeLink(Response.json([{ result: { data: null } }]))
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Select Alice"]')).toBeNull())
     await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull())
-    button("Pick")!.click()
+    button("Manage")!.click()
     await vi.waitFor(() => expect(button("Confirm")?.disabled).toBe(true))
     expect(document.querySelector('[aria-label="Select Alice"]')).toBeNull()
   } finally {
