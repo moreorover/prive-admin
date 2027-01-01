@@ -409,3 +409,20 @@
   color: var(--ink);
   font-size: 15px;
 }
+.desk .assignedPerson {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
+.desk .assignedPerson + .assignedPerson {
+  border-top: 1px solid var(--line);
+}
+.desk .assignedPerson .removeAssignment {
+  flex: none;
+  color: var(--negative);
+  border-color: transparent;
+  padding-inline: 8px;
+}

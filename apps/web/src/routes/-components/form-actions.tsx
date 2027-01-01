@@ -5,16 +5,18 @@ export function FormActions({
   disabled,
   onClose,
   label = "Save changes",
+  cancelLabel = "Cancel",
 }: {
   pending: boolean
   disabled?: boolean
   onClose: () => void
   label?: string
+  cancelLabel?: string
 }) {
   return (
     <footer>
       <Button type="button" disabled={pending} onClick={onClose}>
-        Cancel
+        {cancelLabel}
       </Button>
       <Button className="primary" type="submit" disabled={disabled || pending}>
         {pending ? "Saving…" : label}

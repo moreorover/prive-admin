@@ -31,6 +31,7 @@ vi.mock("@/utils/trpc", () => ({
         queryKey: () => ["appointments", "get"],
         queryOptions: ({ id }: { id: string }) => ({ queryKey: ["appointments", "get", id] }),
       },
+      unlinkPersonnel: { mutationOptions: () => ({ mutationKey: ["appointments", "unlinkPersonnel"] }) },
       linkPersonnel: { mutationOptions: () => ({ mutationKey: ["appointments", "linkPersonnel"] }) },
       list: {
         queryKey: () => ["appointments", "list"],
@@ -81,6 +82,18 @@ describe("appointment actions", () => {
     ]) {
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey })
     }
+  })
+
+  it("refreshes membership and customer histories after removal", async () => {
+    const { useAppointmentPersonnelActions } = await import("./appointment-actions")
+    useAppointmentPersonnelActions({ appointmentId: "appointment-1" })
+    const remove = mutationOptions.find(
+      (options) => (options as { mutationKey?: string[] }).mutationKey?.at(-1) === "unlinkPersonnel",
+    ) as { onSuccess: () => Promise<void> }
+    await remove.onSuccess()
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["appointments", "get", "appointment-1"] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "appointments", "list"] })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["customers", "summary"] })
   })
 
   it("keeps the existing master update action available", async () => {

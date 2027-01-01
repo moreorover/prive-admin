@@ -1,3 +1,11 @@
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@ui-sdk/react/alert-dialog"
 import { Button } from "@ui-sdk/react/button"
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
@@ -17,6 +25,7 @@ export function PickPersonnelModal({
   onPanel,
   onUpdateMaster,
   onLinkPersonnel,
+  onRemovePersonnel,
   panel,
   availabilityMessage,
   conflicts,
@@ -25,8 +34,7 @@ export function PickPersonnelModal({
   if (!a) return null
   const master = panel?.kind === "master"
   const invalid =
-    !selected.length ||
-    (master && (!!availabilityMessage || selected[0]?.id === a.master.id || conflicts?.has(selected[0]!.id)))
+    !selected.length || (master && unavailableMaster(selected[0]!.id, a.master.id, availabilityMessage, conflicts))
   const choices = options?.filter((o) => master || !a.personnel.some((p) => p.personnelId === o.id))
   return (
     <form
@@ -37,14 +45,7 @@ export function PickPersonnelModal({
         else onLinkPersonnel({ appointmentId: a.id, personnelIds: selected.map((p) => p.id) })
       }}
     >
-      {!master && a.personnel.length > 0 && (
-        <div>
-          <strong>Assigned personnel</strong>
-          {a.personnel.map((p) => (
-            <div key={p.personnelId}>{p.personnel.name}</div>
-          ))}
-        </div>
-      )}
+      {!master && <AssignedPersonnel people={a.personnel} pending={pending} onRemovePersonnel={onRemovePersonnel} />}
       <Field>
         <FieldLabel>{master ? "Find master" : "Find personnel to add"}</FieldLabel>
         <Input name="search" type="search" value={search} onValueChange={onSearch} />
@@ -60,7 +61,13 @@ export function PickPersonnelModal({
       />
       {options?.length === 100 && <small>Showing the first 100 matches. Refine your search.</small>}
       {master && availabilityMessage && <span role="status">{availabilityMessage}</span>}
-      <FormActions pending={pending} disabled={invalid} label="Confirm" onClose={() => onPanel(null)} />
+      <FormActions
+        pending={pending}
+        disabled={invalid}
+        label={master ? "Confirm" : "Add selected"}
+        cancelLabel={master || selected.length ? "Cancel" : "Close"}
+        onClose={() => onPanel(null)}
+      />
     </form>
   )
 }
@@ -118,4 +125,65 @@ function PersonChoices({
               })}
     </div>
   )
+}
+
+function RemoveAssignment({ name, pending, remove }: { name: string; pending: boolean; remove: () => void }) {
+  return (
+    <AlertDialog
+      onOpenChange={(open, details) => {
+        if (!open && !pending && details.returnValue === "confirm") remove()
+      }}
+    >
+      <AlertDialogTrigger
+        className="removeAssignment"
+        type="button"
+        disabled={pending}
+        aria-label={"Remove " + name + " from appointment"}
+      >
+        Remove
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>Remove from personnel?</AlertDialogTitle>
+        <AlertDialogDescription>
+          {name} will leave the personnel list for this appointment. Other roles, existing transactions and totals will
+          stay unchanged.
+        </AlertDialogDescription>
+        <footer>
+          <AlertDialogClose type="button">Cancel</AlertDialogClose>
+          <AlertDialogClose
+            type="button"
+            className="danger"
+            value="confirm"
+            data-agent-confirm={"Remove " + name + " from appointment"}
+          >
+            Remove
+          </AlertDialogClose>
+        </footer>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+function AssignedPersonnel({
+  people,
+  pending,
+  onRemovePersonnel,
+}: Pick<DetailProps, "pending" | "onRemovePersonnel"> & {
+  people: NonNullable<DetailProps["detailData"]["appointment"]>["personnel"]
+}) {
+  if (!people.length) return null
+  return (
+    <div>
+      <strong>Assigned personnel</strong>
+      {people.map((p) => (
+        <div key={p.personnelId} className="assignedPerson">
+          <span>{p.personnel.name}</span>
+          <RemoveAssignment name={p.personnel.name} pending={pending} remove={() => onRemovePersonnel(p.personnelId)} />
+        </div>
+      ))}
+    </div>
+  )
+}
+function unavailableMaster(id: string, current: string, availabilityMessage?: string, conflicts?: Set<string>) {
+  return !!availabilityMessage || id === current || conflicts?.has(id)
 }

@@ -47,6 +47,7 @@ export type DetailProps = {
   onDeleteTransaction: (id: string) => void
   onUpdateAppointment: (values: { id: string; name: string; startsAt: string }) => void
   onUpdateMaster: (values: { id: string; masterId: string }) => void
+  onRemovePersonnel: (personnelId: string) => void
   onLinkPersonnel: (values: { appointmentId: string; personnelIds: string[] }) => void
 }
 export function AppointmentDetailPage(props: DetailProps) {

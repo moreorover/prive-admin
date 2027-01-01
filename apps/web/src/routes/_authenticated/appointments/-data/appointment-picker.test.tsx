@@ -95,8 +95,8 @@ it("keeps the selection pending and reopens empty after a successful assignment"
     button("Manage")!.click()
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Select Alice"]')).toBeTruthy())
     document.querySelector<HTMLInputElement>('[aria-label="Select Alice"]')!.click()
-    await vi.waitFor(() => expect(button("Confirm")?.disabled).toBe(false))
-    button("Confirm")!.click()
+    await vi.waitFor(() => expect(button("Add selected")?.disabled).toBe(false))
+    button("Add selected")!.click()
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(document.querySelector<HTMLInputElement>('[aria-label="Select Alice"]')?.getAttribute("aria-checked")).toBe(
       "true",
@@ -105,7 +105,7 @@ it("keeps the selection pending and reopens empty after a successful assignment"
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Select Alice"]')).toBeNull())
     await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull())
     button("Manage")!.click()
-    await vi.waitFor(() => expect(button("Confirm")?.disabled).toBe(true))
+    await vi.waitFor(() => expect(button("Add selected")?.disabled).toBe(true))
     expect(document.querySelector('[aria-label="Select Alice"]')).toBeNull()
   } finally {
     root.unmount()

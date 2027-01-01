@@ -59,6 +59,7 @@ function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailP
     onDeleteTransaction: () => {},
     onUpdateAppointment: () => {},
     onUpdateMaster: () => {},
+    onRemovePersonnel: () => {},
     onLinkPersonnel: () => {},
   } satisfies ComponentProps<typeof AppointmentDetailPage>
 

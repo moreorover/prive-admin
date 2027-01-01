@@ -61,6 +61,7 @@ function openPanel(panel: DetailPanel) {
     onUpdateHairAssigned: save,
     onCreateHairAssigned: save,
     onUpdateMaster: save,
+    onRemovePersonnel: save,
     onUpdateAppointment: save,
   } as unknown as DetailProps & { appointment: typeof appointment; panel: DetailPanel }
   flushSync(() => root.render(<AppointmentDialogs {...props} />))
@@ -166,6 +167,25 @@ it.each([
   try {
     expect(document.querySelector(".transactionRecipient strong")?.textContent).toBe(label)
     expect(document.querySelector('[aria-label="Transaction for"]')).toBeNull()
+  } finally {
+    modal.close()
+  }
+})
+
+it("removes only the chosen personnel assignment after explicit confirmation", async () => {
+  const modal = openPanel({ kind: "people" })
+  try {
+    const trigger = document.querySelector<HTMLButtonElement>('[aria-label="Remove Taylor from appointment"]')!
+    flushSync(() => trigger.click())
+    const alert = () => document.querySelector('[role="alertdialog"]')
+    expect(alert()?.textContent).toContain("Taylor")
+    expect(alert()?.textContent).toContain("transactions and totals will stay unchanged")
+    flushSync(() => alert()!.querySelector<HTMLButtonElement>("footer button")!.click())
+    expect(modal.save).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(alert()).toBeNull())
+    flushSync(() => trigger.click())
+    flushSync(() => alert()!.querySelector<HTMLButtonElement>(".danger")!.click())
+    expect(modal.save).toHaveBeenCalledExactlyOnceWith("staff2")
   } finally {
     modal.close()
   }

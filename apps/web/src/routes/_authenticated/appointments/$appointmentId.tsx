@@ -111,7 +111,7 @@ function RouteComponent() {
     onDeleted: changePanel,
     onUpdated: changePanel,
   })
-  const { updateAppointment, linkPersonnel } = useAppointmentPersonnelActions({
+  const { updateAppointment, linkPersonnel, unlinkPersonnel, personnelChanges } = useAppointmentPersonnelActions({
     appointmentId,
     onPersonnelLinked: changePanel,
     onAppointmentUpdated: changePanel,
@@ -120,7 +120,7 @@ function RouteComponent() {
   const actions = {
     edit: updateAppointment,
     master: updateAppointment,
-    people: linkPersonnel,
+    people: personnelChanges,
     newTx: createTransaction,
     editTx: updateTransaction,
     deleteTx: deleteTransaction,
@@ -183,7 +183,14 @@ function RouteComponent() {
       }}
       onUpdateAppointment={(values) => updateAppointment.mutate(values)}
       onUpdateMaster={(values) => updateAppointment.mutate(values)}
-      onLinkPersonnel={(values) => linkPersonnel.mutate(values)}
+      onLinkPersonnel={(values) => {
+        unlinkPersonnel.reset()
+        linkPersonnel.mutate(values)
+      }}
+      onRemovePersonnel={(personnelId) => {
+        linkPersonnel.reset()
+        unlinkPersonnel.mutate({ appointmentId, personnelId })
+      }}
     />
   )
 }

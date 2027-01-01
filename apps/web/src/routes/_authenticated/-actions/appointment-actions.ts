@@ -75,17 +75,39 @@ export function useAppointmentPersonnelActions({
     onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 
+  async function refreshAssignments() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: appointmentQueryKey }),
+      queryClient.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() }),
+    ])
+  }
   const linkPersonnel = useMutation({
     ...trpc.appointments.linkPersonnel.mutationOptions(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: appointmentQueryKey })
-      queryClient.invalidateQueries({ queryKey: trpc.customers.appointments.list.queryKey() })
-      queryClient.invalidateQueries({ queryKey: trpc.customers.summary.queryKey() })
-      notifications.show({ color: "green", message: "Personnel picked." })
+    onSuccess: async () => {
+      await refreshAssignments()
+      notifications.show({ color: "green", message: "Personnel added." })
       onPersonnelLinked?.()
     },
     onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 
-  return { updateAppointment, updateMaster: updateAppointment, linkPersonnel }
+  const unlinkPersonnel = useMutation({
+    ...trpc.appointments.unlinkPersonnel.mutationOptions(),
+    onSuccess: async () => {
+      await refreshAssignments()
+      notifications.show({ color: "green", message: "Personnel assignment removed. Transactions kept." })
+    },
+    onError: (error) => notifications.show({ color: "red", message: error.message }),
+  })
+
+  const personnelChanges = {
+    isPending: linkPersonnel.isPending || unlinkPersonnel.isPending,
+    error: linkPersonnel.error ?? unlinkPersonnel.error,
+    reset: () => {
+      linkPersonnel.reset()
+      unlinkPersonnel.reset()
+    },
+  }
+  return { updateAppointment, updateMaster: updateAppointment, linkPersonnel, unlinkPersonnel, personnelChanges }
 }
