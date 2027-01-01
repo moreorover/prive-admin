@@ -28,18 +28,12 @@ export default function SignInForm({
   return (
     <div className="opStack">
       <div className="opStack">
-        <Button
-          type="button"
-          onClick={handlePasskeySignIn}
-          disabled={passkeySubmitting}
-          aria-busy={passkeySubmitting}
-          className="primary"
-        >
+        <Button type="button" onClick={handlePasskeySignIn} disabled={passkeySubmitting} aria-busy={passkeySubmitting}>
           Sign in with a passkey
         </Button>
         <span className="opMuted">Use your device PIN, biometrics, or security key.</span>
       </div>
-      <div className="opMuted">or use your password</div>
+      <div className="authDivider">or use your password</div>
       <form onSubmit={form.submit(handleSubmit)}>
         <div className="opStack">
           <Entry label="Email" type="email" autoComplete="username" {...form.field("email")} />

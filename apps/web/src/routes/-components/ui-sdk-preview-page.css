@@ -8,35 +8,12 @@
     "Segoe UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
-  & header,
-  & .title,
   & .dates,
   & .filters,
   & footer {
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  & header {
-    background: #152c32;
-    color: white;
-    padding: 0 max(calc((100% - 1180px) / 2), 4%);
-    height: 50px;
-  }
-  & header b {
-    font-size: 19px;
-    letter-spacing: -0.7px;
-  }
-  & header span {
-    border-left: 1px solid #53666c;
-    padding-left: 12px;
-    margin-left: 4px;
-    color: #dae6e9;
-    font-size: 13px;
-  }
-  & header small {
-    margin-left: auto;
-    color: #bce9dd;
   }
   & section {
     width: min(92%, 1180px);
@@ -55,11 +32,6 @@
   & h2 {
     font-size: 17px;
     margin-right: auto;
-  }
-  & .title {
-    justify-content: space-between;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
   }
   & button,
   & input {

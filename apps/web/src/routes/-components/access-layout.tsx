@@ -25,10 +25,11 @@ export function AccessLayout({ children, landing = false }: { children: ReactNod
     <div className="desk access">
       <main>
         <header>
-          <IconScissors size={21} />
           <Link to="/">
+            <IconScissors size={20} />
             <b>Privé</b>
           </Link>
+          {landing && <Link to="/login">Sign in</Link>}
           <Appearance />
         </header>
         <section className={landing ? "opScreen welcome" : "opScreen accessCard"}>{children}</section>
