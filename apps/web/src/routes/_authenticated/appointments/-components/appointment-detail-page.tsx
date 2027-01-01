@@ -87,21 +87,25 @@ export function AppointmentDetailPage(props: DetailProps) {
           </div>
           {a && (
             <>
-              <dl className="visitSummary" aria-label="Appointment details">
-                <div>
-                  <dt>Client</dt>
-                  <dd>
-                    <CustomerLink customer={a.client} />
-                  </dd>
+              <div className="visitBody">
+                <dl className="visitSummary" aria-label="Appointment details">
+                  <div>
+                    <dt>Client</dt>
+                    <dd>
+                      <CustomerLink customer={a.client} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Salon</dt>
+                    <dd>{a.salon.name}</dd>
+                  </div>
+                  <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
+                </dl>
+                <div className="visitRecords">
+                  <DetailLedger {...props} />
+                  <AppointmentNotesCard notes={a.notes} />
                 </div>
-                <div>
-                  <dt>Salon</dt>
-                  <dd>{a.salon.name}</dd>
-                </div>
-                <AppointmentPeopleSection appointment={a} onPanel={onPanel} />
-              </dl>
-              <DetailLedger {...props} />
-              <AppointmentNotesCard notes={a.notes} />
+              </div>
               {panel && <AppointmentDialogs key={panel.kind} {...props} panel={panel} appointment={a} />}
             </>
           )}

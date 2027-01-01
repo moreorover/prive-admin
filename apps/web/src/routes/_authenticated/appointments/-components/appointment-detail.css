@@ -90,17 +90,16 @@
   & .visitSummary dd + dd button {
     width: 68px;
   }
-  & .details article {
-    border: 1px solid var(--line);
-    border-radius: 8px;
+  & .visitRecords {
+    container: records / inline-size;
     min-width: 0;
+  }
+  & .visitRecords article {
     margin-bottom: 20px;
   }
-  & .details article > :first-child {
-    border-radius: 7px 7px 0 0;
-  }
-  & .details article > :last-child {
-    border-radius: 0 0 7px 7px;
+  & .visitRecords .detailLine:has(h2) {
+    padding-inline: 0;
+    background: transparent;
   }
   & .details article h2 {
     font-size: 15px;
@@ -271,9 +270,6 @@
 }
 
 .desk .visitLedger {
-  & .detailLine:has(h2) {
-    background: transparent;
-  }
   & table {
     width: 100%;
     border-collapse: collapse;
@@ -329,7 +325,7 @@
     border-top: 1px solid var(--line);
   }
 }
-@container schedule (max-width:920px) {
+@container records (max-width:699px) {
   .desk .visitLedger {
     & table,
     & tbody {
@@ -392,11 +388,11 @@
   }
 }
 @container schedule (min-width:521px) {
-  .desk .details article .detailLine {
+  .desk .details article .detailLine:not(:has(h2)) {
     padding-inline: 12px;
   }
 }
-@container schedule (min-width:921px) {
+@container records (min-width:700px) {
   .desk .details .visitLedger .net {
     padding-inline-end: 108px;
   }
