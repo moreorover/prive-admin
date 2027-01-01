@@ -99,79 +99,12 @@
   & .primary:hover {
     background: var(--solid-hover);
   }
-  & .week {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-    margin: 12px 0 20px;
-  }
-  & .week button {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto auto 1fr;
-    padding: 12px 12px 17px;
-    border-color: var(--line);
-    color: var(--muted);
-  }
-  & .week b {
-    font-size: 16px;
-    color: var(--ink);
-  }
-  & .week small {
-    justify-self: end;
-    font:
-      12px ui-monospace,
-      monospace;
-  }
-  & .week svg {
-    position: absolute;
-    bottom: 7px;
-    left: 10%;
-    width: 80%;
-    height: 3px;
-    background: #dfe9eb;
-    fill: #568384;
-  }
-  & .week [aria-pressed="true"] {
-    background: var(--solid);
-    color: white;
-    border-color: var(--accent);
-  }
-  & .week [aria-pressed="true"] :is(b, small) {
-    color: white;
-  }
-  & .week [aria-pressed="true"] svg {
-    background: #004839;
-    fill: #9dffdb;
-  }
-  & .filters {
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-  }
-  & .filters [data-slot="field"] {
-    position: relative;
-    width: min(320px, 100%);
-  }
-  & .filters svg:not(button svg) {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    color: var(--muted);
-  }
   & input {
     width: 100%;
     display: block;
   }
   & input::placeholder {
     color: var(--muted);
-  }
-  & .filters input {
-    padding-left: 33px;
-  }
-  & .filters > span {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 13px;
   }
   & [data-slot="select-trigger"] {
     justify-content: space-between;
@@ -200,41 +133,6 @@
     font-weight: 600;
     color: var(--accent);
   }
-  & .schedule {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-  }
-  & .columns,
-  & .visit {
-    display: grid;
-    width: 100%;
-    grid-template-columns: 8% 1.15fr 1.3fr 0.8fr 110px 16px;
-    gap: 10px;
-    align-items: center;
-    padding: 0 16px;
-    text-align: left;
-    color: var(--muted);
-  }
-  & .columns {
-    background: var(--subtle);
-    border-radius: 8px 8px 0 0;
-    height: 36px;
-    font-size: 12px;
-    font-weight: 600;
-  }
-  & .visit {
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    min-height: 48px;
-    font-weight: 400;
-    font-size: 14px;
-    padding-block: 9px;
-    overflow-wrap: anywhere;
-  }
-  & .visit:hover {
-    background: var(--hover);
-  }
   & time,
   & strong {
     color: var(--ink);
@@ -245,11 +143,6 @@
       500 13px ui-monospace,
       monospace;
   }
-  & .salon {
-    font-size: 12px;
-    color: var(--accent);
-    overflow-wrap: anywhere;
-  }
   & [data-slot="select-trigger"] span {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -257,9 +150,6 @@
   }
   & [data-slot="select-trigger"] svg {
     flex: none;
-  }
-  & .filters [data-slot="select-trigger"] {
-    max-width: 210px;
   }
   & [data-slot="select-content"] {
     max-width: 94vw;
@@ -324,79 +214,7 @@
     justify-content: flex-end;
     margin-top: 8px;
   }
-  @container schedule (max-width: 850px) {
-    & .week button {
-      padding-inline: 4px;
-      grid-template-columns: auto auto;
-      gap: 4px;
-    }
-    & .week small,
-    & .columns {
-      display: none;
-    }
-    & .visit {
-      grid-template-columns: 52px minmax(0, 1fr) 32% 16px;
-      gap: 3px 8px;
-    }
-    & .visit:first-of-type {
-      border: 0;
-    }
-    & .service {
-      grid-column: 2;
-      font-size: 13px;
-    }
-    & .stylist {
-      grid-column: 3;
-      font-size: 13px;
-    }
-    & .salon {
-      grid-area: 1/3;
-    }
-    & .visit svg {
-      grid-area: 1/4/3;
-    }
-  }
   @container schedule (max-width: 720px) {
-    & .filters [data-slot="field"] {
-      width: 100%;
-    }
-    & .filters button {
-      min-width: 0;
-      flex: 1;
-      padding-inline: 5px;
-    }
-    & .filters > span {
-      font-size: 12px;
-    }
-    & .dates > svg,
-    & .visit svg {
-      display: none;
-    }
-    & .dates {
-      gap: 4px;
-    }
-    & h2 {
-      font-size: 15px;
-    }
-    & .week {
-      gap: 3px;
-      margin-bottom: 14px;
-    }
-    & .week button {
-      grid-template-columns: 1fr;
-      padding: 6px 0 14px;
-      gap: 0;
-      font-size: 11px;
-    }
-    & .week svg {
-      bottom: 5px;
-    }
-    & .visit {
-      padding-inline: 8px;
-      grid-template-columns: 44px minmax(0, 1fr) 32%;
-      gap: 4px;
-      font-size: 13px;
-    }
     & h1 {
       font-size: 20px;
     }
@@ -418,5 +236,194 @@
   & .opBadge[data-decline="true"] {
     background: #502f2b;
     color: #ffc5ba;
+  }
+}
+.desk > main > section.directory:has(> .bookingList) {
+  padding: 0 0 40px;
+}
+.desk .bookingList {
+  & .bookingTitle,
+  & .dates,
+  & .filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  & .bookingTitle {
+    justify-content: space-between;
+    padding-block: 16px;
+  }
+  & .dates {
+    background: var(--subtle);
+  }
+  & .dates input {
+    width: auto;
+  }
+  & .bookingBody {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+  & .week {
+    border-inline-end: 1px solid var(--line);
+  }
+  & .week button {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    width: 100%;
+    padding: 12px var(--gutter);
+    gap: 6px;
+    color: var(--muted);
+  }
+  & .week b {
+    color: var(--ink);
+  }
+  & .week small {
+    margin-inline-start: auto;
+    font-size: 12px;
+  }
+  & .week [aria-pressed="true"] {
+    color: white;
+    background: var(--solid);
+  }
+  & .week [aria-pressed="true"] b {
+    color: inherit;
+  }
+  & .filters [data-slot="field"] {
+    position: relative;
+    flex: 1 1 190px;
+  }
+  & .filters input {
+    padding-inline-start: 32px;
+  }
+  & .filters [data-slot="field"] svg {
+    position: absolute;
+    inset-inline-start: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+  }
+  & .filters > span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .filters [data-slot="select-trigger"] {
+    min-width: 0;
+    max-width: 185px;
+  }
+  & .columns,
+  & .visit {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 52px 1.15fr 1.2fr 1fr 1fr 16px;
+    gap: 8px;
+    text-align: start;
+    padding: 9px 8px 9px var(--gutter);
+    border: 0;
+    border-radius: 0;
+    color: var(--muted);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  & .columns {
+    background: var(--subtle);
+    font-size: 12px;
+    font-weight: 550;
+    padding-inline-end: calc(80px + var(--gutter));
+  }
+  & .bookingRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(72px + var(--gutter));
+    border-bottom: 1px solid var(--line);
+  }
+  & .bookingRow a {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 3px;
+    padding-inline-end: var(--gutter);
+    font-weight: 550;
+  }
+  & .bookingRow:hover,
+  & .bookingRow:hover .visit {
+    background: var(--hover);
+  }
+}
+@container schedule (max-width:960px) {
+  .desk .bookingList {
+    & .bookingBody {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .week {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border: 0;
+    }
+    & .week button {
+      padding: 8px;
+      justify-content: center;
+    }
+    & .week small {
+      margin: 0;
+    }
+  }
+}
+@container schedule (max-width:720px) {
+  .desk .bookingList {
+    & .bookingTitle {
+      padding-block: 10px;
+    }
+    & .dates {
+      gap: 4px;
+    }
+    & .dates input {
+      flex: 1;
+      width: 0;
+      padding-inline: 4px;
+      font-size: 13px;
+    }
+    & .dates button {
+      padding-inline: 6px;
+    }
+    & .week button {
+      display: grid;
+      gap: 1px;
+      padding: 5px 0;
+      font-size: 12px;
+    }
+    & .week b {
+      font-size: 15px;
+    }
+    & .week small {
+      font-size: 11px;
+    }
+    & .filters [data-slot="field"] {
+      flex-basis: 100%;
+    }
+    & .filters input {
+      font-size: 14px;
+    }
+    & .filters [data-slot="select-trigger"] {
+      flex: 1;
+      max-width: none;
+      padding-inline: 6px;
+    }
+    & .columns,
+    & .visit svg {
+      display: none;
+    }
+    & .visit {
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 2px 6px;
+    }
+    & .visit span {
+      grid-column: 2;
+    }
+    & .visit :is(.salon, .stylist) {
+      font-size: 12px;
+    }
   }
 }

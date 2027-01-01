@@ -240,6 +240,8 @@ it("exposes named schedule controls and filters bookings through UI SDK", async 
     expect(result.ok).toBe(true)
     await expect.poll(() => host.querySelectorAll(".visit").length).toBe(1)
     expect(host.textContent).toContain("Adele")
+    expect(host.querySelector(".bookingRow a")?.getAttribute("href")).toBe("/appointments/Adele")
+    expect(host.querySelectorAll(".bookingRow a")).toHaveLength(1)
   } finally {
     root.unmount()
     host.remove()
