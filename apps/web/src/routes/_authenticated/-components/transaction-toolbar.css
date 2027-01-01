@@ -122,6 +122,11 @@
     & .ledgerControls {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    & .ledgerDates span {
+      white-space: normal;
+      text-wrap: balance;
+      line-height: 1.2;
+    }
     & .ledgerControls button {
       font-size: 12px;
       padding-inline: 8px;

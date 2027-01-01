@@ -62,7 +62,7 @@ export function TransactionFilters({
           <Input
             type="search"
             aria-label="Search transactions"
-            placeholder="Search transactions"
+            placeholder="Search…"
             title="Search counterparty, purpose, reference or bank"
             maxLength={120}
             name="q"
