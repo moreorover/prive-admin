@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/calendar")({
     date: z.optional(z.iso.date()),
     view: z.optional(z.enum(["month", "week", "day"])),
   }),
-  loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD"), view: search.view ?? "month" }),
+  loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD"), view: search.view ?? "day" }),
   loader: ({ context, deps }) => {
     void context.queryClient.prefetchQuery(
       calendarAppointmentsQueryOptions(deps.date, deps.view, context.session.user.id),
@@ -79,8 +79,14 @@ function RouteComponent() {
       salonsData={salonsData}
       createPending={createAppointment.isPending}
       onViewChange={(view) => void navigate({ search: { date, view } })}
-      onDateChange={(date) => void navigate({ search: { date, view } })}
-      onCreateOpenChange={setCreateOpen}
+      onDateChange={(date, nextView = view) => void navigate({ search: { date, view: nextView } })}
+      onCreateOpenChange={(open) => {
+        setCreateOpen(open)
+        if (!open) {
+          setClientSearch("")
+          setMasterSearch("")
+        }
+      }}
       onClientSearchChange={setClientSearch}
       onMasterSearchChange={setMasterSearch}
       onCreateAppointment={(values) => createAppointment.mutate(values)}

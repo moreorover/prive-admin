@@ -147,19 +147,20 @@ it("books the chosen calendar time with all three selected resources", async () 
   }
   const fill = render(<Calendar />)
   expect(document.querySelector(".calendarGrid")?.getAttribute("aria-busy")).toBe("true")
-  expect(document.querySelector(".calendarSlot:disabled")).toBeTruthy()
+  expect(document.querySelector('[aria-label="Book on 2026-12-22"]:disabled')).toBeTruthy()
   expect(document.querySelector<HTMLButtonElement>('[aria-label="Next day"]')?.disabled).toBe(false)
   flushSync(() => finishLoading())
   expect(document.querySelector(".calendarGrid")?.getAttribute("aria-busy")).toBe("false")
-  expect(document.querySelector<HTMLButtonElement>(".calendarSlot")?.disabled).toBe(false)
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Book on 2026-12-22"]')?.disabled).toBe(false)
   expect(document.querySelector('[role="dialog"]')).toBeNull()
-  expect(document.querySelector(".dayHeading")?.getAttribute("aria-label")).toContain("Tue 22")
-  expect(Array.from(document.querySelectorAll(".calendarEvent span"), (el) => el.textContent)).toEqual([
+  expect(document.querySelector(".dateAnchor")?.getAttribute("aria-label")).toContain("Tue, 22 Dec")
+  expect(Array.from(document.querySelectorAll(".calendarEvent b"), (el) => el.textContent)).toEqual([
     "Earlier",
     "Later",
   ])
-  click("New appointment")
-  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeTruthy())
+  click("Book on 2026-12-22")
+  click("Book 2026-12-22 at 11:30")
+  await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>('input[name="start"]')?.value).toBe("11:30"))
   await fill("Name", "Consultation")
   click("Pick time")
   click("10:15")
@@ -176,6 +177,79 @@ it("books the chosen calendar time with all three selected resources", async () 
     startsAt: new Date(2026, 11, 22, 10, 15).toISOString(),
   })
 })
+it("filters the agenda, carries selections to the next date and preselects booking resources", async () => {
+  const viewChange = vi.fn<ComponentProps<typeof CalendarPage>["onViewChange"]>()
+  const visit = vi.fn<(id: string) => void>()
+  function Calendar() {
+    const [date, setDate] = useState("2026-07-31")
+    const [open, setOpen] = useState(false)
+    return (
+      <CalendarPage
+        date={date}
+        view="day"
+        appointmentsData={
+          date === "2026-07-31"
+            ? [
+                {
+                  id: "1",
+                  name: "Colour",
+                  startsAt: date + "T10:00:00",
+                  master: { id: "a", name: "Asta" },
+                  salon: { id: "s", name: "Centre" },
+                },
+                {
+                  id: "2",
+                  name: "Cut",
+                  startsAt: date + "T10:00:00",
+                  master: { id: "b", name: "Bea" },
+                  salon: { id: "t", name: "North" },
+                },
+              ]
+            : []
+        }
+        loading={false}
+        createOpen={open}
+        createPending={false}
+        onCreateOpenChange={setOpen}
+        onCreateAppointment={() => {}}
+        onOpenAppointment={visit}
+        onViewChange={viewChange}
+        onDateChange={setDate}
+        clientSearch=""
+        masterSearch=""
+        onClientSearchChange={() => {}}
+        onMasterSearchChange={() => {}}
+        clientCustomersData={undefined}
+        masterCustomersData={undefined}
+        salonsData={undefined}
+      />
+    )
+  }
+  render(<Calendar />)
+  const controls = createAgent()
+    .snapshot()
+    .map((item) => item.label)
+  expect(controls).toEqual(expect.arrayContaining(["Next day", "New appointment", "All stylists", "All salons"]))
+  expect(document.querySelectorAll(".calendarEvent")).toHaveLength(2)
+  click("All stylists")
+  click("Bea")
+  expect(document.querySelectorAll(".calendarEvent")).toHaveLength(1)
+  flushSync(() => document.querySelector<HTMLButtonElement>(".calendarEvent")!.click())
+  expect(visit).toHaveBeenCalledWith("2")
+  click("All salons")
+  click("North")
+  click("Next day")
+  expect(document.body.textContent).toContain("No matching appointments")
+  click("New appointment")
+  await vi.waitFor(() => expect(document.querySelector('[aria-label="Master"]')?.textContent).toBe("Bea"))
+  expect(document.querySelector('[aria-label="Salon"]')?.textContent).toBe("North")
+  expect(document.querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe("2026-08-01")
+  click("Cancel")
+  click("Previous day")
+  click("Clear filters")
+  expect(document.querySelectorAll(".calendarEvent")).toHaveLength(2)
+})
+
 it("keeps user creation open on a rejected save", async () => {
   const close = vi.fn<() => void>()
   const create = vi

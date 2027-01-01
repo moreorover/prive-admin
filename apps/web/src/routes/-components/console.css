@@ -296,7 +296,7 @@
   }
 }
 @container schedule (max-width:960px) {
-  .desk .opScreen {
+  .desk .opScreen:where(:not(.calendar)) {
     & .opSplit {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -441,9 +441,6 @@
   .desk .opScreen.cashDesk .opTools:has(.cashFilters) > .opField:nth-child(n + 3) {
     grid-column: span 2;
   }
-}
-.desk .opScreen.calendar .opRow > input[type="date"] {
-  width: 152px;
 }
 .desk .opScreen .opToolbar:has(.cashFilters) .opTools {
   flex-basis: 100%;

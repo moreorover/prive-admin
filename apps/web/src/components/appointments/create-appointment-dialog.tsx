@@ -13,6 +13,8 @@ import { StartTimePicker } from "@/routes/-components/start-time-picker"
 type CreateAppointmentDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  defaultMaster?: { id: string; name: string }
+  defaultSalon?: { id: string; name: string }
   defaultClientId?: string
   defaultStartsAt?: string | null
   loading?: boolean
@@ -47,6 +49,8 @@ const defaultStartsAtString = () => dayjs().startOf("hour").add(1, "hour").forma
 export function CreateAppointmentDialog({
   open,
   onOpenChange,
+  defaultMaster,
+  defaultSalon,
   defaultClientId,
   defaultStartsAt,
   loading,
@@ -62,6 +66,8 @@ export function CreateAppointmentDialog({
   return (
     <Sheet title="New appointment" opened={open} onClose={() => onOpenChange(false)} pending={loading}>
       <CreateAppointmentForm
+        defaultMaster={defaultMaster}
+        defaultSalon={defaultSalon}
         defaultClientId={defaultClientId}
         defaultStartsAt={defaultStartsAt}
         loading={loading}
@@ -80,6 +86,8 @@ export function CreateAppointmentDialog({
 }
 
 function CreateAppointmentForm({
+  defaultMaster,
+  defaultSalon,
   defaultClientId,
   defaultStartsAt,
   loading,
@@ -93,15 +101,17 @@ function CreateAppointmentForm({
   onMasterSearchChange,
   onClose,
 }: Omit<CreateAppointmentDialogProps, "open" | "onOpenChange"> & { onClose: () => void }) {
-  const [selectedCustomerOptions, setSelectedCustomerOptions] = useState<Record<string, SelectOption>>({})
+  const [selectedCustomerOptions, setSelectedCustomerOptions] = useState<Record<string, SelectOption>>(
+    defaultMaster ? { [defaultMaster.id]: { label: defaultMaster.name, value: defaultMaster.id } } : {},
+  )
 
   const form = useFields<FormValues>(
     {
       name: "",
       startsAt: defaultStartsAt ?? defaultStartsAtString(),
       clientId: defaultClientId ?? "",
-      masterId: "",
-      salonId: "",
+      masterId: defaultMaster?.id ?? "",
+      salonId: defaultSalon?.id ?? "",
     },
     z.object({
       name: z.string().trim().min(1, "Name is required"),
@@ -177,7 +187,15 @@ function CreateAppointmentForm({
           onSearchChange={onMasterSearchChange}
           error={form.errors.masterId}
         />
-        <Pick label="Salon" data={salonOptions} required={true} {...form.field("salonId")} />
+        <Pick
+          label="Salon"
+          data={withPinnedOption(
+            salonOptions,
+            defaultSalon ? { value: defaultSalon.id, label: defaultSalon.name } : undefined,
+          )}
+          required={true}
+          {...form.field("salonId")}
+        />
         <div className="opEnd">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={loading} aria-busy={loading} className="primary">
