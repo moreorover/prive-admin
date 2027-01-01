@@ -1,12 +1,15 @@
+import { IconArrowLeft } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
 import { salonSchema } from "@/lib/schemas"
 import { useFields } from "@/lib/use-fields"
 import { Entry } from "@/routes/-components/console-fields"
-import { HeadingBar, Panel } from "@/routes/-components/console-layout"
+import { HeadingBar } from "@/routes/-components/console-layout"
 
 import type { salonReturn } from "../-data/salon-data"
+
+import "./salon.css"
 
 type Back = ReturnType<typeof salonReturn>
 type SalonValues = { id?: string; name: string; address: string }
@@ -75,23 +78,35 @@ function SalonForm({
 
   return (
     <div className="opScreen">
-      <HeadingBar title={title} description="Workspace location and address." />
-      <Panel>
+      <HeadingBar
+        title={title}
+        actions={
+          <Link {...back} className="opLink">
+            <IconArrowLeft size={15} />
+            {back.to === "/legal-entities" ? "Legal entities" : "Workspace salons"}
+          </Link>
+        }
+      />
+      <div className="salonEditor">
+        <div>
+          <h2>{salon?.name ?? "Salon details"}</h2>
+          <p>Workspace location</p>
+        </div>
         <form onSubmit={form.submit(onSubmit)}>
           <div className="opStack">
-            <Entry label="Name" required={true} {...form.field("name")} />
-            <Entry label="Address" {...form.field("address")} />
+            <Entry label="Name" required maxLength={120} {...form.field("name")} />
+            <Entry label="Address" maxLength={255} {...form.field("address")} />
             <div className="opEnd">
               <Link {...back} className="opLink">
                 Cancel
               </Link>
               <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
-                Save
+                {pending ? "Saving…" : "Save"}
               </Button>
             </div>
           </div>
         </form>
-      </Panel>
+      </div>
     </div>
   )
 }

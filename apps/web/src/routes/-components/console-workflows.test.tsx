@@ -18,6 +18,7 @@ import { DashboardPage } from "../_authenticated/-components/dashboard-page"
 import { ProfilePage } from "../_authenticated/-components/profile-page"
 import { CreateUserDialog } from "../_authenticated/admin/-components/user-dialogs"
 import { DocumentMatchPage } from "../_authenticated/documents/$documentId/-components/match-page"
+import { SalonEdit } from "../_authenticated/salons/-components/salon-id-page"
 import { TwoFactorPage } from "./two-factor-page"
 
 vi.mock("@/utils/server-url", () => ({ serverUrl: "http://localhost:3000", apiUrl: (s: string) => s }))
@@ -444,4 +445,20 @@ it("keeps sessions without a user agent visible and revocable", () => {
   expect(document.body.textContent).toContain("Unknown device")
   click("Terminate")
   expect(revoke).toHaveBeenCalledWith("test-token")
+})
+it("updates the selected salon with its original id and return destination", async () => {
+  const update = vi.fn<ComponentProps<typeof SalonEdit>["onUpdate"]>()
+  const fill = render(
+    <SalonEdit
+      salonId="salon"
+      salon={{ id: "salon", name: "North", address: null }}
+      back={{ to: "/legal-entities/$legalEntityId/salons", params: { legalEntityId: "one" } }}
+      updatePending={false}
+      onUpdate={update}
+    />,
+  )
+  await fill("Address", "10 North St")
+  click("Save")
+  await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ id: "salon", name: "North", address: "10 North St" }))
+  expect(document.querySelector("a")?.getAttribute("href")).toBe("/legal-entities/$legalEntityId/salons")
 })

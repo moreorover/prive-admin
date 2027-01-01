@@ -1,0 +1,34 @@
+.desk .salonEditor {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 600px);
+  border-bottom: 1px solid var(--line);
+  & > div {
+    background: var(--subtle);
+    padding: var(--gutter);
+    border-inline-end: 1px solid var(--line);
+  }
+  & h2 {
+    font-size: 15px;
+  }
+  & p {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & form {
+    padding: var(--gutter);
+  }
+  & .opEnd {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    gap: 16px;
+  }
+}
+@container schedule (max-width:660px) {
+  .desk .salonEditor {
+    grid-template-columns: minmax(0, 1fr);
+    & > div {
+      border: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+}
