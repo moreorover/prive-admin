@@ -1,15 +1,15 @@
 import { IconPencil, IconSelector } from "@tabler/icons-react"
 import { Link, Outlet } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Select, SelectTrigger, SelectContent, SelectList, SelectItem, SelectInput } from "@ui-sdk/react/select"
-import { useState } from "react"
 
 import { COUNTRY_LABELS, type Country } from "@/lib/legal-entity"
 import { LEGAL_ENTITY_SECTIONS, type LegalEntitySectionValue } from "@/lib/legal-entity-navigation"
 import { legalEntityUpdateSchema } from "@/lib/schemas"
+import { useFields } from "@/lib/use-fields"
 import { BackLink } from "@/routes/-components/back-link"
+import { FormField } from "@/routes/-components/form-field"
 
 import { DirectoryLayout } from "../../../-components/directory-layout"
 import { Editor } from "../../../customers/-components/customer-dialogs"
@@ -150,59 +150,49 @@ export function EntityEditor({
   onEdit,
   onSaveLegalEntity,
 }: EditProps & { entity: Entity }) {
-  const [values, set] = useState({
-    id: entity.id,
-    name: entity.name,
-    registrationNumber: entity.registrationNumber ?? "",
-    vatNumber: entity.vatNumber ?? "",
-  })
-  const [error, setError] = useState<string>()
+  const { values, set, submit, errors } = useFields(
+    {
+      id: entity.id,
+      name: entity.name,
+      registrationNumber: entity.registrationNumber ?? "",
+      vatNumber: entity.vatNumber ?? "",
+    },
+    legalEntityUpdateSchema,
+  )
   const close = () => onEdit(false)
   return (
-    <Editor
-      title="Edit legal entity"
-      description={entity.name}
-      close={close}
-      pending={savePending}
-      error={error ?? saveError}
-    >
+    <Editor title="Edit legal entity" description={entity.name} close={close} pending={savePending} error={saveError}>
       <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          const next = {
-            ...values,
-            name: values.name.trim(),
-            registrationNumber: values.registrationNumber.trim(),
-            vatNumber: values.vatNumber.trim(),
-          }
-          const result = legalEntityUpdateSchema.safeParse(next)
-          if (!result.success) {
-            setError(result.error.issues[0]?.message)
-            return
-          }
-          setError(undefined)
-          if (!savePending) onSaveLegalEntity(next)
-        }}
+        onSubmit={submit(() => {
+          if (!savePending)
+            onSaveLegalEntity({
+              ...values,
+              name: values.name.trim(),
+              registrationNumber: values.registrationNumber.trim(),
+              vatNumber: values.vatNumber.trim(),
+            })
+        })}
       >
         {(["name", "registrationNumber", "vatNumber"] as const).map((key) => (
-          <Field key={key}>
-            <FieldLabel>
-              {{ name: "Name", registrationNumber: "Registration number", vatNumber: "VAT number" }[key]}
-            </FieldLabel>
+          <FormField
+            key={key}
+            error={errors[key]}
+            label={{ name: "Name", registrationNumber: "Registration number", vatNumber: "VAT number" }[key]}
+          >
             <Input
               name={key}
               required={key === "name"}
               maxLength={key === "name" ? 120 : 40}
               value={values[key]}
-              onValueChange={(v) => set({ ...values, [key]: v })}
+              onValueChange={(v) => set(key, v)}
             />
-          </Field>
+          </FormField>
         ))}
         <footer>
           <Button type="button" disabled={savePending} onClick={close}>
             Cancel
           </Button>
-          <Button className="primary" type="submit" disabled={savePending}>
+          <Button className="primary" type="submit" aria-busy={savePending} disabled={savePending}>
             {savePending ? "Saving…" : "Save"}
           </Button>
         </footer>

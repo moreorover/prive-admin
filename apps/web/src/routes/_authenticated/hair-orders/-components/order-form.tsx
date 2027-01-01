@@ -1,9 +1,10 @@
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { useState } from "react"
 
 import { formatMinor } from "@/lib/currency"
+import { hairAmount } from "@/lib/hair-amount"
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
 
 import type { useOrderCustomers } from "../-data/order-list"
 import type { Person } from "../../../-data/desk"
@@ -49,16 +50,6 @@ type Props = ({ order: Existing; customers?: never } | { order?: never; customer
   close: () => void
   save: (values: OrderValues) => void
 }
-function orderIssue(weight: string, used: number, price: string, total: number) {
-  return !/^\d+$/.test(weight) || !Number.isSafeInteger(Number(weight))
-    ? "Enter a whole number of grams."
-    : Number(weight) < used
-      ? "Received weight cannot be less than the " + used + " g already used."
-      : !/^\d+([.,]\d{0,2})?$/.test(price) || !Number.isSafeInteger(total)
-        ? "Enter a nonnegative amount with up to two decimal places."
-        : null
-}
-
 export function OrderForm({ order, customers, pending, error, close, save }: Props) {
   const [selectedCustomer, setCustomer] = useState<Person>()
   const customer = order?.customer ?? selectedCustomer
@@ -67,10 +58,9 @@ export function OrderForm({ order, customers, pending, error, close, save }: Pro
   const [status, setStatus] = useState(() => (order?.status === "COMPLETED" ? statuses[1] : statuses[0]))
   const [weight, setWeight] = useState(() => String(order?.weightReceived ?? 0))
   const [price, setPrice] = useState(() => formatMinor(order?.total ?? 0, "EUR").slice(1))
-  const [whole, fraction = ""] = price.split(/[.,]/)
-  const total = Number(whole + fraction.padEnd(2, "0"))
   const used = order?.weightUsed ?? 0
-  const issue = orderIssue(weight, used, price, total)
+  const { total, weightError, priceError } = hairAmount(weight, price, used)
+  const issue = weightError ?? priceError
   return (
     <Editor
       title={order ? "Edit order #" + order.uid : "New hair order"}
@@ -105,27 +95,23 @@ export function OrderForm({ order, customers, pending, error, close, save }: Pro
             change={(option) => setStatus(option.id === "COMPLETED" ? statuses[1] : statuses[0])}
           />
         )}
-        <Field>
-          <FieldLabel>Placed on</FieldLabel>
+        <FormField label="Placed on">
           <Input type="date" name="placedAt" value={placed} onValueChange={setPlaced} />
-        </Field>
+        </FormField>
         {order && (
-          <Field>
-            <FieldLabel>Arrived on</FieldLabel>
+          <FormField label="Arrived on">
             <Input type="date" name="arrivedAt" value={arrived} onValueChange={setArrived} />
-          </Field>
+          </FormField>
         )}
         <div className="orderNumbers">
-          <Field>
-            <FieldLabel>Received (g)</FieldLabel>
+          <FormField label="Received (g)" error={weightError}>
             <Input inputMode="numeric" name="weightReceived" value={weight} onValueChange={setWeight} required />
-          </Field>
-          <Field>
-            <FieldLabel>Total (€)</FieldLabel>
+          </FormField>
+          <FormField label="Total (€)" error={priceError}>
             <Input inputMode="decimal" name="total" value={price} onValueChange={setPrice} required />
-          </Field>
+          </FormField>
         </div>
-        {issue && <span role="alert">{issue}</span>}
+
         <FormActions
           pending={pending}
           disabled={!customer || !!issue}

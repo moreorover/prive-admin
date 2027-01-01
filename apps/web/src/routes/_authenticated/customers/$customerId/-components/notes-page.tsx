@@ -1,11 +1,11 @@
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Textarea } from "@ui-sdk/react/textarea"
 import dayjs from "dayjs"
 import { useState } from "react"
 
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
 
 import { PAGE_SIZE } from "../-data/notes-data"
 import { SearchBox, Pages } from "../../-components/customer-controls"
@@ -127,11 +127,10 @@ function AddNote({
           if (!pending && note.trim()) save(note.trim())
         }}
       >
-        <Field>
-          <FieldLabel>Note</FieldLabel>
+        <FormField label="Note" error={note && !note.trim() ? "Note is required" : undefined}>
           <Textarea name="note" rows={5} required value={note} onValueChange={setNote} />
-        </Field>
-        <FormActions pending={pending} disabled={!note.trim()} label="Add note" onClose={close} />
+        </FormField>
+        <FormActions pending={pending} label="Add note" onClose={close} />
       </form>
     </Editor>
   )

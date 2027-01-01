@@ -91,7 +91,9 @@ it("blocks short IBANs and submits a normalized account", async () => {
   save()
   expect(document.body.textContent).toContain("IBAN looks too short")
   expect(submit).not.toHaveBeenCalled()
+  expect(document.querySelector('input[name="iban"]')?.getAttribute("aria-invalid")).toBe("true")
   await fill("IBAN", "lt00 0000 0000 0000 0000")
+  expect(document.body.textContent).not.toContain("IBAN looks too short")
   save()
   expect(submit).toHaveBeenCalledWith({
     displayName: "Current",

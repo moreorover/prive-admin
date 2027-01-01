@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
-import { useState } from "react"
 
 import { CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
 import { bankAccountSchema } from "@/lib/schemas"
+import { useFields } from "@/lib/use-fields"
+import { FormField } from "@/routes/-components/form-field"
 
 import type { BankAccountFormValues } from "../-actions/bank-account-actions"
 import type { BankAccount } from "./bank-account-id-page"
@@ -30,88 +30,76 @@ export function BankAccountForm({
   onSave: (values: BankAccountFormValues) => void
   onCancel?: () => void
 }) {
-  const [values, set] = useState<BankAccountFormValues>({
-    legalEntityId: bankAccount?.legalEntityId ?? legalEntityId,
-    iban: bankAccount?.iban ?? "",
-    bankName: bankAccount?.bankName ?? "",
-    displayName: bankAccount?.displayName ?? "",
-    currency: (bankAccount?.currency as Currency) ?? "EUR",
-    swift: bankAccount?.swift ?? "",
-  })
-  const [validation, setValidation] = useState<string>()
+  const { values, set, submit, errors } = useFields<BankAccountFormValues>(
+    {
+      legalEntityId: bankAccount?.legalEntityId ?? legalEntityId,
+      iban: bankAccount?.iban ?? "",
+      bankName: bankAccount?.bankName ?? "",
+      displayName: bankAccount?.displayName ?? "",
+      currency: (bankAccount?.currency as Currency) ?? "EUR",
+      swift: bankAccount?.swift ?? "",
+    },
+    bankAccountSchema,
+  )
   return (
     <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        const next = {
-          ...values,
-          displayName: values.displayName.trim(),
-          bankName: values.bankName.trim(),
-          swift: values.swift.trim(),
-        }
-        const result = bankAccountSchema.safeParse(next)
-        if (!result.success) {
-          setValidation(result.error.issues[0]?.message)
-          return
-        }
-        setValidation(undefined)
-        if (!pending) onSave(next)
-      }}
+      onSubmit={submit(() => {
+        if (!pending)
+          onSave({
+            ...values,
+            displayName: values.displayName.trim(),
+            bankName: values.bankName.trim(),
+            swift: values.swift.trim(),
+          })
+      })}
     >
-      {(validation || error) && <p role="alert">{validation || error}</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="accountInputs">
-        <Field>
-          <FieldLabel>Display name</FieldLabel>
+        <FormField label="Display name" error={errors.displayName}>
           <Input
             name="displayName"
             required
             maxLength={120}
             value={values.displayName}
-            onValueChange={(displayName) => set({ ...values, displayName })}
+            onValueChange={(displayName) => set("displayName", displayName)}
           />
-        </Field>
+        </FormField>
         <ChoiceField
           label="Legal entity"
+          error={errors.legalEntityId}
           value={legalEntities.find((e) => e.id === values.legalEntityId)}
           options={legalEntities}
           placeholder="Choose entity"
-          change={({ id }) => set({ ...values, legalEntityId: id })}
+          change={({ id }) => set("legalEntityId", id)}
         />
-        <Field>
-          <FieldLabel>IBAN</FieldLabel>
+        <FormField label="IBAN" error={errors.iban}>
           <Input
             name="iban"
             required
             placeholder="LT00 0000 0000 0000 0000"
             value={values.iban}
-            onValueChange={(iban) => set({ ...values, iban: iban.replace(/\s+/g, "").toUpperCase() })}
+            onValueChange={(iban) => set("iban", iban.replace(/\s+/g, "").toUpperCase())}
           />
-        </Field>
+        </FormField>
         <ChoiceField
           label="Currency"
+          error={errors.currency}
           value={currencies.find((c) => c.id === values.currency)}
           options={currencies}
           placeholder="Currency"
-          change={({ id }) => set({ ...values, currency: id as Currency })}
+          change={({ id }) => set("currency", id as Currency)}
         />
-        <Field>
-          <FieldLabel>Bank name</FieldLabel>
+        <FormField label="Bank name" error={errors.bankName}>
           <Input
             name="bankName"
             maxLength={120}
             value={values.bankName}
-            onValueChange={(bankName) => set({ ...values, bankName })}
+            onValueChange={(bankName) => set("bankName", bankName)}
           />
-        </Field>
-        <Field>
-          <FieldLabel>SWIFT</FieldLabel>
-          <Input
-            name="swift"
-            maxLength={11}
-            value={values.swift}
-            onValueChange={(swift) => set({ ...values, swift })}
-          />
-        </Field>
+        </FormField>
+        <FormField label="SWIFT" error={errors.swift}>
+          <Input name="swift" maxLength={11} value={values.swift} onValueChange={(swift) => set("swift", swift)} />
+        </FormField>
       </div>
       <footer>
         {onCancel ? (
@@ -123,7 +111,7 @@ export function BankAccountForm({
             Cancel
           </Link>
         )}
-        <Button type="submit" className="primary" disabled={pending}>
+        <Button type="submit" className="primary" aria-busy={pending} disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
       </footer>

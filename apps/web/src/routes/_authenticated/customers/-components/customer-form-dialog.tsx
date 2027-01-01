@@ -1,8 +1,8 @@
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { useState } from "react"
 
 import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
 
 import { Editor } from "./customer-dialogs"
 export type CustomerCreateValues = { name: string; phoneNumber: string | null }
@@ -35,17 +35,15 @@ export function CustomerFormDialog({
           if (!pending && name.trim()) save({ name: name.trim(), phoneNumber: phone.trim() || null })
         }}
       >
-        <Field>
-          <FieldLabel>Name</FieldLabel>
+        <FormField label="Name" error={name && !name.trim() ? "Name is required" : undefined}>
           <Input name="name" required value={name} onValueChange={setName} />
-        </Field>
-        <Field>
-          <FieldLabel>Phone number</FieldLabel>
+        </FormField>
+        <FormField label="Phone number">
           <Input name="phoneNumber" type="tel" value={phone} onValueChange={setPhone} />
-        </Field>
+        </FormField>
         <FormActions
           pending={pending}
-          disabled={!name.trim()}
+
           label={customer ? "Save changes" : "Create customer"}
           onClose={close}
         />
