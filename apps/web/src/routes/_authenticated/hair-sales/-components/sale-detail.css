@@ -82,10 +82,6 @@
   & .saleRecord:hover {
     text-decoration: none;
   }
-  & .saleRecord:hover strong {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 @container schedule (max-width:600px) {
   .desk .directory .saleDetail .saleMeta {

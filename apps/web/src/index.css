@@ -53,7 +53,16 @@
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      background-color: color-mix(in srgb, var(--hover) 65%, var(--surface));
+      background-color: var(--subtle);
+      border-radius: var(--control-radius);
+    }
+
+    & a[href]:hover,
+    & .visit:hover strong,
+    &.metricRow:hover > :first-child,
+    &.saleRecord:hover strong {
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 
@@ -82,6 +91,7 @@
   &:active:not(:has(:where(a, button, input, select, textarea, label):not([data-row-action]):is(:active, [data-open]))),
   &.bookingRow:active {
     background-color: var(--hover);
+    border-radius: var(--control-radius);
   }
 }
 

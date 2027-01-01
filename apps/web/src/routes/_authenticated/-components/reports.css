@@ -27,7 +27,8 @@
   & :is(.metricLabels, .metricRow) > :first-child {
     text-align: start;
   }
-  & a.metricRow {
+  & a.metricRow,
+  & a.metricRow:hover {
     color: inherit;
     text-decoration: none;
   }

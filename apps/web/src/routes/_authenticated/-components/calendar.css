@@ -131,6 +131,20 @@
     min-height: max(var(--control-size), 42px);
     color: var(--ink);
   }
+  @media (hover: hover) and (pointer: fine) {
+    & .calendarEvent:hover {
+      background-color: var(--subtle);
+      border-radius: var(--control-radius);
+    }
+    & .calendarEvent:hover b {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  & .calendarEvent:active {
+    background-color: var(--hover);
+    border-radius: var(--control-radius);
+  }
   & .calendarEvent:focus-visible {
     outline-offset: -2px;
   }

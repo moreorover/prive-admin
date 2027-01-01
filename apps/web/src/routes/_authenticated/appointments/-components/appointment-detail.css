@@ -51,12 +51,8 @@
   & .visitSummary > [data-row-navigation] {
     margin-inline: -8px;
     padding-inline: 8px;
-    border-radius: var(--control-radius);
   }
   @media (hover: hover) and (pointer: fine) {
-    & .visitSummary > [data-row-navigation]:hover:not(:active, :focus-visible, :has(:focus-visible)) {
-      background-color: var(--subtle);
-    }
     & .visitSummary button:hover {
       text-decoration: underline;
       text-underline-offset: 3px;
