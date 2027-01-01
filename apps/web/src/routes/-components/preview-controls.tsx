@@ -34,7 +34,7 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
   const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem("desk-compact") === "yes")
   if (small) return <MobileNavigation isAdmin={isAdmin} />
   return (
-    <aside className="rail" data-compact={collapsed}>
+    <aside className="rail" data-scroll-restoration-id="desk-navigation" data-compact={collapsed}>
       <div className="railTop">
         <b>
           <IconScissors size={21} stroke={1.8} />

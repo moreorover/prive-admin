@@ -48,6 +48,7 @@ it.each([true, false])("retains all permitted destinations when collapsed (admin
     expect(links()).toEqual(expected)
     flushSync(() => host.querySelector("button")!.click())
     expect(host.querySelector("aside")?.dataset.compact).toBe("true")
+    expect(host.querySelector("aside")?.dataset.scrollRestorationId).toBe("desk-navigation")
     expect(links()).toEqual(expected)
   } finally {
     sessionStorage.removeItem("desk-compact")
