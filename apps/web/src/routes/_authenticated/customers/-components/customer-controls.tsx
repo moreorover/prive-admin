@@ -47,10 +47,11 @@ export function Pages({
   size: number
   change: (n: number) => void
 }) {
-  const pages = Math.max(1, Math.ceil(count / size))
+  if (!count) return null
+  const pages = Math.ceil(count / size)
   return (
     <footer className="directoryPages">
-      <span>{count ? (page - 1) * size + 1 + "–" + Math.min(page * size, count) + " of " + count : "0 results"}</span>
+      <span>{(page - 1) * size + 1 + "–" + Math.min(page * size, count) + " of " + count}</span>
       {pages > 1 && (
         <Pagination aria-label="Results pages" page={page} pageCount={pages} onPageChange={(next) => change(next)}>
           <PaginationList>

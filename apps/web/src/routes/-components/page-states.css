@@ -41,3 +41,23 @@
   max-width: 480px;
   text-align: center;
 }
+.pageState[role="alert"] > button {
+  min-height: var(--control-size);
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pageState[role="alert"] > button:hover {
+  background: var(--hover);
+}
+.pageFailure > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-size);
+  color: var(--accent);
+  font-size: 14px;
+}

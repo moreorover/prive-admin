@@ -36,16 +36,16 @@ function PageFailure({ reset }: ErrorComponentProps) {
   const router = useRouter()
   const boundary = useQueryErrorResetBoundary()
   return (
-    <section className="pageFailure">
+    <div className="pageFailure">
       <LoadError
         onRetry={() => {
           boundary.reset()
-          void router.invalidate().then(reset)
+          return router.invalidate().then(reset)
         }}
       >
         Could not load this page.
       </LoadError>
       <a href="/dashboard">Back to dashboard</a>
-    </section>
+    </div>
   )
 }

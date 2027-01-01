@@ -165,8 +165,9 @@ export function ProfilePage({
                 <span className="opBold">{user.name}</span>
                 <span className="opMuted">{user.email}</span>
                 <div className="opMuted">
-                  Preferred currency:{" "}
-                  {sectionMessage(settingsStatus, "currency", () => onRetrySection?.("currency")) ?? preferredCurrency}
+                  {sectionMessage(settingsStatus, "currency", () => onRetrySection?.("currency")) ?? (
+                    <>Preferred currency: {preferredCurrency}</>
+                  )}
                 </div>
                 <div className="opRow">
                   <span className="opMuted">Two-factor authentication:</span>

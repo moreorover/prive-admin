@@ -79,143 +79,140 @@ export function AdminUsersPage({
       <Toolbar>
         <AdminUsersSearch value={searchValue} onChange={onSearchChange} />
       </Toolbar>
-      <div className="opTable">
-        <table>
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Joined</th>
-              <th aria-label="Actions" />
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id} {...clickableRow}>
-                <td data-label="User">
-                  <span className="opBold">{user.name}</span>
-                  <span className="opMuted">{user.email}</span>
-                </td>
-                <td data-label="Role">
-                  <span>{user.role ?? "user"}</span>
-                </td>
-                <td data-label="Status">
-                  {user.banned ? (
-                    <span className="opBadge" data-decline="true">
-                      Banned
-                    </span>
-                  ) : (
-                    <span className="opBadge">Active</span>
-                  )}
-                </td>
-                <td data-label="Joined">
-                  <ClientDate date={user.createdAt as string} />
-                </td>
-                <td>
-                  <Menu>
-                    <MenuTrigger data-row-action="" aria-label={`Actions for ${user.name}`}>
-                      <IconDots size={18} />
-                    </MenuTrigger>
-
-                    <MenuContent align="end" sideOffset={4}>
-                      <MenuItem
-                        value="Edit details"
-                        onSelect={() => {
-                          setSelected(user)
-                          setDialog("edit")
-                        }}
-                      >
-                        Edit details
-                      </MenuItem>
-                      <MenuItem value="View sessions" onSelect={() => onOpenSessions(user)}>
-                        View sessions
-                      </MenuItem>
-                      <MenuItem
-                        value="Change role"
-                        onSelect={() => {
-                          setSelected(user)
-                          setDialog("role")
-                        }}
-                      >
-                        {<IconShield size={15} />}
-                        Change role
-                      </MenuItem>
-                      <MenuItem
-                        value="Set password"
-                        onSelect={() => {
-                          setSelected(user)
-                          setDialog("password")
-                        }}
-                      >
-                        Set password
-                      </MenuItem>
-                      {user.banned ? (
-                        <MenuItem
-                          value="Unban user"
-                          onSelect={() => void actions.unbanUser.run({ userId: user.id }).catch(() => undefined)}
-                          data-agent-confirm="Unban user"
-                        >
-                          {<IconUserCheck size={15} />}
-                          Unban user
-                        </MenuItem>
-                      ) : (
-                        <MenuItem
-                          value="Ban user"
-                          onSelect={() =>
-                            void actions.banUser
-                              .run({
-                                userId: user.id,
-                                banReason: "Suspended by administrator",
-                              })
-                              .catch(() => undefined)
-                          }
-                          data-agent-confirm="Ban user"
-                        >
-                          {<IconUserOff size={15} />}
-                          Ban user
-                        </MenuItem>
-                      )}
-                      <MenuItem
-                        value="Revoke all sessions"
-                        onSelect={() => void actions.revokeSessions.run({ userId: user.id }).catch(() => undefined)}
-                        data-agent-confirm="Revoke all sessions"
-                      >
-                        Revoke all sessions
-                      </MenuItem>
-                      <MenuItem
-                        value="Impersonate user"
-                        onSelect={() => void actions.impersonateUser.run({ userId: user.id }).catch(() => undefined)}
-                        data-agent-confirm="Impersonate user"
-                      >
-                        Impersonate user
-                      </MenuItem>
-
-                      <MenuItem
-                        value="Remove user"
-                        onSelect={() => setRemoveCandidate(user)}
-                        data-agent-confirm="Remove user"
-                      >
-                        Remove user
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
-                </td>
-              </tr>
-            ))}
-            {users.length === 0 && (
+      {users.length === 0 ? (
+        <EmptyState>
+          {searchValue ? "No users match your search." : "No users found."}
+          {searchValue && <Button onClick={() => onSearchChange("")}>Clear search</Button>}
+        </EmptyState>
+      ) : (
+        <div className="opTable">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5}>
-                  <EmptyState>
-                    {searchValue ? "No users match your search." : "No users found."}
-                    {searchValue && <Button onClick={() => onSearchChange("")}>Clear search</Button>}
-                  </EmptyState>
-                </td>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th aria-label="Actions" />
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id} {...clickableRow}>
+                  <td data-label="User">
+                    <span className="opBold">{user.name}</span>
+                    <span className="opMuted">{user.email}</span>
+                  </td>
+                  <td data-label="Role">
+                    <span>{user.role ?? "user"}</span>
+                  </td>
+                  <td data-label="Status">
+                    {user.banned ? (
+                      <span className="opBadge" data-decline="true">
+                        Banned
+                      </span>
+                    ) : (
+                      <span className="opBadge">Active</span>
+                    )}
+                  </td>
+                  <td data-label="Joined">
+                    <ClientDate date={user.createdAt as string} />
+                  </td>
+                  <td>
+                    <Menu>
+                      <MenuTrigger data-row-action="" aria-label={`Actions for ${user.name}`}>
+                        <IconDots size={18} />
+                      </MenuTrigger>
+
+                      <MenuContent align="end" sideOffset={4}>
+                        <MenuItem
+                          value="Edit details"
+                          onSelect={() => {
+                            setSelected(user)
+                            setDialog("edit")
+                          }}
+                        >
+                          Edit details
+                        </MenuItem>
+                        <MenuItem value="View sessions" onSelect={() => onOpenSessions(user)}>
+                          View sessions
+                        </MenuItem>
+                        <MenuItem
+                          value="Change role"
+                          onSelect={() => {
+                            setSelected(user)
+                            setDialog("role")
+                          }}
+                        >
+                          {<IconShield size={15} />}
+                          Change role
+                        </MenuItem>
+                        <MenuItem
+                          value="Set password"
+                          onSelect={() => {
+                            setSelected(user)
+                            setDialog("password")
+                          }}
+                        >
+                          Set password
+                        </MenuItem>
+                        {user.banned ? (
+                          <MenuItem
+                            value="Unban user"
+                            onSelect={() => void actions.unbanUser.run({ userId: user.id }).catch(() => undefined)}
+                            data-agent-confirm="Unban user"
+                          >
+                            {<IconUserCheck size={15} />}
+                            Unban user
+                          </MenuItem>
+                        ) : (
+                          <MenuItem
+                            value="Ban user"
+                            onSelect={() =>
+                              void actions.banUser
+                                .run({
+                                  userId: user.id,
+                                  banReason: "Suspended by administrator",
+                                })
+                                .catch(() => undefined)
+                            }
+                            data-agent-confirm="Ban user"
+                          >
+                            {<IconUserOff size={15} />}
+                            Ban user
+                          </MenuItem>
+                        )}
+                        <MenuItem
+                          value="Revoke all sessions"
+                          onSelect={() => void actions.revokeSessions.run({ userId: user.id }).catch(() => undefined)}
+                          data-agent-confirm="Revoke all sessions"
+                        >
+                          Revoke all sessions
+                        </MenuItem>
+                        <MenuItem
+                          value="Impersonate user"
+                          onSelect={() => void actions.impersonateUser.run({ userId: user.id }).catch(() => undefined)}
+                          data-agent-confirm="Impersonate user"
+                        >
+                          Impersonate user
+                        </MenuItem>
+
+                        <MenuItem
+                          value="Remove user"
+                          onSelect={() => setRemoveCandidate(user)}
+                          data-agent-confirm="Remove user"
+                        >
+                          Remove user
+                        </MenuItem>
+                      </MenuContent>
+                    </Menu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <Pages page={page} size={ADMIN_USERS_PAGE_SIZE} count={total} change={onPageChange} />
 
       <CreateUserDialog
