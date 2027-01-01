@@ -11,7 +11,7 @@ import type { AppointmentTotals } from "../../-data/appointment-finance-data"
 
 import { DeskNavigation } from "../../../-components/preview-controls"
 import { AppointmentDialogs } from "./appointment-dialogs"
-import { useAppointmentLayout, VisitInspector } from "./appointment-layout-preview"
+import { useAppointmentLayout } from "./appointment-layout-preview"
 import { AppointmentNotesCard } from "./appointment-notes-card"
 import { AppointmentPeopleSection, CustomerLink } from "./appointment-people-section"
 import { DetailLedger } from "./detail-ledger"
@@ -91,7 +91,7 @@ export function AppointmentDetailPage(props: DetailProps) {
                 <div className="visitDate">
                   <IconCalendarEvent size={19} />
                   <time dateTime={start.toISOString()}>
-                    {start.format(layout === "document" ? "dddd, D MMMM YYYY" : "ddd, D MMM YYYY")} ·{" "}
+                    {start.format(layout === "classic" ? "dddd, D MMMM YYYY" : "ddd, D MMM YYYY")} ·{" "}
                     {start.format("HH:mm")}
                   </time>
                 </div>
@@ -107,9 +107,9 @@ export function AppointmentDetailPage(props: DetailProps) {
           {a && (
             <>
               <div className="visitBody">
-                {layout === "inspector" ? <VisitInspector client={a.client.name}>{summary}</VisitInspector> : summary}
+                {summary}
                 <div className="visitRecords">
-                  <DetailLedger {...props} />
+                  <DetailLedger {...props} financial={layout === "financial"} />
                   <AppointmentNotesCard notes={a.notes} />
                 </div>
               </div>

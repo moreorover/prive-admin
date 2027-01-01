@@ -418,103 +418,8 @@
     background: var(--solid);
     color: white;
   }
-  & .visitInspector {
-    align-self: start;
-    padding: 8px 14px;
-    margin-bottom: 12px;
-    background: var(--subtle);
-    border-block: 1px solid var(--line);
-  }
-  & [data-slot="collapsible-trigger"] {
-    width: 100%;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    color: var(--ink);
-    font-weight: 600;
-    background: transparent;
-    border: 0;
-    text-align: start;
-    white-space: normal;
-  }
-  & [data-slot="collapsible-trigger"] svg {
-    flex: none;
-  }
-  & [data-slot="collapsible-trigger"][data-open] svg {
-    transform: rotate(180deg);
-  }
-  & [data-slot="collapsible-trigger"][data-open] strong {
-    display: none;
-  }
-  & [data-slot="collapsible-trigger"] strong {
-    margin-inline-start: auto;
-    color: var(--muted);
-    font-weight: 500;
-  }
-  & .visitInspector .visitSummary {
-    display: block;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  & .visitInspector .visitSummary > div {
-    border-top: 1px solid var(--line);
-    padding-block: 5px;
-  }
-  & .visitInspector .visitSummary button {
-    background: transparent;
-  }
-  & .visitInspector .visitSummary button:hover {
-    background: var(--hover);
-  }
-  &[data-layout="inspector"] .visitBody {
-    margin-top: 16px;
-  }
 }
-@container schedule (min-width:901px) {
-  .desk .details[data-layout="inspector"] {
-    & .visitBody:has(.visitInspector[data-open]) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) clamp(254px, 24%, 310px);
-      gap: 24px;
-    }
-    & .visitInspector[data-open] {
-      position: sticky;
-      top: 12px;
-      max-height: calc(100dvh - 24px);
-      overflow: auto;
-      grid-column: 2;
-      grid-row: 1;
-      padding: 10px 16px;
-      border: 0;
-      border-inline-start: 1px solid var(--line);
-    }
-    & .visitInspector .visitSummary > div {
-      padding-block: 12px;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 0;
-    }
-    & .visitSummary dd:first-of-type {
-      grid-column: 1/-1;
-      grid-row: 2;
-    }
-    & .visitSummary dd + dd {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    & .visitSummary dd + dd button {
-      width: auto;
-    }
-    & .visitRecords {
-      grid-column: 1;
-      grid-row: 1;
-    }
-  }
-}
-.desk > main > section.details[data-layout="document"] {
+.desk > main > section.details[data-layout="classic"] {
   & .visitBody,
   & .visitTitle {
     max-width: 860px;
@@ -554,7 +459,7 @@
   }
 }
 @container schedule (min-width:741px) {
-  .desk .details[data-layout="document"] {
+  .desk .details[data-layout="classic"] {
     & .visitHeading {
       max-width: 860px;
       margin-inline: auto;
@@ -589,7 +494,137 @@
     grid-column: 1/-1;
     grid-row: 3;
   }
-  .desk .details .visitInspector {
-    padding: 4px 8px;
+}
+
+.desk .details:is([data-layout="financial"], [data-layout="interactive"]) {
+  & .visitHeading,
+  & .visitBody {
+    max-width: 960px;
+    margin-inline: auto;
+  }
+  & .visitHeading {
+    row-gap: 20px;
+  }
+  & h1 {
+    font-size: clamp(22px, 2.4cqw, 28px);
+  }
+}
+
+.desk .details[data-layout="interactive"] {
+  & .visitSummary {
+    display: block;
+    padding-block: 4px;
+    margin: 14px 0;
+    border: 0;
+  }
+  & .visitSummary > div {
+    grid-template-columns: 104px fit-content(70%) auto;
+    align-items: center;
+    padding-block: 2px;
+    border-radius: 5px;
+  }
+  & .visitSummary > div:is(:hover, :focus-within) {
+    background: var(--subtle);
+  }
+  & .visitSummary dd + dd button {
+    background: var(--selected);
+    width: auto;
+    padding-inline: 10px;
+  }
+  & .visitSummary button:hover {
+    background: var(--hover);
+  }
+  & .visitRecords article {
+    margin-bottom: 14px;
+  }
+
+  & .visitRecords .detailLine:has(h2) button {
+    color: var(--accent);
+    border-color: transparent;
+  }
+}
+
+.desk .details[data-layout="financial"] {
+  & .visitTitle {
+    justify-content: space-between;
+  }
+  & .visitHeading {
+    column-gap: 24px;
+  }
+  & .visitDate {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  & .visitSummary {
+    border-top: 2px solid var(--ink);
+    margin-bottom: 12px;
+  }
+  & .visitRecords h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.065em;
+  }
+  & .visitRecords :is(th, td) {
+    font-variant-numeric: tabular-nums;
+  }
+  & .visitLedger .metric,
+  & .statementTotals dd {
+    font-family: ui-monospace, monospace;
+  }
+  & .rowActions button:not(:hover) {
+    background: transparent;
+  }
+  & .visitLedger tbody tr:nth-child(even) {
+    background: var(--subtle);
+  }
+  & .visitLedger table {
+    border-bottom: 1px solid var(--line);
+  }
+  & .statementTotals dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    text-align: end;
+    margin: 0;
+    padding: 14px 12px;
+    border-bottom: 2px solid var(--ink);
+  }
+  & .statementTotals dt {
+    font-size: 12px;
+  }
+  & .statementTotals dd {
+    margin: 4px 0 0;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  & .statementTotals dl div:last-child :is(dt, dd) {
+    font-weight: 650;
+    color: var(--accent);
+  }
+}
+@container schedule (max-width:740px) {
+  .desk .details[data-layout="interactive"] .visitSummary > div {
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+  }
+
+  .desk .details[data-layout="financial"] .statementTotals dl {
+    padding-inline: 0;
+    gap: 6px;
+  }
+  .desk .details[data-layout="financial"] .statementTotals dd {
+    font-size: 13px;
+  }
+  .desk .details[data-layout="financial"] .visitRecords h2 {
+    font-size: 12px;
+    letter-spacing: 0.025em;
+  }
+  .desk .details .visitHeading:has(.visitPreview) {
+    row-gap: 10px;
+  }
+}
+@container records (min-width:700px) {
+  .desk .details[data-layout="interactive"] .visitLedger td {
+    height: 40px;
+    padding-block: 4px;
   }
 }

@@ -78,16 +78,29 @@ describe("AppointmentDetailPage", () => {
     const root = createRoot(host)
     const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
     try {
-      flushSync(() => root.render(appointmentPage({ onPanel })))
+      const recordsData = {
+        txRows: [
+          { id: "in", currency: "EUR", amount: 800 },
+          { id: "out", currency: "EUR", amount: -200 },
+          { id: "gbp", currency: "GBP", amount: 500 },
+        ],
+        totalsByCurrency: new Map([
+          ["EUR", 600n],
+          ["GBP", 500n],
+        ]),
+      }
+      flushSync(() => root.render(appointmentPage({ onPanel }, recordsData)))
       const agent = createAgent()
       const records = host.querySelector(".visitLedger")
       expect(records).toBeTruthy()
-      for (const layout of ["document", "inspector", "inline"]) {
+      for (const layout of ["financial", "interactive", "classic"]) {
         const result = await agent.act({ steps: [{ ref: "Appointment layout", action: "setValue", args: [layout] }] })
         expect(result.ok).toBe(true)
         await vi.waitFor(() => expect(host.querySelector(".details")?.getAttribute("data-layout")).toBe(layout))
         expect(host.querySelector(".visitLedger")).toBe(records)
-        expect(host.querySelector(".visitInspector") !== null).toBe(layout === "inspector")
+        const amounts = Array.from(host.querySelectorAll(".statementTotals dd"), (cell) => cell.textContent)
+        expect(amounts).toEqual(layout === "financial" ? ["€8.00", "€-2.00", "€6.00", "£5.00", "£0.00", "£5.00"] : [])
+        expect(host.querySelector(".visitSummary")?.textContent).toContain(appointment.client.name)
         expect((await agent.act({ steps: [{ ref: "Change master", action: "press" }] })).ok).toBe(true)
         expect(onPanel).toHaveBeenLastCalledWith({ kind: "master" })
         onPanel.mockClear()
