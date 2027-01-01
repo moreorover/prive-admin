@@ -23,16 +23,11 @@
   & :is(h1, h2, h3, h4, p) {
     margin: 0;
   }
-  & h3,
-  & .opMetric {
+  & h3 {
     font-size: 21px;
     letter-spacing: -0.03em;
     font-weight: 600;
   }
-  & .opCard h3:first-child {
-    font-size: 16px;
-  }
-  & .title p,
   & h2 + p {
     margin-top: 4px;
   }
@@ -52,7 +47,7 @@
   & .opCenter {
     justify-content: center;
   }
-  & :is(.opRow, .opBetween, .opCenter, .opEnd, .opToolbar, .opStack, .title) > * {
+  & :is(.opRow, .opBetween, .opCenter, .opEnd, .opToolbar, .opStack, .opHeading) > * {
     min-width: 0;
     max-width: 100%;
   }
@@ -60,7 +55,6 @@
   & .opPanel,
   & .opField,
   & .opGrid,
-  & .opSplit,
   & .opTools {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -96,10 +90,6 @@
   }
   & .opGrid > * {
     min-width: 0;
-  }
-  & .opSplit {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: 18px;
   }
   & .opTools {
     flex: 1 1 270px;
@@ -271,9 +261,6 @@
 }
 @container schedule (max-width:960px) {
   .desk .opScreen:where(:not(.calendar)) {
-    & .opSplit {
-      grid-template-columns: minmax(0, 1fr);
-    }
     & table,
     & tbody {
       display: block;
@@ -345,19 +332,6 @@
       font-size: 12px;
       padding-inline: 5px;
     }
-    & .opGrid:has(.opMetric) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-    & .opGrid .opMetric {
-      font-size: 17px;
-    }
-    & .opGrid .opBetween {
-      gap: 4px;
-    }
-    & .opGrid .opBadge {
-      font-size: 11px;
-    }
   }
 }
 @container schedule (max-width:350px) {
@@ -419,10 +393,6 @@
   flex-basis: 100%;
 }
 
-.desk .opScreen .opCard > .opWarn {
-  display: block;
-  margin-top: 3px;
-}
 .desk .opScreen .opTable:has([data-label="Amount"]) [data-label="Amount"] {
   font-weight: 550;
 }

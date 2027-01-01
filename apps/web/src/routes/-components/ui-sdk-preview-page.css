@@ -8,8 +8,6 @@
     "Segoe UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
-  & .dates,
-  & .filters,
   & footer {
     display: flex;
     align-items: center;
@@ -261,7 +259,7 @@
     color: white;
     background: var(--solid);
   }
-  & .week [aria-pressed="true"] b {
+  & .week [aria-pressed="true"] :is(b, small) {
     color: inherit;
   }
   & .filters [data-slot="field"] {

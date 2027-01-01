@@ -115,7 +115,7 @@ export function CashPage({
       <Toolbar>
         <Entry
           label="Search"
-          placeholder="Description, notes, or customer"
+          placeholder="Find transactions"
           value={filters.search}
           onChange={(event) => {
             onFiltersChange({ search: event })

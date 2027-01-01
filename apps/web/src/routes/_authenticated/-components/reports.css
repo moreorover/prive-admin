@@ -79,7 +79,9 @@
       display: none;
     }
     & .mobileMetric {
-      display: inline;
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
     }
     & .metricRow {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
