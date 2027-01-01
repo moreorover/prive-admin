@@ -11,6 +11,7 @@ import {
   CalendarWeekdays,
   CalendarWeeks,
 } from "@ui-sdk/react/calendar"
+import { Field, FieldError } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { useState } from "react"
 
@@ -45,14 +46,17 @@ export default function DateJump({ date, onPick }: { date: string; onPick: (date
           if (draft) onPick(draft)
         }}
       >
-        <Input
-          type="date"
-          aria-label="Calendar date"
-          required
-          value={draft}
-          onValueChange={setDraft}
-          max="9999-12-31"
-        />
+        <Field>
+          <Input
+            type="date"
+            aria-label="Calendar date"
+            required
+            value={draft}
+            onValueChange={setDraft}
+            max="9999-12-31"
+          />
+          <FieldError render={<small role="alert" />} />
+        </Field>
         <Button type="submit">Go</Button>
       </form>
     </>

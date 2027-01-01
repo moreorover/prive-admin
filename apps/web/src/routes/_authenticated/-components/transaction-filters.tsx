@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import { IconCalendar, IconSearch, IconChevronDown, IconCheck } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/react/collapsible"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import {
@@ -19,6 +18,8 @@ import {
 import dayjs from "dayjs"
 
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
+import { dateRangeError } from "@/lib/date-range-error"
+import { FormField } from "@/routes/-components/form-field"
 
 import type {
   BankTransactionsOptions,
@@ -87,8 +88,11 @@ export function TransactionFilters({
       <CollapsiblePanel keepMounted>
         <div className="ledgerRange">
           {(["from", "to"] as const).map((key) => (
-            <Field key={key}>
-              <FieldLabel>{key === "from" ? "From" : "To"}</FieldLabel>
+            <FormField
+              key={key}
+              label={key === "from" ? "From" : "To"}
+              error={key === "to" ? dateRangeError(values.from, values.to) : undefined}
+            >
               <Input
                 type="date"
                 name={key}
@@ -97,7 +101,7 @@ export function TransactionFilters({
                 max={key === "from" ? values.to : undefined}
                 onValueChange={(value) => onChange({ [key]: value || undefined })}
               />
-            </Field>
+            </FormField>
           ))}
 
           <Button disabled={!values.from && !values.to} onClick={() => onChange({ from: undefined, to: undefined })}>

@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor, type Currency } from "@/lib/currency"
+import { dateRangeError } from "@/lib/date-range-error"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
@@ -86,6 +87,7 @@ function FinancePeriodPicker({
         />
         <Entry
           label="To"
+          error={dateRangeError(...draftRange)}
           type="date"
           required
           min={draftRange[0] ?? undefined}

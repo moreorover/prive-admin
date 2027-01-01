@@ -8,6 +8,7 @@ import { CashTransactionsTable, type CashTransactionRow } from "@/components/cas
 import { CreateCashTransactionDialog } from "@/components/cash-transactions/create-cash-transaction-dialog"
 import { DeleteCashTransactionDialog } from "@/components/cash-transactions/delete-cash-transaction-dialog"
 import { EditCashTransactionDialog } from "@/components/cash-transactions/edit-cash-transaction-dialog"
+import { dateRangeError } from "@/lib/date-range-error"
 import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar, Toolbar } from "@/routes/-components/console-layout"
@@ -175,6 +176,7 @@ export function CashPage({
         />
         <Entry
           label="From"
+          max={filters.dateTo || undefined}
           value={filters.dateFrom}
           onChange={(value) => {
             onFiltersChange({ dateFrom: value ?? "" })
@@ -183,6 +185,8 @@ export function CashPage({
         />
         <Entry
           label="To"
+          min={filters.dateFrom || undefined}
+          error={dateRangeError(filters.dateFrom, filters.dateTo)}
           value={filters.dateTo}
           onChange={(value) => {
             onFiltersChange({ dateTo: value ?? "" })

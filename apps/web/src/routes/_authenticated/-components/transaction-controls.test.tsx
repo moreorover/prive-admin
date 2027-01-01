@@ -53,7 +53,10 @@ it("keeps the review queue when clearing search and transaction filters", async 
   expect(document.querySelector('[data-slot="collapsible-trigger"]')?.getAttribute("aria-expanded")).toBe("true")
   expect((await agent.act({ steps: [{ ref: "From", action: "setValue", args: ["2026-07-01"] }] })).ok).toBe(true)
   expect(current.from).toBe("2026-07-01")
+  expect((await agent.act({ steps: [{ ref: "To", action: "setValue", args: ["2026-06-30"] }] })).ok).toBe(true)
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain("end date")
   click("Reset dates")
+  expect(document.querySelector('[role="alert"]')).toBeNull()
   expect(current.from).toBeUndefined()
   click("Ignored")
   expect(bankTransactionsQueryOptions(current).queryKey[1]).toMatchObject({
