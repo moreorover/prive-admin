@@ -42,10 +42,10 @@ it("keeps the selection pending and reopens empty after a successful assignment"
   vi.spyOn(Route, "useRouteContext").mockReturnValue({ isAdmin: false } as never)
   client.setQueryData(appointmentDetailQueryOptions(appointmentId).queryKey, appointment)
   for (const opts of [
-    appointmentTransactionsQueryOptions(appointmentId, 1),
-    appointmentHairAssignedQueryOptions(appointmentId, 1),
+    appointmentTransactionsQueryOptions(appointmentId),
+    appointmentHairAssignedQueryOptions(appointmentId),
   ]) {
-    client.setQueryData(opts.queryKey, { items: [], totalCount: 0, page: 1, pageSize: 25 })
+    client.setQueryData(opts.queryKey, [])
   }
   client.setQueryData(trpc.userSettings.get.queryKey(), { preferredCurrency: "EUR", userId: "owner" })
   client.setQueryData(trpc.personnel.list.queryKey({ page: 1, pageSize: 100, activeOnly: true }), {

@@ -113,8 +113,7 @@
   & .rowActions,
   & .hairValues,
   & .personList label,
-  & .detailLine,
-  & .details [data-slot="pagination-list"] {
+  & .detailLine {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -167,11 +166,10 @@
   & .inflow {
     color: var(--accent);
   }
-  & .subtotal,
   & .net {
     justify-content: end;
   }
-  & :is(.subtotal, .net) b:first-child {
+  & .net b:first-child {
     margin-left: auto;
   }
   & .net {
@@ -194,11 +192,6 @@
   }
   & .hairValues strong {
     display: block;
-  }
-  & .details [data-slot="pagination-list"] {
-    list-style: none;
-    padding: 0;
-    margin: 0;
   }
   & .personList {
     max-height: 34dvh;
@@ -426,7 +419,7 @@
   }
 }
 @container schedule (min-width:921px) {
-  .desk .details .visitLedger :is(.subtotal, .net) {
+  .desk .details .visitLedger .net {
     padding-inline-end: 108px;
   }
 }

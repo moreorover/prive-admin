@@ -39,10 +39,6 @@ export type DetailProps = {
   optionsError: boolean
   financeTotals?: AppointmentTotals
   detailData: AppointmentDetailData
-  transactionsPage: number
-  hairAssignedPage: number
-  onTransactionsPageChange: (page: number) => void
-  onHairAssignedPageChange: (page: number) => void
   onCreateHairAssigned: (values: { appointmentId: string; clientId: string; hairOrderId: string }) => void
   onUpdateHairAssigned: (values: { id: string; weightInGrams: number; soldFor: number }) => void
   onDeleteHairAssigned: (id: string) => void

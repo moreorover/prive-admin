@@ -31,8 +31,8 @@ export const Route = createFileRoute("/_authenticated/appointments/$appointmentI
       context.isAdmin &&
         context.queryClient.ensureQueryData(appointmentFinanceQueryOptions(params.appointmentId, context.isAdmin)),
       context.queryClient.ensureQueryData(appointmentDetailQueryOptions(params.appointmentId)),
-      context.queryClient.ensureQueryData(appointmentHairAssignedQueryOptions(params.appointmentId, 1)),
-      context.queryClient.ensureQueryData(appointmentTransactionsQueryOptions(params.appointmentId, 1)),
+      context.queryClient.ensureQueryData(appointmentHairAssignedQueryOptions(params.appointmentId)),
+      context.queryClient.ensureQueryData(appointmentTransactionsQueryOptions(params.appointmentId)),
       context.queryClient.ensureQueryData(trpc.userSettings.get.queryOptions()),
     ])
   },
@@ -58,8 +58,6 @@ function RouteComponent() {
   const { appointmentId } = Route.useParams()
   const { isAdmin, session } = Route.useRouteContext()
   const finance = useQuery(appointmentFinanceQueryOptions(appointmentId, isAdmin))
-  const [transactionsPage, setTransactionsPage] = useState(1)
-  const [hairAssignedPage, setHairAssignedPage] = useState(1)
   const [panel, setPanel] = useState<DetailPanel | null>(null)
   const createOpen = panel?.kind === "assign"
   const pickPersonnelOpen = panel?.kind === "people"
@@ -70,8 +68,6 @@ function RouteComponent() {
   const [debouncedPickPersonnelSearch] = useDebounce(pickPersonnelSearch, searchDebounceMs)
   const detailData = useAppointmentDetailData({
     appointmentId,
-    hairAssignedPage,
-    transactionsPage,
     availableHairOrdersEnabled: createOpen,
   })
   const [date, setDate] = useState("")
@@ -87,14 +83,6 @@ function RouteComponent() {
     setPickPersonnelSearch("")
     setDate("")
     setPanel(next)
-  }
-  function resetHair() {
-    setHairAssignedPage(1)
-    changePanel()
-  }
-  function resetTransactions() {
-    setTransactionsPage(1)
-    changePanel()
   }
   const people = useQuery({
     ...appointmentPersonnelOptionsQueryOptions(debouncedPickPersonnelSearch),
@@ -113,14 +101,14 @@ function RouteComponent() {
     ],
     selectedEditItem: panel?.kind === "editHair" ? panel.row : null,
     selectedDeleteItem: panel?.kind === "deleteHair" ? panel.row : null,
-    onCreated: resetHair,
-    onDeleted: resetHair,
+    onCreated: changePanel,
+    onDeleted: changePanel,
     onUpdated: changePanel,
   })
   const { createTransaction, updateTransaction, deleteTransaction } = useAppointmentTransactionActions({
     appointment: detailData.appointment,
-    onCreated: resetTransactions,
-    onDeleted: resetTransactions,
+    onCreated: changePanel,
+    onDeleted: changePanel,
     onUpdated: changePanel,
   })
   const { updateAppointment, linkPersonnel } = useAppointmentPersonnelActions({
@@ -183,10 +171,6 @@ function RouteComponent() {
       pending={!!active?.isPending}
       error={active?.error?.message}
       detailData={detailData}
-      transactionsPage={transactionsPage}
-      hairAssignedPage={hairAssignedPage}
-      onTransactionsPageChange={setTransactionsPage}
-      onHairAssignedPageChange={setHairAssignedPage}
       onCreateHairAssigned={createHairAssigned.mutate}
       onUpdateHairAssigned={(values) => updateHairAssigned.mutate(values)}
       onDeleteHairAssigned={(id) => {

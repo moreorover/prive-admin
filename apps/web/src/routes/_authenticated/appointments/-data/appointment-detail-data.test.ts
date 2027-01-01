@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { readFileSync } from "node:fs"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vite-plus/test"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 describe("appointment detail data", () => {
   it("loads master options only while the change master dialog is open", () => {
@@ -72,17 +72,10 @@ it("retains currency codes on route rows and sums only like currencies, includin
     { ...base, id: "eur1", currency: "EUR" as const, amount: Number.MAX_SAFE_INTEGER },
     { ...base, id: "eur2", currency: "EUR" as const, amount: 2 },
   ]
-  client.setQueryData(appointmentTransactionsQueryOptions("a", 1).queryKey, {
-    page: 1,
-    pageSize: 25,
-    totalCount: 4,
-    items: rows,
-  })
+  client.setQueryData(appointmentTransactionsQueryOptions("a").queryKey, rows)
   function ReadPage() {
     const { txRows, totalsByCurrency } = useAppointmentDetailData({
       appointmentId: "a",
-      transactionsPage: 1,
-      hairAssignedPage: 1,
       availableHairOrdersEnabled: false,
     })
     expect(txRows).toEqual(rows)
@@ -96,4 +89,31 @@ it("retains currency codes on route rows and sums only like currencies, includin
   }
   renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ReadPage)))
   client.clear()
+})
+
+it("loads every transaction for the appointment even when the server splits the response", async () => {
+  const { appointmentTransactionsQueryOptions } = await import("./appointment-detail-data")
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const request = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const inputs = Object.values(JSON.parse(new URL(String(url), "http://localhost").searchParams.get("input")!)) as {
+      appointmentId: string
+      page: number
+    }[]
+    return Response.json(
+      inputs.map(({ appointmentId, page }) => {
+        expect(appointmentId).toBe("visit")
+        return { result: { data: { items: [{ id: page }], totalCount: 3, pageSize: 1, page } } }
+      }),
+    )
+  })
+  try {
+    expect(await client.fetchQuery(appointmentTransactionsQueryOptions("visit"))).toEqual([
+      { id: 1 },
+      { id: 2 },
+      { id: 3 },
+    ])
+  } finally {
+    request.mockRestore()
+    client.clear()
+  }
 })

@@ -1,55 +1,16 @@
 import { IconPencil, IconTrash, IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
-import {
-  Pagination,
-  PaginationList,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@ui-sdk/react/pagination"
 import dayjs from "dayjs"
 
 import { formatMinor } from "@/lib/currency"
-import { formatPageRange } from "@/lib/resource-pagination"
 
 import type { DetailProps } from "./appointment-detail-page"
 
-import { APPOINTMENT_DETAIL_RESOURCE_PAGE_SIZE as pageSize } from "../-data/appointment-detail-data"
 import { CustomerLink } from "./appointment-people-section"
 
 const hairMetrics = ["Weight", "Sold for", "Per gram", "Profit"]
 
-function Pages({
-  label,
-  page,
-  total,
-  count,
-  change,
-}: {
-  label: string
-  page: number
-  total: number
-  count: number
-  change: (n: number) => void
-}) {
-  if (total <= pageSize) return null
-  return (
-    <footer className="detailLine">
-      {formatPageRange({ page, pageSize, itemCount: count, totalCount: total })}
-      <Pagination aria-label={label} page={page} pageCount={Math.ceil(total / pageSize)} onPageChange={change}>
-        <PaginationList>
-          <PaginationItem>
-            <PaginationPrevious>Previous</PaginationPrevious>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext>Next</PaginationNext>
-          </PaginationItem>
-        </PaginationList>
-      </Pagination>
-    </footer>
-  )
-}
 function Actions({ label, edit, remove }: { label: string; edit: () => void; remove: () => void }) {
   return (
     <div className="rowActions">
@@ -62,17 +23,10 @@ function Actions({ label, edit, remove }: { label: string; edit: () => void; rem
     </div>
   )
 }
-export function DetailLedger({
-  detailData: d,
-  onPanel,
-  financeTotals,
-  transactionsPage,
-  hairAssignedPage,
-  onTransactionsPageChange,
-  onHairAssignedPageChange,
-}: DetailProps) {
+export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailProps) {
   const a = d.appointment
   if (!a) return null
+  const totals = financeTotals ?? Array.from(d.totalsByCurrency, ([currency, total]) => ({ currency, total }))
   return (
     <div className="visitLedger">
       <article>
@@ -129,29 +83,12 @@ export function DetailLedger({
             </tbody>
           </table>
         )}
-        {d.totalsByCurrency.size > 0 && (
-          <div className="detailLine subtotal">
-            Page total{" "}
-            {Array.from(d.totalsByCurrency, ([currency, value]) => (
-              <b key={currency}>{formatMinor(value, currency)}</b>
-            ))}
-          </div>
-        )}
-        <Pages
-          label="Transactions"
-          page={transactionsPage}
-          total={d.transactionsTotalCount}
-          count={d.txRows.length}
-          change={onTransactionsPageChange}
-        />
-        {financeTotals && (
+        {totals.length > 0 && (
           <div className="detailLine net">
             Net total
-            {financeTotals.length ? (
-              financeTotals.map((t) => <b key={t.currency}>{formatMinor(t.total, t.currency)}</b>)
-            ) : (
-              <b>—</b>
-            )}
+            {totals.map(({ currency, total }) => (
+              <b key={currency}>{formatMinor(total, currency)}</b>
+            ))}
           </div>
         )}
       </article>
@@ -221,13 +158,6 @@ export function DetailLedger({
             </tbody>
           </table>
         )}
-        <Pages
-          label="Hair assignments"
-          page={hairAssignedPage}
-          total={d.hairAssignedTotalCount}
-          count={d.hairAssigned.length}
-          change={onHairAssignedPageChange}
-        />
       </article>
     </div>
   )

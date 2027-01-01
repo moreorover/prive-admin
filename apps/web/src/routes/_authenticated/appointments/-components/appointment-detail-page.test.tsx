@@ -37,13 +37,7 @@ function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailP
     availableHairOrders: [],
     availableHairOrdersLoading: false,
     hairAssigned: [],
-    hairAssignedTotalCount: 0,
-    hairAssignedTotalPages: 1,
-    showHairAssignedPagination: false,
     txRows: [],
-    transactionsTotalCount: 0,
-    transactionsTotalPages: 1,
-    showTransactionsPagination: false,
     totalsByCurrency: new Map(),
     txDefaultCurrency: "EUR",
     ...records,
@@ -57,10 +51,6 @@ function appointmentPage(props: Partial<ComponentProps<typeof AppointmentDetailP
     onSearch: () => {},
     optionsError: false,
     detailData,
-    transactionsPage: 1,
-    hairAssignedPage: 1,
-    onTransactionsPageChange: () => {},
-    onHairAssignedPageChange: () => {},
     onCreateHairAssigned: () => {},
     onUpdateHairAssigned: () => {},
     onDeleteHairAssigned: () => {},
@@ -106,10 +96,8 @@ describe("AppointmentDetailPage", () => {
       host.remove()
     }
   })
-  it("keeps both ledgers independently paged and opens actions for the selected rows", async () => {
+  it("shows one total without pagination and opens actions for the selected records", async () => {
     const onPanel = vi.fn<ComponentProps<typeof AppointmentDetailPage>["onPanel"]>()
-    const onTransactionsPageChange = vi.fn<(page: number) => void>()
-    const onHairAssignedPageChange = vi.fn<(page: number) => void>()
     const tx = {
       id: "tx",
       customer: appointment.client,
@@ -125,12 +113,11 @@ describe("AppointmentDetailPage", () => {
       flushSync(() =>
         root.render(
           appointmentPage(
-            { onPanel, onTransactionsPageChange, onHairAssignedPageChange },
+            { onPanel },
             {
               txRows: [tx],
-              transactionsTotalCount: 26,
+              totalsByCurrency: new Map([["EUR", -1250n]]),
               hairAssigned: [hair],
-              hairAssignedTotalCount: 26,
             },
           ),
         ),
@@ -148,16 +135,15 @@ describe("AppointmentDetailPage", () => {
         expect((await agent.act({ steps: [{ ref, action: "press" }] })).ok).toBe(true)
         expect(onPanel).toHaveBeenLastCalledWith({ kind, row })
       }
-      const buttons = host.querySelectorAll<HTMLButtonElement>("footer button")
-      for (const button of buttons) if (button.textContent === "Next") button.click()
-      expect(onTransactionsPageChange.mock.calls[0]?.[0]).toBe(2)
-      expect(onHairAssignedPageChange.mock.calls[0]?.[0]).toBe(2)
+      expect(host.querySelector('[data-slot="pagination"]')).toBeNull()
+      expect(host.textContent).not.toContain("Page total")
+      expect(host.querySelector(".net")?.textContent).toContain("€-12.50")
     } finally {
       root.unmount()
       host.remove()
     }
   })
-  it("shows signed appointment totals regardless of the visible transaction page", () => {
+  it("shows signed appointment totals", () => {
     const html = renderAppointmentDetailPage({
       financeTotals: [
         {
