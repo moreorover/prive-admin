@@ -20,19 +20,27 @@ type Entity = {
   vatNumber: string | null
 }
 export function LegalEntitiesIndex({
+  initialSearch = "",
+  onSearch,
   isAdmin,
   entities,
   loading,
   error,
   unassignedCount,
 }: {
+  initialSearch?: string
+  onSearch?: (value: string) => void
   isAdmin: boolean
   entities: Entity[]
   loading: boolean
   error?: string
   unassignedCount: number
 }) {
-  const [search, setSearch] = useState("")
+  const [search, setDraft] = useState(initialSearch)
+  function setSearch(value: string) {
+    setDraft(value)
+    onSearch?.(value)
+  }
   const rows = entities.filter((e) =>
     [
       e.name,

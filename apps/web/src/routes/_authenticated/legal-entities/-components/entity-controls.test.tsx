@@ -160,13 +160,23 @@ it("renders totals and signed balances in the account currency", () => {
   expect(document.querySelector("tfoot")?.textContent).toContain("Total€12.34€18.00€-5.66")
 })
 
-it("restores section links after clearing an empty directory search", async () => {
-  const fill = render(<LegalEntitiesIndex isAdmin loading={false} entities={[entity]} unassignedCount={0} />)
-  await fill("Search legal entities", "absent")
+it("restores section links after clearing an empty directory search", () => {
+  const onSearch = vi.fn<(value: string) => void>()
+  render(
+    <LegalEntitiesIndex
+      initialSearch="absent"
+      onSearch={onSearch}
+      isAdmin
+      loading={false}
+      entities={[entity]}
+      unassignedCount={0}
+    />,
+  )
   expect(document.querySelector("tbody")).toBeNull()
   const clear = document.querySelector<HTMLButtonElement>("button")
   expect(clear?.textContent).toBe("Clear search")
   flushSync(() => clear!.click())
+  expect(onSearch).toHaveBeenCalledWith("")
   expect(Array.from(document.querySelectorAll("nav a"), (a) => a.textContent)).toEqual([
     "Overview",
     "Bank accounts",

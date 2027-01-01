@@ -11,8 +11,14 @@ import { type Draft, weekOptions, mastersOptions, salonsOptions } from "../../-d
 
 export const Route = createFileRoute("/_authenticated/appointments/")({
   component: RouteComponent,
-  validateSearch: z.object({ date: z.optional(z.iso.date()) }),
+  validateSearch: z.object({
+    date: z.optional(z.iso.date()),
+    text: z.optional(z.string()),
+    staff: z.optional(z.string()),
+    salon: z.optional(z.string()),
+  }),
   loaderDeps: ({ search }) => ({ date: search.date ?? dayjs().format("YYYY-MM-DD") }),
+  remountDeps: ({ search }) => search.date ?? dayjs().format("YYYY-MM-DD"),
   loader: async ({ context, deps }) => {
     await context.queryClient.prefetchQuery(weekOptions(deps.date, context.session.user.id))
   },
@@ -26,7 +32,16 @@ function RouteComponent() {
   const week = useQuery(options)
   const [draft, setDraft] = useState<Draft>()
   const [search, setSearch] = useState("")
-  const [filters, setFilters] = useState({ text: "", staff: "", salon: "" })
+  const { text = "", staff = "", salon = "" } = Route.useSearch()
+  const [filters, setDraftFilters] = useState({ text, staff, salon })
+  function setFilters(next: typeof filters) {
+    setDraftFilters(next)
+    void navigate({
+      replace: true,
+      resetScroll: false,
+      search: { date, text: next.text || undefined, staff: next.staff || undefined, salon: next.salon || undefined },
+    })
+  }
   const createOpen = !!draft && !draft.original
   const customers = useQuery({ ...appointmentCustomerOptionsQueryOptions(search), enabled: createOpen })
   const masters = useQuery({ ...mastersOptions, enabled: !!draft })
@@ -46,8 +61,8 @@ function RouteComponent() {
       retry={() => void week.refetch()}
       setDate={(next) => {
         setDraft(undefined)
-        setFilters({ ...filters, staff: "", salon: "" })
-        void navigate({ search: { date: next } })
+        setDraftFilters({ ...filters, staff: "", salon: "" })
+        void navigate({ search: { date: next, text: filters.text || undefined } })
       }}
       filters={filters}
       setFilters={setFilters}
