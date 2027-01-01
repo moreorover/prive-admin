@@ -6,6 +6,7 @@ import dayjs from "dayjs"
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 import type { TransactionFormSubmit } from "@/components/transactions/transaction-form-data"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { BackLink } from "@/routes/-components/back-link"
 
 import type { useAppointmentDetailData } from "../-data/appointment-detail-data"
@@ -91,10 +92,10 @@ export function AppointmentDetailPage(props: DetailProps) {
             <>
               <div className="visitBody">
                 <dl className="visitSummary" aria-label="Appointment details">
-                  <div data-return-row="client">
+                  <div {...clickableRow} data-return-row="client">
                     <dt>Client</dt>
                     <dd>
-                      <CustomerLink appointmentId={a.id} customer={a.client} />
+                      <CustomerLink primary appointmentId={a.id} customer={a.client} />
                     </dd>
                   </div>
                   <div>

@@ -1,10 +1,21 @@
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
+import { clickableRow } from "@/lib/clickable-row"
+
 import type { Customer, DetailProps } from "./appointment-detail-page"
-export function CustomerLink({ customer, appointmentId }: { customer: Customer; appointmentId: string }) {
+export function CustomerLink({
+  customer,
+  appointmentId,
+  primary,
+}: {
+  customer: Customer
+  appointmentId: string
+  primary?: boolean
+}) {
   return (
     <Link
+      data-row-action={primary ? "" : undefined}
       to="/customers/$customerId/appointments"
       params={{ customerId: customer.id }}
       search={{ fromAppointment: appointmentId }}
@@ -22,10 +33,10 @@ export function AppointmentPeopleSection({
 }) {
   return (
     <>
-      <div data-return-row="master">
+      <div {...clickableRow} data-return-row="master">
         <dt>Master</dt>
         <dd>
-          <CustomerLink appointmentId={a.id} customer={a.master} />
+          <CustomerLink primary appointmentId={a.id} customer={a.master} />
         </dd>
         <dd>
           <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
@@ -33,7 +44,7 @@ export function AppointmentPeopleSection({
           </Button>
         </dd>
       </div>
-      <div data-return-row="personnel">
+      <div {...clickableRow} data-return-row="personnel">
         <dt>Personnel</dt>
         <dd className="visitPersonnel">
           {a.personnel.length ? (
@@ -49,7 +60,7 @@ export function AppointmentPeopleSection({
           )}
         </dd>
         <dd>
-          <Button aria-label="Manage personnel" onClick={() => onPanel({ kind: "people" })}>
+          <Button data-row-action="" aria-label="Manage personnel" onClick={() => onPanel({ kind: "people" })}>
             Manage
           </Button>
         </dd>

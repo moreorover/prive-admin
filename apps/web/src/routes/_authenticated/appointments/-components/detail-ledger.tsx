@@ -3,19 +3,31 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 
 import type { DetailProps } from "./appointment-detail-page"
 
+import { SaleAmountLink } from "../../-components/sale-amount-link"
 import { appointmentParticipants } from "./appointment-participants"
 import { CustomerLink } from "./appointment-people-section"
 
 const hairMetrics = ["Weight", "Sold for", "Per gram", "Profit"]
 
-function Actions({ label, edit, remove }: { label: string; edit: () => void; remove: () => void }) {
+function Actions({
+  label,
+  edit,
+  remove,
+  primary,
+}: {
+  primary?: boolean
+  label: string
+  edit: () => void
+  remove: () => void
+}) {
   return (
     <div className="rowActions">
-      <Button aria-label={"Edit " + label} onClick={edit}>
+      <Button data-row-action={primary ? "" : undefined} aria-label={"Edit " + label} onClick={edit}>
         <IconPencil size={15} />
       </Button>
       <Button aria-label={"Delete " + label} onClick={remove}>
@@ -57,7 +69,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
               {d.txRows.map((row, i) => {
                 const label = row.name || row.customer?.name || "Transaction"
                 return (
-                  <tr key={row.id} data-return-row={`transaction-${row.id}`}>
+                  <tr key={row.id} {...clickableRow} data-return-row={`transaction-${row.id}`}>
                     <td>
                       {row.customer ? (
                         <>
@@ -79,6 +91,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
                     </td>
                     <td>
                       <Actions
+                        primary
                         label={"transaction " + (i + 1) + " · " + label}
                         edit={() => onPanel({ kind: "editTx", row })}
                         remove={() => onPanel({ kind: "deleteTx", row })}
@@ -128,7 +141,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
             </thead>
             <tbody>
               {d.hairAssigned.map((row, i) => (
-                <tr key={row.id} data-return-row={`sale-${row.id}`}>
+                <tr key={row.id} {...clickableRow} data-return-row={`sale-${row.id}`}>
                   <td>
                     {row.hairOrder ? (
                       <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: row.hairOrder.id }}>
@@ -145,7 +158,7 @@ export function DetailLedger({ detailData: d, onPanel, financeTotals }: DetailPr
                   <td>{row.soldAt ? dayjs(row.soldAt).format("D MMM YYYY") : "—"}</td>
                   {[
                     row.weightInGrams + " g",
-                    formatMinor(row.soldFor, "EUR"),
+                    <SaleAmountLink key={row.id} sale={row} />,
                     formatMinor(row.pricePerGram, "EUR"),
                     formatMinor(row.profit, "EUR"),
                   ].map((value, index) => (

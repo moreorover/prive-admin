@@ -2,6 +2,7 @@ import { IconPencil } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { BackLink } from "@/routes/-components/back-link"
 
 import type { BankAccountFormValues } from "../-actions/bank-account-actions"
@@ -82,10 +83,14 @@ export function BankAccountPage({
         </Button>
       </div>
       <dl className="bankData">
-        <div data-return-row="entity">
+        <div {...clickableRow} data-return-row="entity">
           <dt>Legal entity</dt>
           <dd>
-            <Link to="/legal-entities/$legalEntityId/overview" params={{ legalEntityId: bankAccount.legalEntityId }}>
+            <Link
+              data-row-action=""
+              to="/legal-entities/$legalEntityId/overview"
+              params={{ legalEntityId: bankAccount.legalEntityId }}
+            >
               {bankAccount.legalEntity?.name ??
                 legalEntities.find((e) => e.id === bankAccount.legalEntityId)?.name ??
                 "—"}

@@ -142,6 +142,9 @@ describe("AppointmentDetailPage", () => {
       expect(host.querySelector(".outflow")?.textContent).toBe("€-12.50")
       expect(host.querySelector(".note")?.textContent).toBe("Deposit")
       expect(host.querySelector('[data-label="Profit"]')?.textContent).toBe("€10.00")
+      host.querySelector<HTMLElement>(".note")!.click()
+      expect(onPanel).toHaveBeenCalledTimes(1)
+      expect(onPanel).toHaveBeenCalledWith({ kind: "editTx", row: tx })
       const agent = createAgent()
       for (const [ref, kind, row] of [
         ["Edit transaction 1 · Service", "editTx", tx],

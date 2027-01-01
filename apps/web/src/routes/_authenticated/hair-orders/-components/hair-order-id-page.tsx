@@ -7,6 +7,7 @@ import { useState, type ComponentProps } from "react"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 import { BackLink } from "@/routes/-components/back-link"
 
@@ -14,6 +15,7 @@ import type { useHairOrderDetailData } from "../-data/hair-order-detail-data"
 import type { Person } from "../../../-data/desk"
 
 import { HairForm } from "../../-components/hair-sale-form"
+import { SaleAmountLink } from "../../-components/sale-amount-link"
 import { Editor, ConfirmDelete } from "../../customers/-components/customer-dialogs"
 import { CustomerChoice, OrderForm, type Customers, type OrderValues } from "./order-form"
 import { OrderStock, OrderState } from "./order-stock"
@@ -206,7 +208,7 @@ function AssignmentTable({
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={row.id} data-return-row={row.id}>
+          <tr {...clickableRow} key={row.id} data-return-row={row.id}>
             <th scope="row" className="saleClient">
               <Link to="/customers/$customerId/appointments" params={{ customerId: row.client.id }}>
                 {row.client.name}
@@ -226,7 +228,13 @@ function AssignmentTable({
             {assignmentColumns.map(([key, label]) => (
               <td key={key} data-loss={key === "profit" && row.profit < 0}>
                 <small>{label}</small>
-                {key === "weightInGrams" ? row[key] + " g" : formatMinor(row[key], "EUR")}
+                {key === "soldFor" ? (
+                  <SaleAmountLink sale={row} />
+                ) : key === "weightInGrams" ? (
+                  row[key] + " g"
+                ) : (
+                  formatMinor(row[key], "EUR")
+                )}
               </td>
             ))}
             <td>

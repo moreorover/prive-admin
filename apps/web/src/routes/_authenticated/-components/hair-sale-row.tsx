@@ -5,7 +5,10 @@ import dayjs from "dayjs"
 
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
+
+import { SaleAmountLink } from "./sale-amount-link"
 export function HairSaleRow({
   row,
   onHairEditItemChange,
@@ -18,7 +21,7 @@ export function HairSaleRow({
   disabled?: boolean
 }) {
   return (
-    <div data-return-row={row.id} className="detailLine hairLine">
+    <div {...clickableRow} data-return-row={row.id} className="detailLine hairLine">
       <div className="entry">
         {row.hairOrder && (
           <Link to="/hair-orders/$hairOrderId" params={{ hairOrderId: row.hairOrder.id }}>
@@ -43,12 +46,14 @@ export function HairSaleRow({
         {(!row.weightInGrams || !row.soldFor) && <small className="outflow">Missing weight or sale price</small>}
       </div>
       <div className="hairValues">
-        {[
-          ["Weight", row.weightInGrams + " g"],
-          ["Sold for", formatMinor(row.soldFor, "EUR")],
-          ["Profit", formatMinor(row.profit, "EUR")],
-          ["Per gram", formatMinor(row.pricePerGram, "EUR")],
-        ].map(([label, value]) => (
+        {(
+          [
+            ["Weight", row.weightInGrams + " g"],
+            ["Sold for", <SaleAmountLink sale={row} />],
+            ["Profit", formatMinor(row.profit, "EUR")],
+            ["Per gram", formatMinor(row.pricePerGram, "EUR")],
+          ] as const
+        ).map(([label, value]) => (
           <div key={label}>
             <small>{label}</small>
             <strong>{value}</strong>
