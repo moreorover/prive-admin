@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { lazy, Suspense, useContext, useRef, useState, useSyncExternalStore } from "react"
 
-import { getVisibleAppNavGroups } from "@/lib/app-navigation"
+import { getActiveAppNavItem, getVisibleAppNavGroups } from "@/lib/app-navigation"
 
 import { Appearance } from "./access-layout"
 import { NavigationContext } from "./navigation-context"
@@ -31,13 +31,72 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
     () => window.matchMedia(mobile).matches,
     () => false,
   )
+  const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem("desk-compact") === "yes")
+  if (small) return <MobileNavigation isAdmin={isAdmin} />
+  return (
+    <aside className="rail" data-compact={collapsed}>
+      <div className="railTop">
+        <b>
+          <IconScissors size={21} stroke={1.8} />
+          Privé
+        </b>
+        <Button
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+          onClick={() => {
+            sessionStorage.setItem("desk-compact", collapsed ? "no" : "yes")
+            setCollapsed(!collapsed)
+          }}
+        >
+          {collapsed ? <IconLayoutSidebarLeftExpand size={19} /> : <IconLayoutSidebarLeftCollapse size={19} />}
+        </Button>
+      </div>
+      <NavigationLinks isAdmin={isAdmin} />
+    </aside>
+  )
+}
+
+function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null)
   // Mount the sheet on first use and keep it through its exit transitions.
   const [drawerOpen, setDrawerOpen] = useState<boolean | null>(null)
-  const [collapsed, setCollapsed] = useState(() => sessionStorage.getItem("desk-compact") === "yes")
+  return (
+    <>
+      <div className="mobileBar">
+        <Button
+          ref={trigger}
+          className="mobileMenu"
+          aria-label="Open navigation"
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen === true}
+          onClick={() => setDrawerOpen(true)}
+        >
+          <IconMenu2 size={20} />
+        </Button>
+        <b>Privé</b>
+        <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
+      </div>
+      {drawerOpen !== null && (
+        <Suspense
+          fallback={
+            <span className="navLoading" role="status">
+              Loading navigation…
+            </span>
+          }
+        >
+          <NavigationDrawer open={drawerOpen} onOpenChange={setDrawerOpen} trigger={trigger}>
+            <NavigationLinks isAdmin={isAdmin} onNavigate={() => setDrawerOpen(false)} />
+          </NavigationDrawer>
+        </Suspense>
+      )}
+    </>
+  )
+}
+function NavigationLinks({ isAdmin, onNavigate }: { isAdmin: boolean; onNavigate?: () => void }) {
   const account = useContext(NavigationContext)
   const groups = getVisibleAppNavGroups(isAdmin)
-  const links = (
+  const active = getActiveAppNavItem(account.path)?.to ?? account.path
+  return (
     <nav aria-label="Application">
       {groups.map((group) => (
         <div key={group.label}>
@@ -52,11 +111,9 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
                 render={
                   <Link
                     to={to}
-                    onClick={() => {
-                      if (small) setDrawerOpen(false)
-                    }}
+                    onClick={onNavigate}
                     aria-label={name}
-                    aria-current={account.path === to || account.path.startsWith(to + "/") ? "page" : undefined}
+                    aria-current={active === to ? "page" : undefined}
                   />
                 }
                 key={to}
@@ -82,58 +139,5 @@ export function DeskNavigation({ isAdmin }: { isAdmin: boolean }) {
         <small className="railZone">{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
       </div>
     </nav>
-  )
-  if (small)
-    return (
-      <>
-        <div className="mobileBar">
-          <Button
-            ref={trigger}
-            className="mobileMenu"
-            aria-label="Open navigation"
-            aria-haspopup="dialog"
-            aria-expanded={drawerOpen === true}
-            onClick={() => setDrawerOpen(true)}
-          >
-            <IconMenu2 size={20} />
-          </Button>
-          <b>Privé</b>
-          <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
-        </div>
-        {drawerOpen !== null && (
-          <Suspense
-            fallback={
-              <span className="navLoading" role="status">
-                Loading navigation…
-              </span>
-            }
-          >
-            <NavigationDrawer open={drawerOpen} onOpenChange={setDrawerOpen} trigger={trigger}>
-              {links}
-            </NavigationDrawer>
-          </Suspense>
-        )}
-      </>
-    )
-  return (
-    <aside className="rail" data-compact={collapsed}>
-      <div className="railTop">
-        <b>
-          <IconScissors size={21} stroke={1.8} />
-          Privé
-        </b>
-        <Button
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!collapsed}
-          onClick={() => {
-            sessionStorage.setItem("desk-compact", collapsed ? "no" : "yes")
-            setCollapsed(!collapsed)
-          }}
-        >
-          {collapsed ? <IconLayoutSidebarLeftExpand size={19} /> : <IconLayoutSidebarLeftCollapse size={19} />}
-        </Button>
-      </div>
-      {links}
-    </aside>
   )
 }

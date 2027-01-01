@@ -85,7 +85,8 @@ export const appNavGroups: AppNavGroup[] = [
 export const flatAppNavItems = appNavGroups.flatMap((group) => group.items)
 
 export function getActiveAppNavItem(pathname: string) {
-  return flatAppNavItems.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
+  const path = pathname.startsWith("/salons/") ? "/legal-entities" : pathname
+  return flatAppNavItems.find((item) => path === item.to || path.startsWith(`${item.to}/`))
 }
 
 export function getVisibleAppNavGroups(isAdmin: boolean) {

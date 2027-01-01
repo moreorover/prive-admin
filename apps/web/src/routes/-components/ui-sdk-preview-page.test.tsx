@@ -92,7 +92,7 @@ it("navigates through the mobile drawer without reloading the document", async (
     .mockImplementation((query) => (query === match.media ? match : original(query)))
 
   try {
-    Object.defineProperty(match, "matches", { value: true })
+    Object.defineProperty(match, "matches", { value: true, configurable: true })
     flushSync(() =>
       root.render(
         <RouterContextProvider router={router}>
@@ -113,6 +113,14 @@ it("navigates through the mobile drawer without reloading the document", async (
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Close navigation"]')).toBeTruthy())
     flushSync(() => document.querySelector<HTMLButtonElement>('[aria-label="Close navigation"]')!.click())
     await vi.waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"))
+    flushSync(() => trigger.click())
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Close navigation"]')).toBeTruthy())
+    for (const matches of [false, true]) {
+      Object.defineProperty(match, "matches", { value: matches })
+      flushSync(() => match.dispatchEvent(new Event("change")))
+      expect(Boolean(host.querySelector("aside"))).toBe(!matches)
+    }
+    expect(host.querySelector('[aria-label="Open navigation"]')?.getAttribute("aria-expanded")).toBe("false")
   } finally {
     root.unmount()
     host.remove()
