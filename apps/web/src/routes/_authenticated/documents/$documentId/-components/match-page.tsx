@@ -14,11 +14,12 @@ import {
   type DocumentMatchCandidateFilters,
 } from "@/lib/document-match-candidates"
 import { Entry } from "@/routes/-components/console-fields"
-import { HeadingBar, Panel } from "@/routes/-components/console-layout"
+import { HeadingBar } from "@/routes/-components/console-layout"
 import { PageNumbers } from "@/routes/-components/page-numbers"
 import { Pick } from "@/routes/-components/select-field"
 
 import { MATCH_CANDIDATES_PAGE_SIZE } from "../-data/match-data"
+import "./match.css"
 
 type DocumentQuery = {
   data:
@@ -79,133 +80,119 @@ export function DocumentMatchPage({
 
   return (
     <div className="opScreen">
-      <Link to="/documents">
-        <div className="opRow">
-          <IconArrowLeft size={12} />
-          Back to documents
-        </div>
-      </Link>
-
       <HeadingBar
         title="Match document"
-        description="Choose the bank entry this uploaded document belongs to."
         actions={
           <Link to="/documents" className="opLink">
-            Cancel
+            <IconArrowLeft size={15} />
+            Back to documents
           </Link>
         }
       />
-
       <BoxWithLoader visible={pageIsLoading}>
         {documentQuery.isError ? (
-          <Panel>
-            <span className="opError">Unable to load document.</span>
-          </Panel>
+          <span className="opError">Unable to load document.</span>
         ) : document ? (
-          <div className="opSplit">
+          <div className="matchDesk">
             <div>
-              <Panel>
-                <div className="opStack">
-                  <div className="opStack opTight">
-                    <span className="opMuted">Document</span>
-                    <span className="opBold">{document.originalName}</span>
-                    <span className="opMuted">Uploaded {new Date(document.uploadedAt).toLocaleString()}</span>
-                  </div>
-                  <a href={attachmentPreviewUrl(document)} target="_blank" rel="noopener noreferrer" className="opLink">
-                    Preview document
-                  </a>
-                  {document.bankStatementEntryId ? (
-                    <span className="opMuted">This document is already matched.</span>
-                  ) : null}
+              <div className="opStack">
+                <div className="opStack opTight">
+                  <span className="opMuted">Document</span>
+                  <span className="opBold">{document.originalName}</span>
+                  <span className="opMuted">Uploaded {new Date(document.uploadedAt).toLocaleString()}</span>
                 </div>
-              </Panel>
+                <a href={attachmentPreviewUrl(document)} target="_blank" rel="noopener noreferrer" className="opLink">
+                  Preview document
+                </a>
+                {document.bankStatementEntryId ? (
+                  <span className="opMuted">This document is already matched.</span>
+                ) : null}
+              </div>
             </div>
 
             <div>
-              <Panel>
-                <div className="opStack">
-                  <div className="opGrid">
-                    <Pick
-                      label="Legal entity"
-                      placeholder="All legal entities"
-                      value={filters.legalEntityId}
-                      clearable={true}
-                      data={legalEntities}
-                      searchable={true}
-                      onChange={(value) => {
-                        updateFilters({ legalEntityId: value ?? "", bankAccountId: "" })
-                      }}
-                    />
-                    <Pick
-                      label="Bank account"
-                      placeholder="All bank accounts"
-                      value={filters.bankAccountId}
-                      clearable={true}
-                      data={bankAccounts}
-                      searchable={true}
-                      onChange={(value) => updateFilters({ bankAccountId: value ?? "" })}
-                    />
-                    <Entry
-                      label="Counterparty"
-                      placeholder="Name or description"
-                      value={filters.counterparty}
-                      onChange={(event) => updateFilters({ counterparty: event })}
-                    />
-                    <Entry
-                      label="Date"
-                      placeholder="YYYY-MM-DD"
-                      value={filters.date}
-                      onChange={(value) => updateFilters({ date: value ?? "" })}
-                      type="date"
-                    />
-                    <Entry
-                      label="Amount"
-                      placeholder="50.00"
-                      value={filters.amount}
-                      onChange={(event) => updateFilters({ amount: event })}
-                    />
-                  </div>
-
-                  {matchCandidatesIsError ? (
-                    <span className="opError">Unable to load match candidates.</span>
-                  ) : (
-                    <>
-                      <div className="opBetween">
-                        <span className="opBold">Pending entries</span>
-                        <span className="opMuted">
-                          {start}-{end} of {candidatesTotalCount} shown
-                        </span>
-                      </div>
-
-                      {filteredCandidates.length > 0 ? (
-                        <div className="opStack">
-                          {filteredCandidates.map((candidate) => (
-                            <CandidateCard
-                              key={candidate.id}
-                              candidate={candidate}
-                              assignPending={assignPending}
-                              disabled={!!document.bankStatementEntryId}
-                              onMatch={() => onAssign(candidate.id)}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="opMuted">
-                          {candidates.length > 0
-                            ? "No candidates match these filters."
-                            : "No pending entries on this page."}
-                        </span>
-                      )}
-
-                      {totalPages > 1 ? (
-                        <div className="opEnd">
-                          <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
-                        </div>
-                      ) : null}
-                    </>
-                  )}
+              <div className="opStack">
+                <div className="opGrid">
+                  <Pick
+                    label="Legal entity"
+                    placeholder="All legal entities"
+                    value={filters.legalEntityId}
+                    clearable={true}
+                    data={legalEntities}
+                    searchable={true}
+                    onChange={(value) => {
+                      updateFilters({ legalEntityId: value ?? "", bankAccountId: "" })
+                    }}
+                  />
+                  <Pick
+                    label="Bank account"
+                    placeholder="All bank accounts"
+                    value={filters.bankAccountId}
+                    clearable={true}
+                    data={bankAccounts}
+                    searchable={true}
+                    onChange={(value) => updateFilters({ bankAccountId: value ?? "" })}
+                  />
+                  <Entry
+                    label="Counterparty"
+                    placeholder="Name or description"
+                    value={filters.counterparty}
+                    onChange={(event) => updateFilters({ counterparty: event })}
+                  />
+                  <Entry
+                    label="Date"
+                    placeholder="YYYY-MM-DD"
+                    value={filters.date}
+                    onChange={(value) => updateFilters({ date: value ?? "" })}
+                    type="date"
+                  />
+                  <Entry
+                    label="Amount"
+                    placeholder="50.00"
+                    value={filters.amount}
+                    onChange={(event) => updateFilters({ amount: event })}
+                  />
                 </div>
-              </Panel>
+
+                {matchCandidatesIsError ? (
+                  <span className="opError">Unable to load match candidates.</span>
+                ) : (
+                  <>
+                    <div className="opBetween">
+                      <span className="opBold">Pending entries</span>
+                      <span className="opMuted">
+                        {start}-{end} of {candidatesTotalCount} shown
+                      </span>
+                    </div>
+
+                    {filteredCandidates.length > 0 ? (
+                      <div className="matchRows">
+                        {filteredCandidates.map((candidate) => (
+                          <CandidateRow
+                            key={candidate.id}
+                            candidate={candidate}
+                            assignPending={assignPending}
+                            disabled={!!document.bankStatementEntryId}
+                            onMatch={() => onAssign(candidate.id)}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="opMuted">
+                        {candidates.length > 0
+                          ? "No candidates match these filters."
+                          : "No pending entries on this page."}
+                      </span>
+                    )}
+
+                    {totalPages > 1 ? (
+                      <div className="opEnd">
+                        <PageNumbers value={Math.min(page, totalPages)} total={totalPages} onChange={onPageChange} />
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         ) : null}
@@ -227,7 +214,7 @@ function BoxWithLoader({ visible, children }: { visible: boolean; children: Reac
   )
 }
 
-function CandidateCard({
+function CandidateRow({
   candidate,
   assignPending,
   disabled,
@@ -239,37 +226,30 @@ function CandidateCard({
   onMatch: () => void
 }) {
   return (
-    <div className="opCard">
-      <div className="opStack">
-        <div className="opBetween">
-          <div className="opStack opTight">
-            <span className="opBold">{candidate.bankAccount.legalEntity.name}</span>
-            <span className="opMuted">
-              {candidate.bankAccount.displayName}
-              {candidate.bankAccount.bankName ? ` · ${candidate.bankAccount.bankName}` : ""}
-            </span>
-          </div>
-          <span className="opBadge">{candidate.status}</span>
-        </div>
-
-        <div className="opBetween">
-          <div className="opStack opTight">
-            <span className="opMuted">{candidate.date}</span>
-            <span>{candidate.counterpartyName ?? "No counterparty"}</span>
-          </div>
-          <div className="opStack">
-            <span className="opBold">{formatCandidateAmount(candidate)}</span>
-            <Button
-              onClick={onMatch}
-              disabled={assignPending || disabled}
-              aria-busy={assignPending}
-              className="primary"
-            >
-              Match document
-            </Button>
-          </div>
-        </div>
+    <div className="matchRow">
+      <div className="opStack opTight">
+        <strong>{candidate.counterpartyName ?? "No counterparty"}</strong>
+        <span className="opMuted">
+          {candidate.date} · {candidate.status}
+        </span>
       </div>
+      <div className="opStack opTight">
+        <span>{candidate.bankAccount.legalEntity.name}</span>
+        <span className="opMuted">
+          {candidate.bankAccount.displayName}
+          {candidate.bankAccount.bankName ? ` · ${candidate.bankAccount.bankName}` : ""}
+        </span>
+      </div>
+      <strong>{formatCandidateAmount(candidate)}</strong>
+      <Button
+        onClick={onMatch}
+        disabled={assignPending || disabled}
+        aria-busy={assignPending}
+        className="primary"
+        data-agent-confirm="Match document"
+      >
+        Match document
+      </Button>
     </div>
   )
 }
