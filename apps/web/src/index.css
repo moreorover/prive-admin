@@ -44,7 +44,8 @@
   inset: 0;
 }
 
-.desk :is([data-clickable-row], .bookingRow, a.metricRow, a.saleRecord) {
+.desk [data-row-navigation] {
+  scroll-margin-block: 4px;
   cursor: pointer;
 
   @media (hover: hover) and (pointer: fine) {
@@ -58,7 +59,7 @@
   }
 
   &:focus-visible,
-  &:has([data-row-action]:focus-visible, .visit:focus-visible) {
+  &:has([data-row-action]:focus-visible) {
     animation: none;
     outline: 2px solid var(--focus);
     outline-offset: -2px;
@@ -81,7 +82,7 @@
   }
 }
 
-:is([data-clickable-row], .bookingRow, a.metricRow, a.saleRecord),
+[data-row-navigation],
 [data-clickable-row] a,
 .bookingRow .visit {
   -webkit-user-select: text;

@@ -43,6 +43,7 @@ function Booking({ date, visit, visits, editor }: { date: string; visit?: Visit;
       }
     >
       <DialogTrigger
+        data-row-action={visit ? "" : undefined}
         className={visit ? "visit" : "primary"}
         aria-label={
           visit

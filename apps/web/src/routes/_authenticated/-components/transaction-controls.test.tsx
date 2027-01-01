@@ -167,3 +167,30 @@ it("keeps the transaction row keyboard target and secondary actions separately f
   expect((await agent.act({ steps: [{ ref: "Actions for transaction 1", action: "press" }] })).ok).toBe(true)
   expect(review.onOpenAttachmentEntryChange).toHaveBeenCalledOnce()
 })
+
+it("moves between transaction reviews without opening one or taking over the secondary menu", async () => {
+  const review = reviewProps()
+  render(<TransactionRows {...review} entries={[entry, { ...entry, id: "another" }]} />)
+  const [first, second] = document.querySelectorAll<HTMLButtonElement>("[data-row-action]")
+  const row = second!.closest("tr")!
+  const scroll = vi.spyOn(row, "scrollIntoView")
+  const press = (key: string) =>
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+  first!.focus()
+  expect(press("ArrowDown")).toBe(false)
+  expect(document.activeElement).toBe(second)
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" })
+  press("ArrowDown")
+  expect(document.activeElement).toBe(second)
+  press("ArrowUp")
+  expect(document.activeElement).toBe(first)
+  const trigger = row.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!
+  trigger.focus()
+  flushSync(() => {
+    press("ArrowDown")
+  })
+  await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeTruthy())
+  expect(review.onOpenAttachmentEntryChange).not.toHaveBeenCalled()
+  expect(review.onIgnore).not.toHaveBeenCalled()
+  expect(review.onSetInternal).not.toHaveBeenCalled()
+})

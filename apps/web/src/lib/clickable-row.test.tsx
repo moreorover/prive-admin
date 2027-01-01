@@ -5,7 +5,7 @@ import { createPortal, flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { it, expect, vi, afterEach } from "vite-plus/test"
 
-import { clickableRow } from "./clickable-row"
+import { clickableRow, selectableRow } from "./clickable-row"
 
 function renderRow() {
   const primary = vi.fn<() => void>()
@@ -228,5 +228,69 @@ it("blocks a release click after a fast swipe or long press while preserving nat
     expect(secondary).not.toHaveBeenCalled()
   } finally {
     cleanup()
+  }
+})
+
+it("skips unavailable rows and leaves modified arrows, fields and other groups alone", () => {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  flushSync(() =>
+    root.render(
+      <>
+        <section>
+          <div {...clickableRow}>
+            <a href="/one" data-row-action="">
+              One
+            </a>
+            <input aria-label="Filter" />
+          </div>
+          <div {...clickableRow} hidden>
+            <a href="/hidden" data-row-action="">
+              Hidden
+            </a>
+          </div>
+          <div {...clickableRow}>
+            <Button disabled data-row-action="">
+              Unavailable
+            </Button>
+          </div>
+          <div>Summary</div>
+          <a {...selectableRow} href="/two">
+            Two
+          </a>
+        </section>
+        <section>
+          <a {...selectableRow} href="/three">
+            Three
+          </a>
+        </section>
+      </>,
+    ),
+  )
+  const arrow = (key: string, init: KeyboardEventInit = {}) =>
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }),
+    )
+  try {
+    const first = host.querySelector("a")!
+    const second = host.querySelector<HTMLAnchorElement>('[href="/two"]')!
+    const input = host.querySelector("input")!
+    input.focus()
+    expect(arrow("ArrowDown")).toBe(true)
+    expect(document.activeElement).toBe(input)
+    first.focus()
+    for (const modifier of ["shiftKey", "altKey", "ctrlKey", "metaKey"])
+      expect(arrow("ArrowDown", { [modifier]: true })).toBe(true)
+    expect(arrow("ArrowRight")).toBe(true)
+    expect(document.activeElement).toBe(first)
+    arrow("ArrowDown")
+    expect(document.activeElement).toBe(second)
+    arrow("ArrowDown")
+    expect(document.activeElement).toBe(second)
+    arrow("ArrowUp")
+    expect(document.activeElement).toBe(first)
+  } finally {
+    root.unmount()
+    host.remove()
   }
 })

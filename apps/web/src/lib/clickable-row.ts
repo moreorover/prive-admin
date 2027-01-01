@@ -1,4 +1,4 @@
-import type { MouseEvent, PointerEvent, TouchEvent } from "react"
+import type { KeyboardEvent, MouseEvent, PointerEvent, TouchEvent } from "react"
 
 const interactive = [
   "a",
@@ -78,9 +78,52 @@ function enableMenu(event: PointerEvent<HTMLElement>) {
   }
 }
 
+function moveRowFocus(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+  if (
+    event.defaultPrevented ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.nativeEvent.isComposing
+  )
+    return
+  const { currentTarget: row, target } = event
+  if (!(target instanceof HTMLElement) || target.closest("[data-row-navigation]") !== row) return
+  if (
+    !target.matches("a[href], button") ||
+    target.closest("[contenteditable], [data-row-ignore], [role=menu], [role=dialog]")
+  )
+    return
+  if (target.matches('[aria-expanded="true"], [aria-haspopup="menu"]:not([data-row-action])')) return
+
+  // A closed primary menu trigger is also the only tab stop in an admin row.
+  event.preventDefault()
+  event.stopPropagation()
+  const direction = event.key === "ArrowDown" ? "nextElementSibling" : "previousElementSibling"
+  for (let next = row[direction]; next; next = next[direction]) {
+    if (!(next instanceof HTMLElement) || !next.hasAttribute("data-row-navigation")) continue
+    const action = next.matches("a[href]") ? next : next.querySelector<HTMLElement>("[data-row-action]")
+    if (
+      !action ||
+      action.tabIndex < 0 ||
+      action.closest('[hidden], [inert], :disabled, [aria-disabled="true"], [data-disabled]')
+    )
+      continue
+    action.focus({ preventScroll: true })
+    if (action.ownerDocument.activeElement !== action) continue
+    const visible = next.offsetHeight > window.innerHeight ? action : next
+    visible.scrollIntoView({ block: "nearest", inline: "nearest" })
+    break
+  }
+}
+
 const touches = new WeakMap<HTMLElement, { id: number; x: number; y: number; time: number }>()
 
 export const selectableRow = {
+  "data-row-navigation": "",
+  onKeyDownCapture: moveRowFocus,
   onClickCapture: guardRowSelection,
   onTouchStartCapture(event: TouchEvent<HTMLElement>) {
     const row = event.currentTarget
