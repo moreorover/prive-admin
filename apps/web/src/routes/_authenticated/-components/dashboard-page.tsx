@@ -2,7 +2,7 @@ import { IconChevronLeft, IconChevronRight, IconEye } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
-import { guardRowSelection } from "@/lib/clickable-row"
+import { selectableRow } from "@/lib/clickable-row"
 import { formatMinor, type Currency } from "@/lib/currency"
 import {
   calculateMonthlyMetric,
@@ -248,7 +248,7 @@ function MetricRow({
   if (sales)
     return (
       <Link
-        onClickCapture={guardRowSelection}
+        {...selectableRow}
         className="metricRow"
         data-return-row={sales.source + "-" + label}
         to="/hair-sales"

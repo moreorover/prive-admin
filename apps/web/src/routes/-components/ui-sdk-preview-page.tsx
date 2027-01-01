@@ -9,7 +9,7 @@ import dayjs from "dayjs"
 import { lazy, Suspense } from "react"
 
 import Loader from "@/components/loader"
-import { guardRowSelection } from "@/lib/clickable-row"
+import { selectableRow } from "@/lib/clickable-row"
 
 import type { Visit } from "../-data/desk"
 import type { Editor } from "./booking-editor"
@@ -194,7 +194,7 @@ export function UiSdkPreviewPage({
               <span>Salon</span>
             </div>
             {rows.map((v) => (
-              <div key={v.id} data-return-row={v.id} onClickCapture={guardRowSelection} className="bookingRow">
+              <div key={v.id} data-return-row={v.id} {...selectableRow} className="bookingRow">
                 <Booking visit={v} date={date} editor={editor} visits={visits} />
                 <Link
                   to="/appointments/$appointmentId"

@@ -1,4 +1,4 @@
-import type { MouseEvent, PointerEvent } from "react"
+import type { MouseEvent, PointerEvent, TouchEvent } from "react"
 
 const interactive = [
   "a",
@@ -49,7 +49,7 @@ function hasSelection(element: Element) {
 }
 
 // A drag ending inside a link can still dispatch a click before the router runs.
-export function guardRowSelection(event: MouseEvent<HTMLElement>) {
+function guardRowSelection(event: MouseEvent<HTMLElement>) {
   if (!event.detail || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
   const { currentTarget: row, target } = event
   if (!(target instanceof Element) || !row.contains(target)) return
@@ -78,10 +78,38 @@ function enableMenu(event: PointerEvent<HTMLElement>) {
   }
 }
 
+const touches = new WeakMap<HTMLElement, { id: number; x: number; y: number; time: number }>()
+
+export const selectableRow = {
+  onClickCapture: guardRowSelection,
+  onTouchStartCapture(event: TouchEvent<HTMLElement>) {
+    const row = event.currentTarget
+    if (event.touches.length !== 1 || !row.contains(event.target as Node)) {
+      touches.delete(row)
+      return
+    }
+    const { identifier, clientX, clientY } = event.touches[0]!
+    touches.set(row, { id: identifier, x: clientX, y: clientY, time: event.timeStamp })
+  },
+  onTouchCancelCapture(event: TouchEvent<HTMLElement>) {
+    touches.delete(event.currentTarget)
+  },
+  onTouchEndCapture(event: TouchEvent<HTMLElement>) {
+    const start = touches.get(event.currentTarget)
+    touches.delete(event.currentTarget)
+    const end = event.changedTouches[0]
+    if (!start || !end || end.identifier !== start.id || !event.cancelable) return
+    // A fast swipe can generate a click on a different control at the release point.
+    if (Math.hypot(end.clientX - start.x, end.clientY - start.y) > 10 || event.timeStamp - start.time >= 500) {
+      event.preventDefault()
+    }
+  },
+}
+
 export const clickableRow = {
   "data-clickable-row": "",
   onPointerDownCapture: enableMenu,
-  onClickCapture: guardRowSelection,
+  ...selectableRow,
   onClick: activateRow,
   onAuxClick: activateRow,
 }

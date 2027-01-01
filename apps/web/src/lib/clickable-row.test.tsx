@@ -200,3 +200,33 @@ it("keeps the native copy menu for selections and only stretches the row link fo
     cleanup()
   }
 })
+
+it("blocks a release click after a fast swipe or long press while preserving native selection and taps", () => {
+  const { host, cell, primary, secondary, cleanup } = renderRow()
+  function touch(target: Element, type: string, y: number, timeStamp: number) {
+    const event = new Event(type, { bubbles: true, cancelable: true })
+    const contact = { identifier: 1, clientX: 77, clientY: y }
+    Object.defineProperties(event, {
+      timeStamp: { value: timeStamp },
+      touches: { value: type === "touchstart" ? [contact] : [] },
+      changedTouches: { value: [contact] },
+    })
+    return target.dispatchEvent(event)
+  }
+  try {
+    for (const target of [cell, host.querySelector("a")!, host.querySelector("button")!]) {
+      // Chrome can deliver a swipe without an intermediate touchmove.
+      expect(touch(target, "touchstart", 390, 1)).toBe(true)
+      expect(touch(target, "touchend", 206, 2)).toBe(false)
+      expect(touch(target, "touchstart", 390, 10)).toBe(true)
+      expect(target.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }))).toBe(true)
+      expect(touch(target, "touchend", 390, 850)).toBe(false)
+      expect(touch(target, "touchstart", 390, 900)).toBe(true)
+      expect(touch(target, "touchend", 393, 960)).toBe(true)
+    }
+    expect(primary).not.toHaveBeenCalled()
+    expect(secondary).not.toHaveBeenCalled()
+  } finally {
+    cleanup()
+  }
+})

@@ -2,7 +2,7 @@ import { IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 import dayjs from "dayjs"
 
-import { guardRowSelection } from "@/lib/clickable-row"
+import { selectableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
 import { BackLink } from "@/routes/-components/back-link"
 
@@ -106,7 +106,7 @@ export function HairSaleDetailPage({
           </dl>
           <h2>Related records</h2>
           <Link
-            onClickCapture={guardRowSelection}
+            {...selectableRow}
             className="saleRecord"
             data-return-row="order"
             to="/hair-orders/$hairOrderId"
@@ -118,7 +118,7 @@ export function HairSaleDetailPage({
           </Link>
           {sale.appointmentId ? (
             <Link
-              onClickCapture={guardRowSelection}
+              {...selectableRow}
               className="saleRecord"
               data-return-row="appointment"
               to="/appointments/$appointmentId"
@@ -133,7 +133,7 @@ export function HairSaleDetailPage({
             </Link>
           ) : (
             <Link
-              onClickCapture={guardRowSelection}
+              {...selectableRow}
               className="saleRecord"
               data-return-row="customer"
               to="/customers/$customerId/hair-sales"
