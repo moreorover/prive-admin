@@ -1,13 +1,20 @@
 import type { AnyRouter } from "@tanstack/react-router"
 
-function clickedRow(event: MouseEvent) {
+type RowOrigin = { id: string; focusHref?: string | null }
+
+function clickedRow(event: MouseEvent): RowOrigin | undefined {
   if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (!(event.target instanceof Element)) return
   const link = event.target.closest('a[href^="/"]:not([target]):not([download]),button[data-return-row]')
-  return link?.closest<HTMLElement>("[data-return-row]")?.dataset.returnRow
+  if (!link) return
+  const id = link.closest<HTMLElement>("[data-return-row]")?.dataset.returnRow
+  if (!id) return
+  // Delegated pointer clicks also have detail zero, but their link is not focused.
+  if (event.detail === 0 && document.activeElement === link) return { id, focusHref: link.getAttribute("href") }
+  return { id }
 }
 
-function highlightRow(id: string) {
+function highlightRow({ id, focusHref }: RowOrigin) {
   let row: HTMLElement | undefined
   let timer: number
   const observer = new MutationObserver(findRow)
@@ -24,6 +31,12 @@ function highlightRow(id: string) {
     observer.disconnect()
     window.clearTimeout(timer)
     row.setAttribute("data-return-highlight", "")
+    if (focusHref !== undefined && document.activeElement === document.body) {
+      const target = row.matches("a, button")
+        ? row
+        : Array.from(row.querySelectorAll("a")).find((link) => link.getAttribute("href") === focusHref)
+      target?.focus({ preventScroll: true })
+    }
     timer = window.setTimeout(clear, 1800)
   }
   findRow()
@@ -35,7 +48,7 @@ function highlightRow(id: string) {
 }
 
 export function installReturnHighlight(router: AnyRouter) {
-  let pending: string | null | undefined
+  let pending: RowOrigin | null | undefined
   let clear: (() => void) | undefined
   function capture(event: MouseEvent) {
     pending = clickedRow(event) ?? null
@@ -56,8 +69,8 @@ export function installReturnHighlight(router: AnyRouter) {
     try {
       if (back) {
         const saved = sessionStorage.getItem(storageKey)
-        if (saved?.startsWith(prefix)) clear = highlightRow(saved.slice(prefix.length))
-      } else if (row) sessionStorage.setItem(storageKey, prefix + row)
+        if (saved?.startsWith(prefix)) clear = highlightRow(JSON.parse(saved.slice(prefix.length)))
+      } else if (row) sessionStorage.setItem(storageKey, prefix + JSON.stringify(row))
       else if (row === null) sessionStorage.removeItem(storageKey)
     } catch {
       // Storage can be disabled by the browser.

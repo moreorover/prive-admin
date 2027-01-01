@@ -41,6 +41,9 @@ it("highlights the exact source on nested returns, including a calendar button a
             <Link data-row-action="" to="/customers/$customerId/appointments" params={{ customerId: "one" }}>
               {id}
             </Link>
+            <Link to="/customers/$customerId/appointments" params={{ customerId: "two" }}>
+              Related
+            </Link>
           </div>
         ))}
       </main>
@@ -63,16 +66,24 @@ it("highlights the exact source on nested returns, including a calendar button a
     await vi.waitFor(() => expect(host.querySelector("button")).toBeTruthy())
     const agent = createAgent()
     expect((await agent.act({ steps: [{ ref: "Open visit", action: "press" }] })).ok).toBe(true)
-    await vi.waitFor(() => expect(host.querySelectorAll("a")).toHaveLength(2))
+    await vi.waitFor(() => expect(host.querySelectorAll("a")).toHaveLength(4))
     expect(highlighted()).toEqual([])
     host.querySelectorAll<HTMLElement>("main span")[1]!.click()
     await vi.waitFor(() => expect(host.textContent).toBe("Customer"))
     history.back()
     await vi.waitFor(() => expect(highlighted()).toEqual(["second"]))
+    expect(document.activeElement).toBe(document.body)
     history.forward()
     await vi.waitFor(() => expect(host.textContent).toBe("Customer"))
     history.back()
     await vi.waitFor(() => expect(highlighted()).toEqual(["second"]))
+    const related = host.querySelectorAll("a")[3]!
+    related.focus()
+    related.click()
+    await vi.waitFor(() => expect(host.textContent).toBe("Customer"))
+    history.back()
+    await vi.waitFor(() => expect(document.activeElement).toBe(host.querySelectorAll("a")[3]!))
+    expect(highlighted()).toEqual(["second"])
     returnTarget(history, history.location)?.go()
     await vi.waitFor(() => expect(highlighted()).toEqual(["visit"]))
     await vi.waitFor(() => expect(highlighted()).toEqual([]), { timeout: 3500 })
