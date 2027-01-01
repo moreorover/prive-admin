@@ -83,7 +83,7 @@ describe("BankTransactionsPage shell", () => {
       "To",
       "Search",
       "No transactions found",
-      "Transactions",
+      "Review queue",
     ]) {
       expect(markup).toContain(label)
     }

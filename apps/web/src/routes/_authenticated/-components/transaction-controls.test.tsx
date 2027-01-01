@@ -49,6 +49,12 @@ it("keeps the review queue when clearing search and transaction filters", async 
   expect(
     (await agent.act({ steps: [{ ref: "Search transactions", action: "setValue", args: ["invoice 1"] }] })).ok,
   ).toBe(true)
+  click("All dates")
+  expect(document.querySelector('[data-slot="collapsible-trigger"]')?.getAttribute("aria-expanded")).toBe("true")
+  expect((await agent.act({ steps: [{ ref: "From", action: "setValue", args: ["2026-07-01"] }] })).ok).toBe(true)
+  expect(current.from).toBe("2026-07-01")
+  click("Reset dates")
+  expect(current.from).toBeUndefined()
   click("Ignored")
   expect(bankTransactionsQueryOptions(current).queryKey[1]).toMatchObject({
     input: { status: "IGNORED", query: "invoice 1", isInternal: true },
