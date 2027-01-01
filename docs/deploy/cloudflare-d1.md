@@ -37,19 +37,15 @@ GitHub runners can receive a managed challenge, so CI makes no live application 
 
 ### Rollback
 
-The 2027-01-01 storage cutover moved D1 and R2 to `prive-admin` in Worker version
-`b829cd67-83d0-443d-b9de-0c6798f2d95f`. For a code rollback, verify the selected
-version still binds both new resources. Skip the temporary maintenance version.
+Worker version `b829cd67-83d0-443d-b9de-0c6798f2d95f` was the first to use the
+`prive-admin` D1 database and R2 bucket on 2027-01-01. The old `prive-admin-prod`
+resources were deleted after verification. Exclude all earlier versions, including
+the temporary maintenance version, from rollback candidates.
 
-The original D1 database and R2 bucket remain under `prive-admin-prod`. Worker version
-`dd7221c1-4258-41f7-9667-f5779d540a5d` binds those originals. They receive no ongoing
-replication. Before a storage rollback, pause writes, back up both sets, reconcile any
-post-cutover changes and verify the restored data. Update the D1 ID, D1 name and R2 name
-in GitHub and 1Password together with the binding change.
-
-Inspect current web traffic first. To roll back, select the
-previous healthy unified web version under Workers deployments, verify its D1 compatibility and promote it
-to 100%. Choose a version that serves both the client and API.
+Inspect current traffic and select a healthy version that serves both the client and API.
+Verify that it binds both `prive-admin` resources and supports the current D1 schema
+before promoting it to 100%. If no compatible version is available, use the production
+release workflow to deploy a fix.
 Recheck login, client assets and API health after propagation. Hard-refresh stale tabs.
 Do not change D1 or R2 as part of a web rollback.
 
