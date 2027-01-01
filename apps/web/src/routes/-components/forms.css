@@ -118,3 +118,56 @@
     font-size: 16px;
   }
 }
+
+.desk {
+  & [data-slot="field-error"] {
+    display: block;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  &
+    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], form)
+    [role="alert"]:not([data-slot="field-error"]) {
+    padding: 9px 12px;
+    margin: 0;
+    background: color-mix(in srgb, var(--negative) 7%, var(--surface));
+    border-inline-start: 3px solid var(--negative);
+    border-radius: var(--control-radius);
+    overflow-wrap: anywhere;
+    color: var(--negative);
+  }
+  & :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) > [role="alert"] {
+    margin-bottom: 12px;
+  }
+  &
+    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], form)
+    button:disabled:not([aria-busy="true"], .slots button) {
+    cursor: not-allowed;
+    color: var(--muted);
+    background: var(--subtle);
+    border-color: var(--line);
+  }
+  & button[aria-busy="true"] {
+    cursor: progress;
+  }
+  & button[aria-busy="true"]::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: form-progress 800ms linear infinite;
+  }
+}
+@keyframes form-progress {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk button[aria-busy="true"]::before {
+    animation: none;
+  }
+}

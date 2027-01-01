@@ -209,8 +209,14 @@ function DeleteAppointmentItem(props: Props & { panel: Extract<DetailPanel, { ro
         {props.error && <p role="alert">{props.error}</p>}
         <footer>
           <AlertDialogClose disabled={pending}>Cancel</AlertDialogClose>
-          <AlertDialogClose className="danger" disabled={pending} value="confirm" data-agent-confirm={title}>
-            Delete
+          <AlertDialogClose
+            className="danger"
+            aria-busy={pending}
+            disabled={pending}
+            value="confirm"
+            data-agent-confirm={title}
+          >
+            {pending ? "Deleting…" : "Delete"}
           </AlertDialogClose>
         </footer>
       </AlertDialogContent>

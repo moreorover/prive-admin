@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
 
 import { IconChevronDown } from "@tabler/icons-react"
-import { Field, FieldLabel, FieldError } from "@ui-sdk/react/field"
 import {
   Select,
   SelectTrigger,
@@ -11,6 +10,8 @@ import {
   SelectInput,
   SelectEmpty,
 } from "@ui-sdk/react/select"
+
+import { FormField } from "./form-field"
 export function Pick({
   label,
   error,
@@ -41,8 +42,7 @@ export function Pick({
   const items = data.map((i) => (typeof i === "string" ? { label: i, value: i } : i))
   if (clearable && !items.some((i) => i.value === "")) items.unshift({ value: "", label: placeholder ?? "All" })
   return (
-    <Field className="opField" invalid={!!error}>
-      <FieldLabel>{label}</FieldLabel>
+    <FormField className="opField" label={label} error={error}>
       <Select<string>
         disabled={disabled}
         value={value ?? null}
@@ -65,11 +65,6 @@ export function Pick({
           </SelectList>
         </SelectContent>
       </Select>
-      {error && (
-        <FieldError render={<small role="alert" />} match={true}>
-          {error}
-        </FieldError>
-      )}
-    </Field>
+    </FormField>
   )
 }

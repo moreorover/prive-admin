@@ -23,6 +23,14 @@ export function useFields<T extends object>(initial: T, schema?: ZodType) {
           if (next[key] === undefined) next[key] = issue.message
         }
         setErrors(next)
+        const form = event.currentTarget
+        requestAnimationFrame(() => {
+          form
+            .querySelector<HTMLElement>(
+              '[data-slot="field"][data-invalid] :is(input,textarea,button):not(:disabled, [type=hidden])',
+            )
+            ?.focus()
+        })
         return
       }
       setErrors({})

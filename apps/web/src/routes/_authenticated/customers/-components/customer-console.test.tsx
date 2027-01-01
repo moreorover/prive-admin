@@ -291,7 +291,11 @@ it.each(["Cancel", "Close dialog"])("dismisses a customer draft with %s without 
 
 it("keeps the customer editor open while saving", () => {
   const close = vi.fn<() => void>()
-  render(<CustomerFormDialog close={close} pending save={noop} />)
+  const save = vi.fn<(v: unknown) => void>()
+  render(<CustomerFormDialog close={close} customer={{ name: "Client", phoneNumber: null }} pending save={save} />)
+  expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-busy")).toBe("true")
+  document.querySelector("form")!.requestSubmit()
+  expect(save).not.toHaveBeenCalled()
   const dismiss = document.querySelector<HTMLButtonElement>('button[aria-label="Close dialog"]')
   expect(dismiss?.disabled).toBe(true)
   dismiss?.click()

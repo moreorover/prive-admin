@@ -1,10 +1,11 @@
 import { IconCheck, IconEye, IconEyeOff } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
-import { Field, FieldLabel, FieldError } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Textarea } from "@ui-sdk/react/textarea"
 import { useState, type ComponentProps, type ReactNode } from "react"
+
+import { FormField } from "./form-field"
 
 type Label = { label: string; error?: ReactNode }
 export function Entry({
@@ -22,11 +23,12 @@ export function Entry({
   const [visible, set] = useState(false)
   const { value, onChange, ...rest } = props
   return (
-    <Field className="opField" invalid={!!error}>
-      <FieldLabel>{label}</FieldLabel>
+    <FormField className="opField" label={label} error={error}>
       {multiline ? (
         <Textarea
           rows={3}
+          required={props.required}
+          disabled={props.disabled}
           maxLength={props.maxLength}
           placeholder={props.placeholder}
           value={value ?? ""}
@@ -34,7 +36,13 @@ export function Entry({
         />
       ) : (
         <div className="opControl">
-          <Input {...rest} type={visible ? "text" : type} value={value ?? ""} onValueChange={(v) => onChange?.(v)} />
+          <Input
+            pattern={props.required && (!type || type === "text") ? ".*\\S.*" : undefined}
+            {...rest}
+            type={visible ? "text" : type}
+            value={value ?? ""}
+            onValueChange={(v) => onChange?.(v)}
+          />
           {type === "password" && (
             <Button type="button" aria-label={(visible ? "Hide " : "Show ") + label} onClick={() => set(!visible)}>
               {visible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
@@ -42,12 +50,7 @@ export function Entry({
           )}
         </div>
       )}
-      {error && (
-        <FieldError render={<small role="alert" />} match={true}>
-          {error}
-        </FieldError>
-      )}
-    </Field>
+    </FormField>
   )
 }
 

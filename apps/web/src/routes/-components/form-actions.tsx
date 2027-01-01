@@ -14,7 +14,7 @@ export function FormActions({
   cancelLabel?: string
 }) {
   return (
-    <footer>
+    <footer aria-live="polite">
       <Button type="button" disabled={pending} onClick={onClose}>
         {cancelLabel}
       </Button>

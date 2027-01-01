@@ -28,8 +28,13 @@ export default function SignInForm({
   return (
     <div className="opStack">
       <div className="opStack">
-        <Button type="button" onClick={handlePasskeySignIn} disabled={passkeySubmitting} aria-busy={passkeySubmitting}>
-          Sign in with a passkey
+        <Button
+          type="button"
+          onClick={handlePasskeySignIn}
+          disabled={passkeySubmitting || submitting}
+          aria-busy={passkeySubmitting}
+        >
+          {passkeySubmitting ? "Signing in…" : "Sign in with a passkey"}
         </Button>
         <span className="opMuted">Use your device PIN, biometrics, or security key.</span>
       </div>
@@ -39,8 +44,8 @@ export default function SignInForm({
           <Entry label="Email" type="email" autoComplete="username" {...form.field("email")} />
           <Entry label="Password" autoComplete="current-password" {...form.field("password")} type="password" />
           <Tick label="Remember me" checked={form.values.rememberMe} onChange={(v) => form.set("rememberMe", v)} />
-          <Button type="submit" disabled={submitting} aria-busy={submitting} className="primary">
-            Sign In
+          <Button type="submit" disabled={passkeySubmitting || submitting} aria-busy={submitting} className="primary">
+            {submitting ? "Signing in…" : "Sign In"}
           </Button>
         </div>
       </form>

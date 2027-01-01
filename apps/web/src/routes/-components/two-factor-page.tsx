@@ -28,7 +28,7 @@ export function TwoFactorPage({ submitting, submit }: { submitting: boolean; sub
               {...form.field("code")}
             />
             <Button type="submit" disabled={submitting} aria-busy={submitting} className="primary">
-              Verify and sign in
+              {submitting ? "Verifying…" : "Verify and sign in"}
             </Button>
           </div>
         </form>

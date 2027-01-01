@@ -1,10 +1,11 @@
 import type { ComponentProps } from "react"
 
 import { IconChevronDown } from "@tabler/icons-react"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectList, SelectInput } from "@ui-sdk/react/select"
 
 import type { Person } from "../-data/desk"
+
+import { FormField } from "./form-field"
 export function Choice({
   label,
   value,
@@ -50,23 +51,22 @@ export function Choice({
             </SelectItem>
           ))}
         </SelectList>
-        {remote?.searching
-          ? "Searching…"
-          : !choices.length
-            ? "No options available"
-            : remote?.more
-              ? "First 100 results. Refine your search."
-              : null}
+        {remote?.searching ? (
+          <span role="status">Searching…</span>
+        ) : !choices.length ? (
+          "No options available"
+        ) : remote?.more ? (
+          "First 100 results. Refine your search."
+        ) : null}
       </SelectContent>
     </Select>
   )
 }
 
-export function ChoiceField(props: ComponentProps<typeof Choice>) {
+export function ChoiceField({ error, ...props }: ComponentProps<typeof Choice> & { error?: string }) {
   return (
-    <Field>
-      <FieldLabel>{props.label}</FieldLabel>
+    <FormField label={props.label} error={error}>
       <Choice {...props} />
-    </Field>
+    </FormField>
   )
 }

@@ -76,6 +76,8 @@ it("sends a signed cash amount in minor units and keeps the selected customer", 
   click("Save")
   expect(submit).not.toHaveBeenCalled()
   expect(document.body.textContent).toContain("Amount cannot be zero")
+  await vi.waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Signed amount"))
+  expect(document.activeElement?.getAttribute("aria-invalid")).toBe("true")
   await fill("Signed amount", "-12.34")
   expect(document.body.textContent).not.toContain("Amount cannot be zero")
   await fill("Description", "  Supplies  ")

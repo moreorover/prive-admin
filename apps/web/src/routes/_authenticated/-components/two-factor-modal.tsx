@@ -59,6 +59,11 @@ export function TwoFactorModal({
           <pre>{setup.backupCodes.join("\n")}</pre>
           <Entry
             label="Authenticator code"
+            error={
+              code && (!/^\d+$/.test(code) || code.length > 6)
+                ? "Enter the 6-digit code from your authenticator app."
+                : undefined
+            }
             value={code}
             autoComplete="one-time-code"
             inputMode="numeric"
@@ -72,7 +77,7 @@ export function TwoFactorModal({
               aria-busy={submitting}
               className="primary"
             >
-              Verify and enable
+              {submitting ? "Verifying…" : "Verify and enable"}
             </Button>
           </footer>
         </div>
@@ -95,7 +100,7 @@ export function TwoFactorModal({
               aria-busy={submitting}
               className="primary"
             >
-              Generate setup
+              {submitting ? "Generating…" : "Generate setup"}
             </Button>
           </footer>
         </div>

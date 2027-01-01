@@ -60,8 +60,14 @@ export function ConfirmDelete({ title, description, pending, error, close, remov
         {error && <p role="alert">{error}</p>}
         <footer>
           <AlertDialogClose disabled={pending}>Cancel</AlertDialogClose>
-          <AlertDialogClose value="confirm" data-agent-confirm={title} className="danger" disabled={pending}>
-            Delete
+          <AlertDialogClose
+            value="confirm"
+            data-agent-confirm={title}
+            className="danger"
+            aria-busy={pending}
+            disabled={pending}
+          >
+            {pending ? "Deleting…" : "Delete"}
           </AlertDialogClose>
         </footer>
       </AlertDialogContent>

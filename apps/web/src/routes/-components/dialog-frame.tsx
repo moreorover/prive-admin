@@ -17,7 +17,15 @@ export function DialogFrame({
   closeLabel?: string
 }) {
   return (
-    <DialogContent>
+    <DialogContent
+      aria-busy={pending}
+      onSubmitCapture={(event) => {
+        if (pending) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      }}
+    >
       <div className="dialogHeading">
         <DialogTitle>{title}</DialogTitle>
         {description && <DialogDescription>{description}</DialogDescription>}

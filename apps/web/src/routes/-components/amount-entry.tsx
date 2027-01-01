@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
 
-import { Field, FieldLabel, FieldError } from "@ui-sdk/react/field"
 import { NumberInput, NumberInputGroup, NumberInputControl } from "@ui-sdk/react/number-input"
+
+import { FormField } from "./form-field"
 export function AmountEntry({
   label,
   value,
@@ -20,10 +21,7 @@ export function AmountEntry({
   error?: ReactNode
 }) {
   return (
-    <Field className="opField" invalid={!!error}>
-      <FieldLabel>
-        {label} ({prefix})
-      </FieldLabel>
+    <FormField className="opField" label={label + " (" + prefix + ")"} error={error}>
       <NumberInput
         value={typeof value === "number" && Number.isFinite(value) ? value : null}
         min={min}
@@ -36,11 +34,6 @@ export function AmountEntry({
           <NumberInputControl aria-label={label} />
         </NumberInputGroup>
       </NumberInput>
-      {error && (
-        <FieldError render={<small role="alert" />} match={true}>
-          {error}
-        </FieldError>
-      )}
-    </Field>
+    </FormField>
   )
 }
