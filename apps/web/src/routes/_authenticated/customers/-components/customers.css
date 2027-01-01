@@ -83,8 +83,8 @@
   }
   & .directoryPages button {
     padding: 4px;
-    min-height: 31px;
-    min-width: 31px;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
   }
   & .directoryPages [aria-current="page"] {
     background: var(--solid);
@@ -175,7 +175,7 @@
       justify-content: end;
     }
     & .directoryPages button {
-      min-width: 26px;
+      min-width: min(var(--control-size), 10cqi);
     }
     & .directoryPages [data-slot="pagination-list"] {
       gap: 2px;
