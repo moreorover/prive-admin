@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, like, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, isNull, like, or, sql } from "drizzle-orm"
 
 import { db, type Db } from "../index"
 import { customer } from "../schema"
@@ -73,6 +73,7 @@ export async function listCustomerAppointments(
       select 1
       from ${personnelOnAppointments}
       where "appointment_personnel"."appointment_id" = ${appointment.id}
+        and "appointment_personnel"."removed_at" is null
         and "appointment_personnel"."personnel_id" = ${input.customerId}
     )`,
   )
@@ -82,7 +83,12 @@ export async function listCustomerAppointments(
 
   const items = await database.query.appointment.findMany({
     where,
-    with: { client: true, master: true, salon: true, personnel: { with: { personnel: true } } },
+    with: {
+      client: true,
+      master: true,
+      salon: true,
+      personnel: { where: (link) => isNull(link.removedAt), with: { personnel: true } },
+    },
     orderBy: (a) => [desc(a.startsAt)],
     limit: input.pageSize,
     offset: input.offset,

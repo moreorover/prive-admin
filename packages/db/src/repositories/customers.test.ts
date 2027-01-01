@@ -43,6 +43,7 @@ describe("customer appointment repository", () => {
         appointment_id text not null,
         personnel_id text not null,
         created_at integer not null default 0,
+        removed_at integer,
         primary key (personnel_id, appointment_id)
       );
     `)
@@ -92,7 +93,7 @@ describe("customer appointment repository", () => {
       client: true,
       master: true,
       salon: true,
-      personnel: { with: { personnel: true } },
+      personnel: { where: expect.any(Function), with: { personnel: true } },
     })
     expect(hasQueryChunk(findManyArgs.where, appointment.clientId)).toBe(true)
     expect(hasQueryChunk(findManyArgs.where, appointment.masterId)).toBe(true)
@@ -158,6 +159,19 @@ describe("customer appointment repository", () => {
       "appointment-client",
     ])
     expect(result.totalCount).toBe(3)
+    sqlite.exec("UPDATE appointment_personnel SET removed_at = 1")
+    const remaining = await listCustomerAppointments(database as never, {
+      customerId: "customer-1",
+      pageSize: 25,
+      offset: 0,
+    })
+    expect(remaining.totalCount).toBe(2)
+    const client = await listCustomerAppointments(database as never, {
+      customerId: "client-1",
+      pageSize: 25,
+      offset: 0,
+    })
+    expect(client.items.find((row) => row.id === "appointment-personnel")?.personnel).toEqual([])
   })
 })
 

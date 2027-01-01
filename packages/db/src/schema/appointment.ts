@@ -41,6 +41,7 @@ export const personnelOnAppointments = sqliteTable(
       .notNull()
       .references(() => customer.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
+    removedAt: timestampMs("removed_at"),
   },
   (table) => [primaryKey({ columns: [table.personnelId, table.appointmentId] })],
 )

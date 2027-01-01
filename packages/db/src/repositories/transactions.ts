@@ -1,4 +1,5 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm"
+import { createId } from "@paralleldrive/cuid2"
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm"
 
 import { db, type Db } from "../index"
 import { appointment } from "../schema/appointment"
@@ -57,7 +58,19 @@ export async function createTransaction(
     currency: TransactionCurrency
   },
 ) {
-  const [row] = await database.insert(transaction).values(input).returning()
+  // Check membership in the insert itself in case a removal raced the service read.
+  const [row] = await database
+    .insert(transaction)
+    .select(sql`
+    SELECT ${createId()}, ${input.name ?? null}, ${input.notes ?? null}, ${input.amount}, ${input.currency},
+           ${Date.now()}, ${input.customerId}, NULL, a.id
+    FROM appointment a WHERE a.id = ${input.appointmentId}
+      AND (${input.customerId} IN (a.client_id, a.master_id) OR EXISTS (
+        SELECT 1 FROM appointment_personnel p WHERE p.appointment_id = a.id
+          AND p.personnel_id = ${input.customerId} AND p.removed_at IS NULL
+      ))
+  `)
+    .returning()
   return row
 }
 

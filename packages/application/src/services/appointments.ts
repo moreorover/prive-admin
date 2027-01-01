@@ -4,6 +4,7 @@ import {
   linkPersonnelToAppointment as insertAppointmentPersonnel,
   listAppointments as fetchAppointments,
   updateAppointment as patchAppointment,
+  unlinkPersonnelFromAppointment as endAssignment,
 } from "@prive-admin-tanstack/db"
 
 import { badRequest, conflict, notFound, unexpectedError } from "../errors"
@@ -93,4 +94,14 @@ export async function updateAppointment(input: {
   }
 
   return result
+}
+
+export async function unlinkPersonnelFromAppointment(input: { appointmentId: string; personnelId: string }) {
+  let removed
+  try {
+    removed = await endAssignment(undefined, input)
+  } catch (error) {
+    throw unexpectedError("Failed to remove personnel from appointment", error)
+  }
+  if (!removed) throw notFound("Personnel assignment not found")
 }
