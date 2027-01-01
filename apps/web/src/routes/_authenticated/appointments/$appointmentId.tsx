@@ -131,7 +131,7 @@ function RouteComponent() {
   }
   const active = panel ? actions[panel.kind] : null
   return (
-    <PageData resource="appointment" queries={detailData.pageQueries}>
+    <PageData resource="appointment" queries={isAdmin ? [...detailData.pageQueries, finance] : detailData.pageQueries}>
       <AppointmentDetailPage
         financeTotals={isAdmin ? finance.data?.totals : undefined}
         availabilityMessage={

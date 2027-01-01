@@ -101,7 +101,8 @@ export function useAppointmentDetailData({
   const { data: hairAssignedData, isLoading: hairLoading } = hairAssignedQuery
   const transactionsQuery = useQuery(transactionsQueryOptions)
   const { data: transactionsData, isLoading: transactionsLoading } = transactionsQuery
-  const { data: userSettings } = useQuery(trpc.userSettings.get.queryOptions())
+  const settingsQuery = useQuery(trpc.userSettings.get.queryOptions())
+  const userSettings = settingsQuery.data
 
   const hairAssigned = (hairAssignedData ?? []) as HairAssignedRow[]
 
@@ -111,7 +112,7 @@ export function useAppointmentDetailData({
     userSettings && isCurrency(userSettings.preferredCurrency) ? userSettings.preferredCurrency : "EUR"
 
   return {
-    pageQueries: [appointmentQuery, hairAssignedQuery, transactionsQuery],
+    pageQueries: [appointmentQuery, hairAssignedQuery, transactionsQuery, settingsQuery],
     appointment,
     ordersError,
     hairLoading,

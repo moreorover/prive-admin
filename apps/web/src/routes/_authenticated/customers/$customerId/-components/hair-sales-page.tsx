@@ -12,7 +12,7 @@ import { Editor, ConfirmDelete } from "../../-components/customer-dialogs"
 import { HairForm } from "../../../-components/hair-sale-form"
 import { HairSaleRow } from "../../../-components/hair-sale-row"
 
-type HairSalesData = ReturnType<typeof useHairSalesData>
+type HairSalesData = Omit<ReturnType<typeof useHairSalesData>, "entries">
 
 export function HairSalesPage({
   customerId,

@@ -36,7 +36,8 @@ export function useHairSalesData({
 }) {
   const queryOptions = hairSalesQueryOptions(customerId, page, search)
   const availableHairOrdersQueryOptions = availableHairOrdersListQueryOptions()
-  const { data } = useQuery(queryOptions)
+  const entries = useQuery(queryOptions)
+  const { data } = entries
   const {
     data: availableHairOrdersData,
     isError: ordersError,
@@ -51,6 +52,7 @@ export function useHairSalesData({
   const clampedPage = Math.min(page, totalPages)
 
   return {
+    entries,
     ordersError,
     availableHairOrders: availableHairOrdersData ?? [],
     availableHairOrdersLoading,
