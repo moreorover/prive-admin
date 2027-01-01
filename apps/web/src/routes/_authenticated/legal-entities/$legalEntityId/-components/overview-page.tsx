@@ -11,11 +11,23 @@ import {
   NumberInputIncrement,
   NumberInputDecrement,
 } from "@ui-sdk/react/number-input"
+import dayjs from "dayjs"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { type Currency, formatMinor } from "@/lib/currency"
 
 type Reports = inferRouterOutputs<AppRouter>["reports"]["bankAccountMonthlyBreakdown"]
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+function monthSearch(entityId: string, bankAccountId: string, year: number, month: number) {
+  const first = dayjs(new Date(year, month - 1, 1))
+  return {
+    entityId,
+    bankAccountId,
+    from: first.format("YYYY-MM-DD"),
+    to: first.endOf("month").format("YYYY-MM-DD"),
+    page: 1,
+  }
+}
 export function OverviewTab({
   legalEntityId,
   year,
@@ -96,8 +108,17 @@ export function OverviewTab({
                     </thead>
                     <tbody>
                       {a.months.map((m) => (
-                        <tr key={m.month}>
-                          <th scope="row">{months[m.month - 1]}</th>
+                        <tr {...clickableRow} key={m.month} data-return-row={`${a.bankAccountId}-${m.month}`}>
+                          <th scope="row">
+                            <Link
+                              data-row-action=""
+                              to="/bank-transactions"
+                              search={monthSearch(legalEntityId, a.bankAccountId, year, m.month)}
+                              aria-label={`View ${a.displayName} transactions for ${months[m.month - 1]} ${year}`}
+                            >
+                              {months[m.month - 1]}
+                            </Link>
+                          </th>
                           <td className={m.in > 0 ? "inflow" : undefined}>{money(m.in)}</td>
                           <td className={m.out > 0 ? "outflow" : undefined}>{money(m.out)}</td>
                           <td className={m.balance < 0 ? "outflow" : "inflow"}>{money(m.balance)}</td>

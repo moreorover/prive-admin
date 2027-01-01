@@ -1,7 +1,9 @@
+import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import dayjs from "dayjs"
 import { useState } from "react"
 
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor, type Currency } from "@/lib/currency"
 import { Entry } from "@/routes/-components/console-fields"
 import { HeadingBar } from "@/routes/-components/console-layout"
@@ -161,8 +163,24 @@ export function AppointmentFinancePage({ search, personnel, onSearch }: Props) {
             </thead>
             <tbody>
               {personnel.items.map((row) => (
-                <tr key={JSON.stringify([row.personnelId, row.currency])}>
-                  <td data-label="Personnel">{row.personnelName ?? "Unknown personnel"}</td>
+                <tr
+                  key={JSON.stringify([row.personnelId, row.currency])}
+                  {...(row.personnelId ? clickableRow : {})}
+                  data-return-row={`${row.personnelId}-${row.currency}`}
+                >
+                  <td data-label="Personnel">
+                    {row.personnelId ? (
+                      <Link
+                        data-row-action=""
+                        to="/customers/$customerId/appointments"
+                        params={{ customerId: row.personnelId }}
+                      >
+                        {row.personnelName ?? "Unknown personnel"}
+                      </Link>
+                    ) : (
+                      "Unknown personnel"
+                    )}
+                  </td>
                   <td data-label="Role">
                     <span className="opBadge">{roleLabel(row.personnelType)}</span>
                   </td>

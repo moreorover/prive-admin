@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { createRouter, createMemoryHistory, createRootRoute, RouterContextProvider } from "@tanstack/react-router"
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vite-plus/test"
@@ -127,11 +128,15 @@ describe("owner appointment finance route", () => {
     vi.spyOn(Route, "useSearch").mockReturnValue(search)
     vi.spyOn(Route, "useNavigate").mockReturnValue(vi.fn())
     const Component = Route.options.component!
+    const router = createRouter({ history: createMemoryHistory(), routeTree: createRootRoute() })
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client}>
-        <Component />
+        <RouterContextProvider router={router}>
+          <Component />
+        </RouterContextProvider>
       </QueryClientProvider>,
     )
+    expect(html).toContain("/customers/p/appointments")
     expect(html).toContain("Avery")
     expect(html).toContain("£60.00")
     expect(html).toContain("Assistant")

@@ -157,6 +157,13 @@ it("renders totals and signed balances in the account currency", () => {
     />,
   )
   expect(document.querySelector("tbody")?.textContent).toContain("Jan€12.34€18.00€-5.66")
+  expect(JSON.parse(document.querySelector("tbody a")!.getAttribute("data-search")!)).toEqual({
+    entityId: "one",
+    bankAccountId: "a",
+    from: "2026-01-01",
+    to: "2026-01-31",
+    page: 1,
+  })
   expect(document.querySelector("tfoot")?.textContent).toContain("Total€12.34€18.00€-5.66")
 })
 

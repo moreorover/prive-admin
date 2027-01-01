@@ -169,13 +169,14 @@ function HairStatsSection({
   source: "appointment" | "individual"
   selectedMonthKey: string
 }) {
+  const sales = { source, month: selectedMonthKey }
   const { current, previous } = selectedMonthData(currentYearData, previousYearData, selected)
 
   return (
     <Panel
       title={title}
       actions={
-        <Link data-return-row={source} to="/hair-sales" search={{ source, month: selectedMonthKey }} className="opLink">
+        <Link data-return-row={source} to="/hair-sales" search={sales} className="opLink">
           {<IconEye size={14} />}
           View sales
         </Link>
@@ -183,21 +184,25 @@ function HairStatsSection({
     >
       <div className="metricRows">
         <MetricRow
+          sales={sales}
           label="Weight"
           metric={calculateMonthlyMetric(current.weight, previous.weight)}
           formatValue={(value) => `${value}g`}
         />
         <MetricRow
+          sales={sales}
           label="Sold for"
           metric={calculateMonthlyMetric(current.soldFor, previous.soldFor)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
         <MetricRow
+          sales={sales}
           label="Profit"
           metric={calculateMonthlyMetric(current.profit, previous.profit)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
         <MetricRow
+          sales={sales}
           label="Avg price/gram"
           metric={calculateMonthlyMetric(current.pricePerGram, previous.pricePerGram)}
           formatValue={(value) => formatMinor(value, "EUR")}
@@ -208,18 +213,20 @@ function HairStatsSection({
 }
 
 function MetricRow({
+  sales,
   label,
   metric,
   formatValue,
 }: {
+  sales?: { source: "appointment" | "individual"; month: string }
   label: string
   metric: MonthlyMetric
   formatValue: (value: number) => string
 }) {
   const positive = metric.difference >= 0
 
-  return (
-    <div className="metricRow">
+  const content = (
+    <>
       <span>{label}</span>
       <strong>{formatValue(metric.current)}</strong>
       <span className="opMuted">
@@ -235,6 +242,13 @@ function MetricRow({
         {positive ? "+" : ""}
         {metric.percentage}%
       </span>
-    </div>
+    </>
   )
+  if (sales)
+    return (
+      <Link className="metricRow" data-return-row={sales.source + "-" + label} to="/hair-sales" search={sales}>
+        {content}
+      </Link>
+    )
+  return <div className="metricRow">{content}</div>
 }
