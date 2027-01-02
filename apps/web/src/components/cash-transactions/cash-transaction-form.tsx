@@ -19,7 +19,7 @@ export type CashTransactionFormCustomer = {
   name: string
 }
 
-export type CashTransactionFormValues = {
+type CashTransactionFormValues = {
   customerId: string
   createdAt: string
   description: string

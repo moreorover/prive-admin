@@ -16,7 +16,7 @@ import {
 
 type AppNavBadgeKey = "unassigned"
 
-export type AppNavItem = {
+type AppNavItem = {
   to: string
   label: string
   shortLabel?: string
