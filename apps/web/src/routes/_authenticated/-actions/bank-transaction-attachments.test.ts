@@ -67,11 +67,17 @@ describe("unified route attachment ownership", () => {
       ["delete", () => page.review.onRemove("file-1"), { id: "file-1" }],
       ["unassign", () => page.review.onUnassign("file-1"), { id: "file-1" }],
     ] as const) {
+      const detail = trpc.bankStatementAttachments.get.queryKey({ id: "file-1" })
+      const other = trpc.bankStatementAttachments.get.queryKey({ id: "file-2" })
+      client.setQueryData<unknown>(detail, { id: "file-1" })
+      client.setQueryData<unknown>(other, { id: "file-2" })
       client.setQueryData(list, { items: [], totalCount: 0, page: 1, pageSize: 100 })
       client.setQueryData(counts, { "entry-2": 1 })
       trigger()
       await vi.waitFor(() => expect(client.getQueryState(counts)?.isInvalidated).toBe(true))
       expect(client.getQueryState(list)?.isInvalidated).toBe(true)
+      expect(client.getQueryState(detail)).toBeUndefined()
+      expect(client.getQueryState(other)?.isInvalidated).toBe(false)
       expect(calls.at(-1)).toEqual({ procedure: `bankStatementAttachments.${procedure}`, input: payload })
     }
     client.clear()

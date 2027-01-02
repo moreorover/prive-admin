@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { type Currency } from "@/lib/currency"
 import { bankTransactionsOptionsQueryOptions } from "@/routes/_authenticated/-data/bank-transactions-data"
+import { useDocumentActions } from "@/routes/_authenticated/documents/-actions/document-actions"
 import { trpc } from "@/utils/trpc"
 
 export type BankAccountFormValues = {
@@ -86,60 +87,17 @@ export function useBankStatementEntryActions({
 }
 
 export function useBankEntryAttachmentActions() {
-  const queryClient = useQueryClient()
-
-  const invalidateAttachments = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: trpc.bankStatementAttachments.list.queryKey() }),
-      queryClient.invalidateQueries({ queryKey: trpc.bankStatementAttachments.counts.queryKey() }),
-    ])
-  }
-
-  const remove = useMutation({
-    ...trpc.bankStatementAttachments.delete.mutationOptions(),
-    onSuccess: async () => {
-      notifications.show({ color: "green", message: "Deleted" })
-      await invalidateAttachments()
-    },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
-  })
-
-  const unassign = useMutation({
-    ...trpc.bankStatementAttachments.unassign.mutationOptions(),
-    onSuccess: async () => {
-      notifications.show({ color: "green", message: "Unassigned" })
-      await invalidateAttachments()
-    },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
-  })
-
+  const { invalidateDocuments, remove, unassign, upload } = useDocumentActions()
   const assign = useMutation({
     ...trpc.bankStatementAttachments.assign.mutationOptions(),
-    onSuccess: async () => {
+    onSuccess: async (_, { id }) => {
       notifications.show({ color: "green", message: "Attached" })
-      await invalidateAttachments()
+      await invalidateDocuments(id)
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
-  const upload = async (file: File, entryId: string) => {
-    const fd = new FormData()
-    fd.append("entryId", entryId)
-    fd.append("file", file)
-    const res = await fetch("/api/statement-attachments/upload", {
-      method: "POST",
-      body: fd,
-      credentials: "include",
-    })
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: string }
-      throw new Error(body.error || `Upload failed (${res.status})`)
-    }
-    notifications.show({ color: "green", message: "Uploaded" })
-    await invalidateAttachments()
-  }
-
-  return { assign, remove, unassign, upload }
+  return { assign, remove, unassign, upload: (file: File, entryId: string) => upload(file, { entryId }) }
 }
 
 export function useBankAccountActions({
