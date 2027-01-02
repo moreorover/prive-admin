@@ -1,0 +1,233 @@
+.desk .directory {
+  overflow-wrap: anywhere;
+  & a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      text-decoration: underline;
+    }
+  }
+  & .backCustomers,
+  & .contact a,
+  & .contact,
+  & .profileActions,
+  & .customerTools,
+  & .customerSearch,
+  & .directoryPages,
+  & [data-slot="pagination-list"],
+  & [data-slot="tabs-list"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .backCustomers {
+    width: fit-content;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  & .contact,
+  & .profileActions,
+  & .customerTools {
+    flex-wrap: wrap;
+  }
+  & .customerTools,
+  & .directoryPages {
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    gap: 10px;
+  }
+  & .customerTools {
+    margin: 16px 0 12px;
+  }
+  & .contact {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 6px 16px;
+  }
+  & .customerSearch {
+    position: relative;
+    flex: 1 1 190px;
+    max-width: 380px;
+    color: var(--ink);
+  }
+  & .customerSearch svg {
+    position: absolute;
+    left: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  & .customerSearch input {
+    width: 100%;
+    padding-left: 34px;
+  }
+  & .customerSearch input::placeholder {
+    color: var(--muted);
+  }
+  & .records {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  & .directoryPages {
+    margin-top: 14px;
+  }
+  & [data-slot="pagination-list"] {
+    margin: 0;
+    padding: 0;
+    gap: 4px;
+    list-style: none;
+    flex-wrap: wrap;
+  }
+  & .directoryPages button {
+    padding: 4px;
+    min-height: var(--control-size);
+    min-width: var(--control-size);
+  }
+  & .directoryPages [aria-current="page"] {
+    background: var(--solid);
+    border-color: var(--accent);
+    color: white;
+  }
+  & dt,
+  & small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  & [data-slot="tabs-list"] {
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+  }
+  & [role="tab"] {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 10px 6px;
+    color: var(--muted);
+    font-weight: 550;
+  }
+  & [aria-selected="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  & .hairValues {
+    gap: 20px;
+  }
+  & .entry {
+    color: var(--ink);
+  }
+  & .detailLine small.outflow {
+    color: var(--negative);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .danger:hover {
+      background: #852f20;
+    }
+  }
+}
+@container schedule (max-width:900px) {
+  .desk .directory .hairValues {
+    gap: 8px;
+  }
+}
+@container schedule (max-width:600px) {
+  .desk .directory {
+    & .profileActions button {
+      font-size: 12px;
+      padding: 6px 8px;
+    }
+    & [data-slot="tabs-list"] {
+      gap: 4px;
+      justify-content: space-between;
+    }
+    & .customerSearch {
+      max-width: none;
+      flex-basis: 100%;
+    }
+    & .customerTools {
+      justify-content: end;
+    }
+    & .directoryPages button {
+      min-width: min(var(--control-size), 10cqi);
+    }
+    & .directoryPages [data-slot="pagination-list"] {
+      gap: 2px;
+    }
+  }
+}
+@container schedule (max-width:420px) {
+  .desk .directory [role="tab"] {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+
+.desk .directory {
+  & [data-slot="menu-content"] {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px #142b341f;
+    padding: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  & [data-slot="menu-item"] {
+    padding: 9px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  & [data-slot="menu-item"]:is(:focus, [data-highlighted]) {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & [data-slot="menu-item"]:hover {
+      background: var(--hover);
+      color: var(--accent);
+    }
+  }
+}
+@container schedule (max-width:600px) {
+  .desk .directory .customerTools:has(> span) {
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .desk .directory .customerTools > span {
+    display: none;
+  }
+}
+
+.desk .directory :is(.sales, .bankDesk, .opScreen, .orderList) {
+  & [data-slot="segmented-control"] {
+    position: relative;
+    display: flex;
+    isolation: isolate;
+    border: 1px solid #82909b;
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  & [data-slot="segmented-control"] button {
+    min-height: 30px;
+    font-weight: 550;
+    border: 0;
+    border-radius: 5px;
+    padding: 5px 12px;
+    color: var(--muted);
+    background: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & [data-slot="segmented-control"] button:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+  }
+  & [data-slot="segmented-control"] [aria-checked="true"] {
+    color: white;
+    background: var(--solid);
+  }
+}

@@ -1,13 +1,22 @@
-import { Button, Card, Container, Group, Modal, SimpleGrid, Stack, Tabs, Text, TextInput, Title } from "@mantine/core"
-import { useForm } from "@mantine/form"
-import { IconPencil, IconPhone } from "@tabler/icons-react"
-import { Outlet, useLocation } from "@tanstack/react-router"
+import { IconChevronDown, IconPencil, IconPhone } from "@tabler/icons-react"
+import { Outlet, useLocation, Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu"
+import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/react/tabs"
+import dayjs from "dayjs"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { ClientDate } from "@/components/client-date"
-import { PageHeader } from "@/components/page-header"
+import { LoadError } from "@/components/page-state"
 import { CURRENCIES, formatMinor } from "@/lib/currency"
+import { BackLink } from "@/routes/-components/back-link"
 
+import { CustomerFormDialog } from "../../-components/customer-form-dialog"
+import "./profile.css"
+
+const views = [
+  ["appointments", "Appointments"],
+  ["notes", "Notes"],
+  ["hair-sales", "Hair sales"],
+] as const
 type CustomerDetail = {
   id: string
   name: string
@@ -27,25 +36,29 @@ type CustomerUpdateValues = { id: string; name: string; phoneNumber: string | nu
 
 export function CustomerDetailPage({
   customerId,
+  fromAppointment,
   customer,
   summary,
   onCreatePersonnel,
   createPersonnelPending,
   editOpen,
+  error,
   updatePending,
   onEditOpenChange,
   onUpdateCustomer,
   onTabChange,
 }: {
   customerId: string
+  fromAppointment?: string
   customer: CustomerDetail | undefined
   summary: CustomerSummary | undefined
   onCreatePersonnel?: (type: "master" | "assistant") => void
   createPersonnelPending: boolean
+  error?: string
   editOpen: boolean
   updatePending: boolean
   onEditOpenChange: (open: boolean) => void
-  onUpdateCustomer: (values: CustomerUpdateValues) => Promise<unknown>
+  onUpdateCustomer: (values: CustomerUpdateValues) => void
   onTabChange: (activeTab: string, value: string | null) => void
 }) {
   const location = useLocation()
@@ -56,165 +69,129 @@ export function CustomerDetailPage({
       ? "hair-sales"
       : "appointments"
 
-  if (!customer || !summary) {
-    return (
-      <Container size="xl">
-        <Text c="dimmed">Customer not found.</Text>
-      </Container>
-    )
-  }
-
-  const handleTabChange = (value: string | null) => {
-    onTabChange(activeTab, value)
-  }
-
+  if (!customer || !summary) return <LoadError>Customer unavailable.</LoadError>
+  const sums = CURRENCIES.filter((c) => summary.transactionSumsMinor[c] !== 0).map((c) =>
+    formatMinor(summary.transactionSumsMinor[c], c),
+  )
   return (
-    <Container size="xl">
-      <BreadcrumbItem label={customer.name} to={`/customers/${customerId}/appointments`} order={20} />
-      <PageHeader
-        title={customer.name}
-        description={
-          customer.phoneNumber ? (
-            <Group gap={4}>
-              <IconPhone size={12} />
-              <Text size="sm" c="dimmed">
-                {customer.phoneNumber}
-              </Text>
-            </Group>
-          ) : undefined
-        }
-        actions={
-          <Button variant="default" leftSection={<IconPencil size={14} />} onClick={() => onEditOpenChange(true)}>
-            Edit
-          </Button>
-        }
-      />
-      <Stack>
-        {onCreatePersonnel && (
-          <Group>
-            {customer.personnel ? (
-              <Text>
-                Personnel profile · {customer.personnel.type} · {customer.personnel.active ? "Active" : "Inactive"}
-              </Text>
-            ) : (
-              <>
-                <Button variant="light" disabled={createPersonnelPending} onClick={() => onCreatePersonnel("master")}>
-                  Register as master
-                </Button>
-                <Button
-                  variant="light"
-                  disabled={createPersonnelPending}
-                  onClick={() => onCreatePersonnel("assistant")}
-                >
-                  Register as assistant
-                </Button>
-              </>
-            )}
-          </Group>
+    <div className="recordPage customerProfile">
+      <div className="recordHeading profileBar">
+        {fromAppointment ? (
+          <BackLink fallback={<Link to="/appointments/$appointmentId" params={{ appointmentId: fromAppointment }} />}>
+            Appointment
+          </BackLink>
+        ) : (
+          <BackLink fallback={<Link to="/customers" />}>Customers</BackLink>
         )}
-        <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }}>
-          <StatCard label="Appointments" value={String(summary.appointmentCount)} />
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Transactions
-            </Text>
-            <Title order={4}>
-              {(() => {
-                const parts = CURRENCIES.flatMap((currency) =>
-                  summary.transactionSumsMinor[currency] !== 0
-                    ? [formatMinor(summary.transactionSumsMinor[currency], currency)]
-                    : [],
-                )
-                return parts.length > 0 ? parts.join(" · ") : formatMinor(0, "EUR")
-              })()}
-            </Title>
-          </Card>
-          <StatCard label="Hair profit" value={`€${summary.hairAssignedProfitSum.toFixed(2)}`} />
-          <StatCard label="Hair sold for" value={`€${summary.hairAssignedSoldForSum.toFixed(2)}`} />
-          <StatCard label="Hair weight" value={`${summary.hairAssignedWeightInGramsSum}g`} />
-          <StatCard label="Notes" value={String(summary.noteCount)} />
-          <Card padding="md">
-            <Text size="xs" c="dimmed">
-              Joined
-            </Text>
-            <Title order={4}>
-              <ClientDate date={summary.customerCreatedAt} />
-            </Title>
-          </Card>
-        </SimpleGrid>
-
-        <Tabs value={activeTab} onChange={handleTabChange}>
-          <Tabs.List>
-            <Tabs.Tab value="appointments">Appointments</Tabs.Tab>
-            <Tabs.Tab value="notes">Notes</Tabs.Tab>
-            <Tabs.Tab value="hair-sales">Hair Sales</Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
-
-        <Outlet />
-
-        <EditCustomerDialog
-          customer={customer}
-          open={editOpen}
-          onOpenChange={onEditOpenChange}
-          loading={updatePending}
-          onUpdate={onUpdateCustomer}
-        />
-      </Stack>
-    </Container>
-  )
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <Card withBorder padding="md">
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Title order={4}>{value}</Title>
-    </Card>
-  )
-}
-
-function EditCustomerDialog({
-  customer,
-  open,
-  onOpenChange,
-  loading,
-  onUpdate,
-}: {
-  customer: { id: string; name: string; phoneNumber: string | null }
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  loading: boolean
-  onUpdate: (values: CustomerUpdateValues) => Promise<unknown>
-}) {
-  const form = useForm({
-    initialValues: {
-      name: customer.name,
-      phoneNumber: customer.phoneNumber ?? "",
-    },
-  })
-
-  const handleSubmit = async (values: { name: string; phoneNumber: string }) => {
-    await onUpdate({
-      id: customer.id,
-      name: values.name,
-      phoneNumber: values.phoneNumber || null,
-    })
-  }
-
-  return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Edit Customer">
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <TextInput label="Name" {...form.getInputProps("name")} />
-          <TextInput label="Phone Number" placeholder="+1234567890" {...form.getInputProps("phoneNumber")} />
-          <Button type="submit" loading={loading}>
-            Save Changes
+        <h1>{customer.name}</h1>
+        <div className="customerActions">
+          {onCreatePersonnel && !customer.personnel && (
+            <Menu>
+              <MenuTrigger disabled={createPersonnelPending}>
+                Register staff <IconChevronDown size={14} />
+              </MenuTrigger>
+              <MenuContent sideOffset={4}>
+                {(["master", "assistant"] as const).map((type) => (
+                  <MenuItem
+                    key={type}
+                    value={type}
+                    data-agent-confirm={`Register ${customer.name} as ${type}`}
+                    onSelect={() => onCreatePersonnel(type)}
+                  >
+                    Register as {type}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
+          )}
+          <Button className="primary" onClick={() => onEditOpenChange(true)}>
+            <IconPencil size={15} />
+            Edit customer
           </Button>
-        </Stack>
-      </form>
-    </Modal>
+        </div>
+      </div>
+      <div className="profileBody">
+        <aside className="recordSummary" aria-label="Customer summary">
+          <dl>
+            <div>
+              <dt>Contact</dt>
+              <dd>
+                {customer.phoneNumber ? (
+                  <a href={"tel:" + customer.phoneNumber}>
+                    <IconPhone size={15} />
+                    {customer.phoneNumber}
+                  </a>
+                ) : (
+                  <span>No phone number</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Joined</dt>
+              <dd> {dayjs(summary.customerCreatedAt).format("D MMM YYYY")}</dd>
+            </div>
+            {onCreatePersonnel && customer.personnel && (
+              <div>
+                <dt>Personnel</dt>
+                <dd>
+                  {customer.personnel.type} · {customer.personnel.active ? "Active" : "Inactive"}
+                </dd>
+              </div>
+            )}
+
+            <div>
+              <dt>Appointments</dt>
+              <dd>{summary.appointmentCount}</dd>
+            </div>
+            <div>
+              <dt>Notes</dt>
+              <dd>{summary.noteCount}</dd>
+            </div>
+            <div>
+              <dt>Transactions</dt>
+              <dd>{sums.length ? sums.map((sum) => <span key={sum}>{sum}</span>) : formatMinor(0, "EUR")}</dd>
+            </div>
+
+            <div>
+              <dt>Hair weight</dt>
+              <dd>{summary.hairAssignedWeightInGramsSum} g</dd>
+            </div>
+            <div>
+              <dt>Sold for</dt>
+              <dd>€{summary.hairAssignedSoldForSum.toFixed(2)}</dd>
+            </div>
+            <div>
+              <dt>Profit</dt>
+              <dd>€{summary.hairAssignedProfitSum.toFixed(2)}</dd>
+            </div>
+          </dl>
+        </aside>
+        <div className="customerHistory">
+          <Tabs value={activeTab} onValueChange={(value) => onTabChange(activeTab, value)}>
+            <TabsList aria-label="Customer history">
+              {views.map(([key, label]) => (
+                <TabsTab key={key} value={key}>
+                  {label}
+                </TabsTab>
+              ))}
+            </TabsList>
+            {views.map(([key]) => (
+              <TabsPanel key={key} value={key}>
+                {key === activeTab && <Outlet />}
+              </TabsPanel>
+            ))}
+          </Tabs>
+        </div>
+      </div>
+      {editOpen && (
+        <CustomerFormDialog
+          customer={customer}
+          pending={updatePending}
+          error={error}
+          close={() => onEditOpenChange(false)}
+          save={(values) => onUpdateCustomer({ id: customerId, ...values })}
+        />
+      )}
+    </div>
   )
 }

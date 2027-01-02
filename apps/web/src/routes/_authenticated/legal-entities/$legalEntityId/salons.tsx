@@ -1,19 +1,26 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
-import { trpc } from "@/utils/trpc"
+import { PageData } from "@/routes/-data/page-data"
 
+import { salonDirectory } from "../-data/directory"
 import { SalonsTab } from "./-components/salons-page"
 
 export const Route = createFileRoute("/_authenticated/legal-entities/$legalEntityId/salons")({
   component: RouteComponent,
   loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(trpc.salons.list.queryOptions({ pageSize: 100 }))
+    await context.queryClient.ensureQueryData(salonDirectory(context.queryClient))
   },
 })
 
 function RouteComponent() {
-  const salonsData = useQuery(trpc.salons.list.queryOptions({ pageSize: 100 })).data
+  const salonsDataQuery = useQuery(salonDirectory(Route.useRouteContext().queryClient))
+  const salonsData = salonsDataQuery.data
 
-  return <SalonsTab salons={salonsData?.items ?? []} />
+  return (
+    <PageData resource="salons" queries={[salonsDataQuery]}>
+      {" "}
+      <SalonsTab entityId={Route.useParams().legalEntityId} salons={salonsData ?? []} />
+    </PageData>
+  )
 }

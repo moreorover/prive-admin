@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
   useQueryClient: () => cache,
 }))
 
-vi.mock("@mantine/notifications", () => ({
+vi.mock("@prive-admin-tanstack/ui/notifications", () => ({
   notifications: { show: vi.fn<() => void>() },
 }))
 
@@ -31,8 +31,7 @@ describe("appointment transaction actions", () => {
   it.each(["create", "update", "delete"])("invalidates the route-owned cache entries after %s", (verb) => {
     const affectedKeys: QueryKey[] = [
       appointmentDetailQueryOptions("appointment-1").queryKey,
-      appointmentTransactionsQueryOptions("appointment-1", 1).queryKey,
-      appointmentTransactionsQueryOptions("appointment-1", 2).queryKey,
+      appointmentTransactionsQueryOptions("appointment-1").queryKey,
       trpc.reports.appointmentFinance.get.queryOptions({ appointmentId: "appointment-1" }).queryKey,
       trpc.reports.monthlyAppointmentFinance.list.queryOptions({ year: 2026 }).queryKey,
       trpc.reports.personnelFinance.list.queryOptions({ from: "2026-02-01", to: "2026-02-28", page: 2 }).queryKey,

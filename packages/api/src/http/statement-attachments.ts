@@ -42,9 +42,23 @@ const preview = defineHandler({
   },
 })(requireSession, async (c, { query }) => {
   try {
-    return await getBankStatementAttachmentPreviewResponse(query.id)
+    return await getBankStatementAttachmentPreviewResponse(query.id, query.download === "1")
   } catch {
-    return c.json({ error: "Not found" }, 404)
+    if (c.req.header("Accept")?.includes("text/html")) {
+      return c.html(
+        `<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Document unavailable</title>
+        <main style="max-width:36rem;margin:10vh auto;padding:1rem;font:1rem/1.5 system-ui">
+          <h1>Document unavailable</h1>
+          <p>We couldn't open this file. If the problem continues, ask the uploader to attach it again.</p>
+          <a href="">Try again</a>
+        </main></html>`,
+        404,
+        { "Cache-Control": "no-store", Vary: "Accept" },
+      )
+    }
+    return c.json({ error: "Not found" }, 404, { Vary: "Accept" })
   }
 })
 

@@ -1,0 +1,1 @@
+ALTER TABLE `appointment_personnel` ADD `removed_at` integer;

@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { trpc } from "@/utils/trpc"
@@ -25,7 +25,6 @@ export function useCashTransactionActions({
       onCreated?.()
       notifications.show({ color: "green", message: "Cash transaction created" })
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 
   const updateCashTransaction = useMutation({
@@ -35,7 +34,6 @@ export function useCashTransactionActions({
       onUpdated?.()
       notifications.show({ color: "green", message: "Cash transaction updated" })
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 
   const deleteCashTransaction = useMutation({
@@ -45,7 +43,6 @@ export function useCashTransactionActions({
       onDeleted?.()
       notifications.show({ color: "green", message: "Cash transaction deleted" })
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 
   return { createCashTransaction, updateCashTransaction, deleteCashTransaction }

@@ -1,0 +1,108 @@
+.desk .directory .bankDesk {
+  & [role="alert"] {
+    color: var(--negative);
+  }
+  & .bankFiles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  & .bankFiles h3 {
+    margin: 6px 0 0;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  & .bankFiles [data-slot="file-input-dropzone"] {
+    padding: 22px 10px;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    background: var(--subtle);
+    color: var(--muted);
+    border: 1px dashed var(--edge);
+    border-radius: var(--control-radius);
+    text-align: center;
+  }
+  & .bankFiles [data-slot="file-input-dropzone"][data-dragging] {
+    border-color: var(--accent);
+    background: var(--hover);
+  }
+  & .bankFiles [data-slot="file-input-trigger"] {
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  & .bankFiles [data-slot="select-trigger"] {
+    width: 100%;
+  }
+  & .bankFiles [data-slot="select-content"] input {
+    width: 100%;
+  }
+  & .bankFiles dl {
+    margin: 0;
+    padding-block: 6px;
+    border-block: 1px solid var(--line);
+  }
+  & .bankFiles dl div {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-block: 6px;
+  }
+  & .bankFiles dt {
+    color: var(--muted);
+    flex: 0 0 94px;
+  }
+  & .bankFiles dd {
+    margin: 0;
+    min-width: 0;
+  }
+  & .bankFiles [role="status"] dd {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  & .statementSummary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    font-size: 16px;
+  }
+  & .statementSummary strong {
+    min-width: 0;
+  }
+  & .attached {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  & .attached .attachmentPreview {
+    flex: 1 1 124px;
+    text-decoration: underline;
+  }
+  @container (width < 340px) {
+    & .attached .attachmentPreview {
+      flex-basis: 100%;
+    }
+    & .attached :is(button, a.attachmentDownload) {
+      flex: 1;
+    }
+  }
+  @container (width < 270px) {
+    & .attached a.attachmentDownload {
+      flex-basis: 100%;
+    }
+  }
+  & .removeFile {
+    color: var(--negative);
+    border-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .removeFile:hover {
+      border-color: currentColor;
+      background: none;
+    }
+  }
+}

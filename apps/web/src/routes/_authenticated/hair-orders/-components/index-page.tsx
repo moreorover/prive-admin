@@ -1,186 +1,127 @@
-import type { ComponentProps } from "react"
+import { IconCheck, IconChevronRight, IconPlus } from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import dayjs from "dayjs"
 
-import { Button, Container, Group, Modal, NumberInput, Select, Stack, Table, Text } from "@mantine/core"
-import { DateInput } from "@mantine/dates"
-import { useForm } from "@mantine/form"
-import { IconPlus } from "@tabler/icons-react"
-import { useState } from "react"
+import { EmptyState } from "@/components/page-state"
+import { clickableRow } from "@/lib/clickable-row"
+import { formatMinor } from "@/lib/currency"
 
-import { HairOrdersTable } from "@/components/hair-orders-table"
-import { PageHeader } from "@/components/page-header"
-import { ResourceToolbar } from "@/components/resource-toolbar"
-import { Section } from "@/components/section"
-import { type SelectOption, withPinnedOption } from "@/lib/resource-pagination"
+import { pageSize, type OrderSearch } from "../-data/order-list"
+import { Pages } from "../../customers/-components/customer-controls"
+import { OrderForm, type Customers, type OrderValues } from "./order-form"
+import { statuses } from "./order-statuses"
+import { OrderStock, OrderState } from "./order-stock"
 
-type CustomerOptionsData = { items: { id: string; name: string }[] }
-type HairOrderListData = {
-  items: ComponentProps<typeof HairOrdersTable>["hairOrders"]
-  totalCount: number
-}
-type HairOrderCreateValues = {
-  customerId: string
+type Row = {
+  id: string
+  uid: number
+  customer: { name: string }
+  status: string
   placedAt: string | null
-  arrivedAt: string | null
-  status: "PENDING"
   weightReceived: number
   weightUsed: number
   total: number
 }
-
-function CreateHairOrderDialog({
-  open,
-  onOpenChange,
-  customerSearch,
-  customersData,
-  loading,
-  onCustomerSearchChange,
-  onCreate,
-}: {
+type Props = {
+  search: OrderSearch
+  onSearch: (value: OrderSearch) => void
+  data?: { items: Row[]; totalCount: number }
+  customers: Customers
   open: boolean
-  onOpenChange: (open: boolean) => void
-  customerSearch: string
-  customersData: CustomerOptionsData | undefined
-  loading: boolean
-  onCustomerSearchChange: (search: string) => void
-  onCreate: (values: HairOrderCreateValues) => Promise<unknown>
-}) {
-  const [selectedCustomerOption, setSelectedCustomerOption] = useState<SelectOption | null>(null)
-
-  const customers = customersData?.items ?? []
-  const customerOptions = withPinnedOption(
-    customers.map((c) => ({ value: c.id, label: c.name })),
-    selectedCustomerOption,
-  )
-  const form = useForm({
-    initialValues: { customerId: "", placedAt: "", weightReceived: 0, total: 0 },
-  })
-
-  const handleSubmit = async (values: {
-    customerId: string
-    placedAt: string
-    weightReceived: number
-    total: number
-  }) => {
-    await onCreate({
-      customerId: values.customerId,
-      placedAt: values.placedAt || null,
-      arrivedAt: null,
-      status: "PENDING",
-      weightReceived: values.weightReceived,
-      weightUsed: 0,
-      total: Math.round(values.total * 100),
-    })
-    onOpenChange(false)
-  }
-
-  return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="New Hair Order">
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <Select
-            label="Customer"
-            placeholder="Select a customer..."
-            searchable
-            searchValue={customerSearch}
-            onSearchChange={onCustomerSearchChange}
-            data={customerOptions}
-            value={form.values.customerId}
-            onChange={(value) => {
-              form.setFieldValue("customerId", value ?? "")
-              const option = customerOptions.find((candidate) => candidate.value === value)
-              if (option) setSelectedCustomerOption(option)
-            }}
-            error={form.errors.customerId}
-          />
-          <DateInput label="Placed At" valueFormat="DD MMM YYYY" {...form.getInputProps("placedAt")} />
-          <Group grow>
-            <NumberInput label="Weight (g)" min={0} {...form.getInputProps("weightReceived")} />
-            <NumberInput label="Total" min={0} decimalScale={2} step={0.01} {...form.getInputProps("total")} />
-          </Group>
-          <Button type="submit" loading={loading}>
-            Create Hair Order
-          </Button>
-        </Stack>
-      </form>
-    </Modal>
-  )
+  onOpen: (open: boolean) => void
+  pending: boolean
+  error?: string
+  onCreate: (values: OrderValues) => void
 }
-
-export function HairOrdersPage({
-  page,
-  pageSize,
-  hairOrdersData,
-  isLoading,
-  customerSearch,
-  customersData,
-  createPending,
-  onPageChange,
-  onCustomerSearchChange,
-  onCreateHairOrder,
-}: {
-  page: number
-  pageSize: number
-  hairOrdersData: HairOrderListData | undefined
-  isLoading: boolean
-  customerSearch: string
-  customersData: CustomerOptionsData | undefined
-  createPending: boolean
-  onPageChange: (page: number) => void
-  onCustomerSearchChange: (search: string) => void
-  onCreateHairOrder: (values: HairOrderCreateValues) => Promise<unknown>
-}) {
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const hairOrders = hairOrdersData?.items ?? []
-  const totalCount = hairOrdersData?.totalCount ?? 0
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
-  const showPagination = totalCount > pageSize
-
+export function HairOrdersPage({ search, onSearch, data, customers, open, onOpen, pending, error, onCreate }: Props) {
+  const filtered = search.available || search.status
+  const count = data?.totalCount ?? 0
   return (
-    <Container size="xl">
-      <PageHeader
-        title="Hair orders"
-        description="Track inbound hair stock by customer."
-        actions={
-          <Button leftSection={<IconPlus size={14} />} onClick={() => setDialogOpen(true)}>
-            New order
+    <div className="orders orderList">
+      <div className="pageHeading orderBar">
+        <h1>
+          Hair orders <span>{count}</span>
+        </h1>
+        <Button className="primary" onClick={() => onOpen(true)}>
+          <IconPlus size={16} />
+          New order
+        </Button>
+      </div>
+      <div className="orderTools">
+        <SegmentedControl
+          aria-label="Order status"
+          value={search.status ?? "all"}
+          onValueChange={(id) => onSearch({ ...search, page: 1, status: statuses.find((v) => v.id === id)?.id })}
+        >
+          <SegmentedControlItem value="all">All</SegmentedControlItem>
+          {statuses.map((s) => (
+            <SegmentedControlItem key={s.id} value={s.id}>
+              {s.name}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+        <label>
+          <Checkbox
+            name="available"
+            checked={!!search.available}
+            onCheckedChange={(value) => onSearch({ ...search, page: 1, available: value === true || undefined })}
+          >
+            <CheckboxIndicator>
+              <IconCheck size={14} />
+            </CheckboxIndicator>
+          </Checkbox>
+          In stock only
+        </label>
+        {filtered && (
+          <Button className="clearOrders" onClick={() => onSearch({})}>
+            Clear filters
           </Button>
-        }
-      />
-      <Section padding={0}>
-        <ResourceToolbar count={totalCount} countLabel={totalCount === 1 ? "hair order" : "hair orders"}>
-          <Text size="sm" c="dimmed">
-            Inbound stock
-          </Text>
-        </ResourceToolbar>
-        <Table.ScrollContainer minWidth={760}>
-          <HairOrdersTable hairOrders={hairOrders} isLoading={isLoading} />
-        </Table.ScrollContainer>
-        {showPagination && (
-          <Group justify="space-between" p="md">
-            <Text size="sm" c="dimmed">
-              {totalCount} hair order{totalCount === 1 ? "" : "s"} · Page {Math.min(page, totalPages)} of {totalPages}
-            </Text>
-            <Group gap="xs">
-              <Button variant="default" disabled={page <= 1} onClick={() => onPageChange(Math.max(1, page - 1))}>
-                Previous
-              </Button>
-              <Button variant="default" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
-                Next
-              </Button>
-            </Group>
-          </Group>
         )}
-      </Section>
-
-      <CreateHairOrderDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        customerSearch={customerSearch}
-        customersData={customersData}
-        loading={createPending}
-        onCustomerSearchChange={onCustomerSearchChange}
-        onCreate={onCreateHairOrder}
-      />
-    </Container>
+      </div>
+      {count ? (
+        <table className="orderTable" aria-label="Hair orders">
+          <thead>
+            <tr>
+              <th scope="col">Order</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Placed</th>
+              <th scope="col">Status</th>
+              <th scope="col">Remaining stock</th>
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data?.items.map((order) => (
+              <tr key={order.id} {...clickableRow} data-return-row={order.id}>
+                <th scope="row">
+                  <Link data-row-action="" to="/hair-orders/$hairOrderId" params={{ hairOrderId: order.id }}>
+                    #{order.uid}
+                    <IconChevronRight aria-hidden size={15} />
+                  </Link>
+                </th>
+                <td>{order.customer.name}</td>
+                <td>{order.placedAt ? dayjs(order.placedAt).format("D MMM YYYY") : "—"}</td>
+                <td>
+                  <OrderState status={order.status} />
+                </td>
+                <td>
+                  <OrderStock order={order} />
+                </td>
+                <td>{formatMinor(order.total, "EUR")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <EmptyState>{filtered ? "No orders match these filters." : "No hair orders yet."}</EmptyState>
+      )}
+      <Pages page={search.page ?? 1} change={(page) => onSearch({ ...search, page })} size={pageSize} count={count} />
+      {open && (
+        <OrderForm customers={customers} pending={pending} error={error} close={() => onOpen(false)} save={onCreate} />
+      )}
+    </div>
   )
 }

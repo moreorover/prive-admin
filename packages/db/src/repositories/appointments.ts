@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2"
-import { and, count, eq, gte, lte, sql } from "drizzle-orm"
+import { and, count, eq, gte, isNull, lte, sql } from "drizzle-orm"
 
 import { db, type Db } from "../index"
 import { appointment, personnelOnAppointments } from "../schema/appointment"
@@ -50,7 +50,7 @@ export async function getAppointment(database: Db = db, id: string) {
       client: true,
       master: true,
       salon: true,
-      personnel: { with: { personnel: true } },
+      personnel: { where: (link) => isNull(link.removedAt), with: { personnel: true } },
       notes: { with: { createdBy: true } },
     },
   })
@@ -93,15 +93,16 @@ export async function linkPersonnelToAppointment(
     .insert(personnelOnAppointments)
     .select(sql`
       WITH requested AS (SELECT DISTINCT value AS id FROM json_each(${JSON.stringify(input.personnelIds)}))
-      SELECT ${input.appointmentId}, id, cast(unixepoch('subsecond') * 1000 as integer)
+      SELECT ${input.appointmentId}, id, cast(unixepoch('subsecond') * 1000 as integer), NULL
       FROM requested
       WHERE NOT EXISTS (
         SELECT 1 FROM requested AS r
         LEFT JOIN personnel AS p ON p.customer_id = r.id AND p.active = 1
         LEFT JOIN appointment_personnel AS assigned ON assigned.personnel_id = r.id
-          AND assigned.appointment_id = ${input.appointmentId}
+          AND assigned.appointment_id = ${input.appointmentId} AND assigned.removed_at IS NULL
         WHERE p.id IS NULL OR assigned.personnel_id IS NOT NULL
       )
+      ON CONFLICT(personnel_id, appointment_id) DO UPDATE SET removed_at = NULL, created_at = excluded.created_at
     `)
     .returning()
 }
@@ -128,4 +129,23 @@ export async function updateAppointment(
     )
     .returning()
   return result
+}
+
+export async function unlinkPersonnelFromAppointment(
+  database: Db = db,
+  input: { appointmentId: string; personnelId: string },
+) {
+  // Finance reports use historical links to attribute payouts even after an assignment ends.
+  const [ended] = await database
+    .update(personnelOnAppointments)
+    .set({ removedAt: new Date() })
+    .where(
+      and(
+        eq(personnelOnAppointments.appointmentId, input.appointmentId),
+        eq(personnelOnAppointments.personnelId, input.personnelId),
+        isNull(personnelOnAppointments.removedAt),
+      ),
+    )
+    .returning({ personnelId: personnelOnAppointments.personnelId })
+  return ended
 }

@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { trpc } from "@/utils/trpc"
@@ -27,7 +27,6 @@ export function useDocumentMatchActions({
       await invalidateDocumentMatchQueries()
       await onAssigned?.()
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
   return { assign }

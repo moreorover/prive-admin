@@ -114,12 +114,32 @@ describe("file routes", () => {
     })
   })
 
+  it("offers a retry when a browser opens a missing attachment", async () => {
+    services.getBankStatementAttachmentPreviewResponse.mockRejectedValue(new Error("storage detail"))
+    const response = await apiRoutes.request("/statement-attachments/preview?id=missing", {
+      headers: { Accept: "text/html,application/xhtml+xml" },
+    })
+    expect(response.status).toBe(404)
+    expect(response.headers.get("content-type")).toContain("text/html")
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    const page = await response.text()
+    expect(page).toContain("Document unavailable")
+    expect(page).toContain("Try again")
+    expect(page).not.toContain("storage detail")
+  })
+
+  it("requests attachment disposition for individual downloads", async () => {
+    services.getBankStatementAttachmentPreviewResponse.mockResolvedValue(new Response("pdf"))
+    await apiRoutes.request("/statement-attachments/preview?id=doc&download=1")
+    expect(services.getBankStatementAttachmentPreviewResponse).toHaveBeenCalledWith("doc", true)
+  })
+
   it("passes the preview id and forwards the file response", async () => {
     services.getBankStatementAttachmentPreviewResponse.mockResolvedValue(
       new Response("pdf", { headers: { "Content-Type": "application/pdf" } }),
     )
     const response = await apiRoutes.request("/statement-attachments/preview?id=a%2Fb&id=ignored")
-    expect(services.getBankStatementAttachmentPreviewResponse).toHaveBeenCalledWith("a/b")
+    expect(services.getBankStatementAttachmentPreviewResponse).toHaveBeenCalledWith("a/b", false)
     expect(response.headers.get("content-type")).toBe("application/pdf")
     expect(await response.text()).toBe("pdf")
   })

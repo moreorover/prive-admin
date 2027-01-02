@@ -1,7 +1,9 @@
-import { useDebouncedCallback } from "@mantine/hooks"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import { useDebouncedCallback } from "use-debounce"
+
+import { PageData } from "@/routes/-data/page-data"
 
 import { HairSalesPage } from "./-components/index-page"
 import { type HairSalesSource, hairSalesQueryOptions, PAGE_SIZE, searchSchema } from "./-data/index-data"
@@ -59,23 +61,30 @@ function RouteComponent() {
   }, [searchValue])
 
   return (
-    <HairSalesPage
-      page={page}
-      searchValue={draftSearch}
-      source={source}
-      month={month}
-      data={query.data}
-      isLoading={query.isLoading}
-      onSearchChange={(next) => {
-        if (typeof next.search === "string") {
-          setDraftSearch(next.search)
-          navigateToSearch(next.search)
-          return
-        }
+    <PageData resource="hair sales" queries={[query]}>
+      <HairSalesPage
+        page={page}
+        searchValue={draftSearch}
+        source={source}
+        month={month}
+        data={query.data}
+        isLoading={query.isLoading}
+        onReset={() => {
+          navigateToSearch.cancel()
+          setDraftSearch("")
+          navigate({ search: {}, replace: true })
+        }}
+        onSearchChange={(next) => {
+          if (typeof next.search === "string") {
+            setDraftSearch(next.search)
+            navigateToSearch(next.search)
+            return
+          }
 
-        navigateToSearch.cancel()
-        setSearch(next)
-      }}
-    />
+          navigateToSearch.cancel()
+          setSearch({ search: draftSearch, ...next, ...(draftSearch !== searchValue ? { page: 1 } : {}) })
+        }}
+      />
+    </PageData>
   )
 }

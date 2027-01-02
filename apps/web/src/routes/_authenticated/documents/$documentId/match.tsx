@@ -19,9 +19,9 @@ export const Route = createFileRoute("/_authenticated/documents/$documentId/matc
   loader: async ({ context, deps, params }) => {
     const [, candidatesData] = await Promise.all([
       context.queryClient.ensureQueryData(documentQueryOptions(params.documentId)),
-      context.queryClient.ensureQueryData(matchCandidatesQueryOptions(deps.page)),
+      context.queryClient.ensureQueryData(matchCandidatesQueryOptions(context.session.user.id)),
     ])
-    const totalPages = Math.max(1, Math.ceil(candidatesData.totalCount / MATCH_CANDIDATES_PAGE_SIZE))
+    const totalPages = Math.max(1, Math.ceil(candidatesData.length / MATCH_CANDIDATES_PAGE_SIZE))
     if (deps.page > totalPages) {
       throw redirect({
         to: "/documents/$documentId/match",
@@ -38,7 +38,7 @@ function RouteComponent() {
   const navigate = Route.useNavigate()
   const page = search.page ?? 1
   const documentQuery = useQuery(documentQueryOptions(documentId))
-  const matchCandidatesQuery = useQuery(matchCandidatesQueryOptions(page))
+  const matchCandidatesQuery = useQuery(matchCandidatesQueryOptions(Route.useRouteContext().session.user.id))
   const { assign } = useDocumentMatchActions({
     documentId,
     onAssigned: () => navigate({ to: "/documents" }),
@@ -48,9 +48,13 @@ function RouteComponent() {
     <DocumentMatchPage
       page={page}
       documentQuery={documentQuery}
+      retryDocument={() => void documentQuery.refetch()}
+      retryCandidates={() => void matchCandidatesQuery.refetch()}
+      candidatesFetching={matchCandidatesQuery.isFetching}
       matchCandidatesData={matchCandidatesQuery.data}
       matchCandidatesIsError={matchCandidatesQuery.isError}
       assignPending={assign.isPending}
+      assignError={assign.error?.message}
       onAssign={(entryId) => assign.mutate({ id: documentId, entryId })}
       onPageChange={(nextPage) => navigate({ search: { page: nextPage } })}
     />

@@ -1,0 +1,105 @@
+.desk {
+  & .recordPage,
+  & .visitHeading,
+  & .visitBody {
+    max-width: 860px;
+    margin-inline: auto;
+  }
+  & .recordHeading,
+  & .visitHeading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 32px 12px;
+  }
+  & .recordPage h1,
+  & .visitTitle h1 {
+    font-size: clamp(24px, 3cqw, 32px);
+    line-height: 1.2;
+  }
+  & .recordHeading > a,
+  & .visitHeading a {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  & :is(.visitSummary, .recordSummary :where(dl)) {
+    margin: 22px 0;
+    font-size: 14px;
+  }
+  & :is(.visitSummary, .recordSummary :where(dl)) > div {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+    padding-block: 2px;
+    align-items: start;
+    gap: 6px;
+  }
+  & :is(.visitSummary, .recordSummary :where(dl)) dt,
+  & :is(.visitSummary, .recordSummary :where(dl)) dd {
+    margin: 0;
+    min-height: var(--control-size);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+
+  & .recordPage {
+    overflow-wrap: anywhere;
+    & .recordHeading {
+      margin-bottom: 22px;
+    }
+    & .recordHeading > a,
+    & .recordSummary a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      font-weight: 550;
+      text-decoration: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      & :is(.recordHeading, .recordSummary) a:hover {
+        text-decoration: underline;
+      }
+    }
+    & .recordSummary {
+      margin-bottom: 22px;
+      font-size: 14px;
+    }
+    & .recordSummary dl {
+      margin: 0;
+    }
+    & .recordSummary dl > div {
+      grid-template-columns: 128px minmax(0, 1fr);
+    }
+    & .recordSummary dt {
+      color: var(--muted);
+      font-size: 13px;
+    }
+  }
+  @container schedule (max-width:740px) {
+    & .recordHeading {
+      row-gap: 10px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .recordHeading:has(> button) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      & > a {
+        grid-column: 1;
+      }
+      & > button {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      & > div {
+        grid-column: 1/-1;
+      }
+    }
+    & .recordPage .recordSummary dl {
+      font-size: 13px;
+    }
+    & .recordPage .recordSummary dl > div {
+      grid-template-columns: min(35%, 112px) minmax(0, 1fr);
+    }
+  }
+}

@@ -6,7 +6,7 @@ import {
 
 import { notFound } from "../errors"
 
-export async function listLegalEntities(input: { pageSize: number; offset: number }) {
+export async function listLegalEntities(input: { pageSize: number; offset: number; includeBankAccounts?: boolean }) {
   return fetchLegalEntities(undefined, input)
 }
 

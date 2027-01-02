@@ -118,7 +118,7 @@ function parseSwedbankCsv(content: string): BankCsvParse {
 
   let accountIban = ""
   const rows: BankCsvRow[] = []
-  const externalRefOccurrences = new Map<string, number>()
+  const variantsByRef = new Map<string, Map<string, string>>()
 
   for (const cols of records.slice(1)) {
     if ((cols[1] ?? "").trim() !== "20") continue
@@ -136,12 +136,9 @@ function parseSwedbankCsv(content: string): BankCsvParse {
     const currency = (cols[6] ?? "").trim()
     const rawExternalRef = (cols[8] ?? "").trim()
     if (!rawExternalRef) continue
-    const occurrence = (externalRefOccurrences.get(rawExternalRef) ?? 0) + 1
-    externalRefOccurrences.set(rawExternalRef, occurrence)
-    const externalRef = occurrence === 1 ? rawExternalRef : `${rawExternalRef}-${occurrence}`
     const purpose = emptyToNull(cols[4])
 
-    rows.push({
+    const row = {
       docNumber: (cols[11] ?? "").trim(),
       date: transactionDate(cols[2] ?? ""),
       currency,
@@ -151,14 +148,23 @@ function parseSwedbankCsv(content: string): BankCsvParse {
       counterpartyBank: null,
       swift: null,
       purpose,
-      externalRef,
+      externalRef: rawExternalRef,
       transactionType: emptyToNull(cols[9]),
       isInternal: isInternalTransfer(purpose, iban),
       direction,
       accountAmount: amount,
       accountIban: iban,
       accountCurrency: currency,
-    })
+    } satisfies BankCsvRow
+
+    // Swedbank can give a payment and its fee the same reference. Only distinct rows need suffixes.
+    const variants = variantsByRef.get(rawExternalRef) ?? new Map<string, string>()
+    const key = JSON.stringify(row)
+    if (!variants.has(key)) {
+      variants.set(key, variants.size ? `${rawExternalRef}-${variants.size + 1}` : rawExternalRef)
+      variantsByRef.set(rawExternalRef, variants)
+    }
+    rows.push({ ...row, externalRef: variants.get(key)! })
   }
 
   if (!accountIban) throw new Error("Could not extract account IBAN from Swedbank CSV")

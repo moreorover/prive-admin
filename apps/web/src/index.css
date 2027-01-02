@@ -1,4 +1,127 @@
+@import "@ui-sdk/core/layer.css";
 @import "@prive-admin-tanstack/ui/globals.css";
-@import "@mantine/charts/styles.layer.css";
-@import "@mantine/dates/styles.layer.css";
-@import "@mantine/schedule/styles.layer.css";
+@import "./routes/-components/ui-sdk-preview-page.css";
+@import "./routes/-components/preview-controls.css";
+@import "./routes/-components/console.css";
+@import "./routes/-components/access.css";
+@import "./routes/-components/shell.css";
+@import "./routes/-components/records.css";
+@import "./routes/-components/forms.css";
+@import "./routes/-components/page-states.css";
+
+[data-return-highlight] {
+  --return-tint: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  animation: return-row 1.8s ease-out;
+}
+
+@keyframes return-row {
+  0%,
+  42% {
+    background-color: var(--return-tint);
+    outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-offset: -1px;
+  }
+  100% {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-return-highlight] {
+    animation: none;
+    background-color: var(--return-tint);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+}
+
+[data-clickable-row]:has(a[data-row-action][href]) {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-row-menu] a[data-row-action][href]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.desk [data-row-navigation] {
+  scroll-margin-block: 4px;
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--subtle);
+      border-radius: var(--control-radius);
+    }
+
+    & a[href]:hover,
+    & .visit:hover strong,
+    &.metricRow:hover > :first-child,
+    &.saleRecord:hover strong {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  & :is([data-slot="menu-trigger"], .documentAction button, .rowActions button, .allocationActions button) {
+    background: transparent;
+    border-color: transparent;
+
+    &:is([data-open], [data-row-pressed]):enabled {
+      background: var(--hover);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:is(:hover, :active):enabled {
+        background: var(--hover);
+      }
+    }
+  }
+
+  &:has(:focus-visible) {
+    background-color: var(--subtle);
+  }
+
+  &:focus-visible,
+  &:has([data-row-action]:focus-visible) {
+    animation: none;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    background-color: color-mix(in srgb, var(--focus) 6%, var(--surface));
+
+    & :is(a[data-row-action], .visit):focus-visible {
+      outline: none;
+    }
+  }
+
+  & a[data-row-action]:focus-visible,
+  & .visit:focus-visible strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:active:not(
+        :has(:where(a, button, input, select, textarea, label):not([data-row-action]):is(:active, [data-open]))
+      ),
+    &.bookingRow:active {
+      background-color: var(--hover);
+      border-radius: var(--control-radius);
+    }
+  }
+  &[data-row-pressed],
+  & :is(button, a)[data-row-pressed] {
+    background-color: var(--hover);
+    border-radius: var(--control-radius);
+  }
+}
+
+[data-row-navigation],
+[data-clickable-row] a,
+.bookingRow .visit {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-user-drag: none;
+}

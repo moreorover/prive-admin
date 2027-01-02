@@ -1,16 +1,18 @@
 import type { ReactElement, ReactNode } from "react"
 
-import { ActionIcon, Menu, Table, Text } from "@mantine/core"
 import { IconDots, IconPencil, IconTrash } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/react/menu"
 import dayjs from "dayjs"
 import { createContext, useContext } from "react"
 
 import type { CompoundTableColumnComponent } from "@/components/compound-table-helpers"
 
 import { CompoundTable } from "@/components/compound-table"
-import { ResourcePagination } from "@/components/resource-pagination"
+import { EmptyState } from "@/components/page-state"
+import { clickableRow } from "@/lib/clickable-row"
 import { formatMinor } from "@/lib/currency"
+import { Pages } from "@/routes/_authenticated/customers/-components/customer-controls"
 
 import { coerceCashTransactionCurrency } from "./currency"
 
@@ -75,7 +77,7 @@ function useCashTransactionRow() {
 function createColumn(columnKey: string, label: string, Cell: () => ReactElement): CashTransactionColumnComponent {
   const Column = (() => null) as unknown as CashTransactionColumnComponent
   Column.columnKey = columnKey
-  Column.Header = () => <Table.Th>{label}</Table.Th>
+  Column.Header = () => <th>{label}</th>
   Column.Cell = Cell
   return Column
 }
@@ -83,27 +85,30 @@ function createColumn(columnKey: string, label: string, Cell: () => ReactElement
 function createActionsColumn(): CashTransactionColumnComponent<CashTransactionActionsProps> {
   const Column = (() => null) as unknown as CashTransactionColumnComponent<CashTransactionActionsProps>
   Column.columnKey = "actions"
-  Column.Header = () => <Table.Th>Actions</Table.Th>
+  Column.Header = () => <th>Actions</th>
   Column.Cell = ({ onEdit, onDelete }) => {
     const row = useCashTransactionRow()
     return (
-      <Table.Td>
-        <Menu shadow="md" width={140} position="bottom-end">
-          <Menu.Target>
-            <ActionIcon variant="subtle" size="sm" aria-label="Actions">
-              <IconDots size={14} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item leftSection={<IconPencil size={14} />} onClick={() => onEdit(row)}>
+      <td>
+        <Menu>
+          <MenuTrigger
+            aria-label={"Actions for " + row.customer.name + " on " + dayjs(row.createdAt).format("YYYY-MM-DD")}
+          >
+            <IconDots size={14} />
+          </MenuTrigger>
+
+          <MenuContent align="end" sideOffset={4}>
+            <MenuItem value="Update" onSelect={() => onEdit(row)}>
+              {<IconPencil size={14} />}
               Update
-            </Menu.Item>
-            <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => onDelete(row)}>
+            </MenuItem>
+            <MenuItem value="Delete" onSelect={() => onDelete(row)}>
+              {<IconTrash size={14} />}
               Delete
-            </Menu.Item>
-          </Menu.Dropdown>
+            </MenuItem>
+          </MenuContent>
         </Menu>
-      </Table.Td>
+      </td>
     )
   }
   return Column
@@ -113,18 +118,14 @@ function CashTransactionsTableRoot({ items, children }: CashTransactionsTableRoo
   return (
     <CompoundTable
       items={items}
-      emptyMessage={
-        <Text size="sm" c="dimmed">
-          No cash transactions.
-        </Text>
-      }
+      emptyMessage={<EmptyState>No cash transactions.</EmptyState>}
       renderRow={(row, columns) => (
         <CashTransactionRowContext.Provider key={row.id} value={row}>
-          <Table.Tr>
+          <tr {...clickableRow} data-return-row={row.id}>
             {columns.map((column) => (
               <column.type.Cell key={column.type.columnKey} {...column.props} />
             ))}
-          </Table.Tr>
+          </tr>
         </CashTransactionRowContext.Provider>
       )}
     >
@@ -134,54 +135,44 @@ function CashTransactionsTableRoot({ items, children }: CashTransactionsTableRoo
 }
 
 const TablePagination = Object.assign(
-  ({ page, pageSize, totalCount, onChange, label, mt = "md", px, pb }: CashTransactionPaginationProps) => (
-    <ResourcePagination
-      page={page}
-      pageSize={pageSize}
-      totalCount={totalCount}
-      onChange={onChange}
-      label={label}
-      mt={mt}
-      px={px}
-      pb={pb}
-    />
+  ({ page, pageSize, totalCount, onChange, label }: CashTransactionPaginationProps) => (
+    <div aria-label={typeof label === "string" ? label : "Cash transaction pages"}>
+      <Pages page={page} size={pageSize} count={totalCount} change={onChange} />
+    </div>
   ),
   { isTablePagination: true as const },
 )
 
 const Date = createColumn("date", "Date", () => {
   const row = useCashTransactionRow()
-  return <Table.Td>{dayjs(row.createdAt).format("YYYY-MM-DD")}</Table.Td>
+  return <td data-label="Date">{dayjs(row.createdAt).format("YYYY-MM-DD")}</td>
 })
 
 const Customer = createColumn("customer", "Customer", () => {
   const row = useCashTransactionRow()
   return (
-    <Table.Td>
-      <Text
-        renderRoot={(props) => <Link to="/customers/$customerId" params={{ customerId: row.customer.id }} {...props} />}
-        c="blue"
-      >
+    <td data-label="Customer">
+      <Link data-row-action="" to="/customers/$customerId/appointments" params={{ customerId: row.customer.id }}>
         {row.customer.name}
-      </Text>
-    </Table.Td>
+      </Link>
+    </td>
   )
 })
 
 const Description = createColumn("description", "Description", () => {
   const row = useCashTransactionRow()
-  return <Table.Td>{row.description ?? <Text c="dimmed">—</Text>}</Table.Td>
+  return <td data-label="Description">{row.description ?? <span className="opMuted">—</span>}</td>
 })
 
 const Amount = createColumn("amount", "Amount", () => {
   const row = useCashTransactionRow()
-  return <Table.Td ta="right">{formatMinor(row.amount, coerceCashTransactionCurrency(row.currency))}</Table.Td>
+  return <td data-label="Amount">{formatMinor(row.amount, coerceCashTransactionCurrency(row.currency))}</td>
 })
-Amount.Header = () => <Table.Th ta="right">Amount</Table.Th>
+Amount.Header = () => <th>Amount</th>
 
 const CreatedBy = createColumn("created-by", "Created by", () => {
   const row = useCashTransactionRow()
-  return <Table.Td>{row.createdBy.name}</Table.Td>
+  return <td data-label="Created by">{row.createdBy.name}</td>
 })
 
 export const CashTransactionsTable = Object.assign(CashTransactionsTableRoot, {

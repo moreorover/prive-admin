@@ -113,7 +113,7 @@ describe("bank transactions route data", () => {
     })
   })
 
-  it("loads every entity page and accounts using the existing resource APIs", async () => {
+  it("reads account summaries from every page without entity detail requests", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
     const entities = Array.from({ length: 101 }, (_, index) => ({
       id: `entity-${index + 1}`,
@@ -126,35 +126,23 @@ describe("bank transactions route data", () => {
       vatNumber: null,
       type: "company",
     }))
-    const fullAccounts = accounts.map((account) => ({
-      ...account,
-      bankName: null,
-      swift: null,
-      currency: "EUR",
-      createdAt: "2026-11-22T00:00:00Z",
-      updatedAt: "2026-11-22T00:00:00Z",
-    }))
-    client.setQueryData(trpc.legalEntities.list.queryKey({ page: 1, pageSize: 100 }), {
-      items: entities.slice(0, 100),
-      totalCount: 101,
-      page: 1,
-      pageSize: 100,
-    })
-    client.setQueryData(trpc.legalEntities.list.queryKey({ page: 2, pageSize: 100 }), {
-      items: entities.slice(100),
-      totalCount: 101,
-      page: 2,
-      pageSize: 100,
-    })
-    for (const entity of entities) {
-      client.setQueryData(trpc.legalEntities.get.queryKey({ id: entity.id }), {
-        ...entity,
-        bankAccounts: fullAccounts.filter((account) => account.legalEntityId === entity.id),
+    const last = { ...accounts[0]!, id: "account-101", legalEntityId: "entity-101" }
+    const summaries = [...accounts, last]
+    for (const page of [1, 2]) {
+      client.setQueryData(trpc.legalEntities.list.queryKey({ page, pageSize: 100, includeBankAccounts: true }), {
+        items: entities.slice((page - 1) * 100, page * 100).map((entity) => ({
+          ...entity,
+          bankAccounts: summaries.filter((account) => account.legalEntityId === entity.id),
+        })),
+        totalCount: 101,
+        page,
+        pageSize: 100,
       })
     }
     const result = await client.ensureQueryData(bankTransactionsOptionsQueryOptions(client))
-    expect(result.entities).toEqual(entities)
-    expect(result.accounts).toEqual(fullAccounts)
+    expect(result.entities).toEqual(entities.map(({ id, name }) => ({ id, name })))
+    expect(result.accounts).toEqual(summaries)
+    expect(client.getQueriesData({ queryKey: trpc.legalEntities.get.queryKey() })).toEqual([])
     client.clear()
   })
 })

@@ -1,0 +1,237 @@
+.desk {
+  display: flex;
+  align-items: flex-start;
+  & > main {
+    flex: 1;
+    min-width: 0;
+    container: schedule / inline-size;
+  }
+  & > main > section.directory,
+  & > main > section.details {
+    width: 100%;
+    margin: 0;
+    padding: var(--gutter) var(--gutter) 48px;
+  }
+  & > main > section.directory {
+    container: schedule / inline-size;
+  }
+  & .rail {
+    flex: none;
+    width: 224px;
+    height: 100dvh;
+    padding: 0 10px 12px;
+    background: var(--subtle);
+    border-inline-end: 1px solid var(--line);
+    color: var(--ink);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  & aside.rail {
+    position: sticky;
+    top: 0;
+  }
+  & .railTop,
+  & .mobileBar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 54px;
+    padding-inline: 10px 0;
+  }
+  & .railTop {
+    justify-content: space-between;
+  }
+  & :is(.railTop, .mobileBar) b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 21px;
+    letter-spacing: -0.05em;
+  }
+  & .railTop b svg {
+    color: var(--accent);
+  }
+  & .rail nav {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100% - 54px);
+    gap: 14px;
+  }
+  & .rail nav > div {
+    display: grid;
+    gap: 2px;
+  }
+  & .rail strong {
+    padding: 3px 10px;
+    color: var(--muted);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  & .rail a,
+  & .rail button,
+  & .mobileMenu {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: max(33px, var(--control-size));
+    border: none;
+    background: transparent;
+    padding: 5px 9px;
+    border-radius: var(--control-radius);
+    font-size: 13px;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+  }
+  & .rail .opLogout {
+    justify-content: flex-start;
+  }
+  & .rail svg {
+    flex: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .rail :is(a, button):hover,
+    & .mobileMenu:hover {
+      background: var(--hover);
+      color: var(--accent);
+    }
+  }
+  & .rail a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--selected);
+    font-weight: 650;
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  & .navCount {
+    margin-inline-start: auto;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 650;
+  }
+  & .railUtilities {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  & .railZone {
+    padding: 6px 10px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  & .rail[data-compact="true"] {
+    width: 60px;
+    padding-inline: 7px;
+    & :is(strong, b, span, small) {
+      display: none;
+    }
+    & :is(.railTop, a, button.opLogout) {
+      padding-inline: 0;
+      justify-content: center;
+    }
+    & nav > div + div {
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+    }
+    & nav {
+      gap: 8px;
+    }
+  }
+  & .mobileBar {
+    width: 100%;
+    min-height: 48px;
+    padding: 2px 14px 2px 5px;
+    background: var(--subtle);
+    border-bottom: 1px solid var(--line);
+  }
+  & .mobileBar b {
+    font-size: 18px;
+  }
+  & .mobileBar small {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  & .mobileMenu {
+    width: 44px;
+    height: 44px;
+  }
+  & .navLoading {
+    position: absolute;
+    inset: 50px auto auto 6px;
+    z-index: 2;
+    background: var(--subtle);
+    padding: 8px;
+  }
+  & .navShade {
+    background: #0d222f77;
+  }
+  & [data-slot="drawer-content"].rail {
+    width: min(310px, 90vw);
+    padding-inline: 14px;
+  }
+  & [data-slot="drawer-content"].rail :is(a, button) {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  @media (max-width: 900px) {
+    flex-direction: column;
+    align-items: stretch;
+    & > main {
+      width: 100%;
+    }
+  }
+}
+
+.desk .directory {
+  & .pageHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  & .directoryBar .customerSearch {
+    margin-inline-start: auto;
+  }
+  &
+    :is(
+      table.customerTable,
+      table.orderTable,
+      table.salesLedger,
+      table.ledger,
+      .entityDirectory table,
+      .opTable table,
+      div.calendarGrid
+    ) {
+    --gutter: clamp(12px, 1.4vw, 16px);
+    border-radius: 8px;
+    outline: 1px solid var(--line);
+    border-collapse: separate;
+    border-spacing: 0;
+    & thead th {
+      border-top: 0;
+      background: var(--subtle);
+    }
+    & thead th:first-child {
+      border-start-start-radius: 8px;
+    }
+    & thead th:last-child {
+      border-start-end-radius: 8px;
+    }
+    & tbody tr:last-child > * {
+      border-bottom: 0;
+    }
+    @container schedule (min-width:961px) {
+      & tbody tr {
+        height: 48px;
+        font-size: 14px;
+      }
+    }
+  }
+  @container schedule (max-width:740px) {
+    & .pageHeading {
+      margin-bottom: 14px;
+    }
+  }
+}

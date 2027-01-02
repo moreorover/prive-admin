@@ -1,0 +1,65 @@
+.pageState {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  gap: 10px;
+  padding: clamp(24px, 5vw, 48px) 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pageState[data-compact] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  padding: 14px 8px;
+  font-size: 13px;
+  gap: 8px;
+}
+.pageState[role="alert"] {
+  color: var(--negative);
+}
+.pageState.routeLoading::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pageState.routeLoading::before {
+    animation: form-progress 0.8s linear infinite;
+  }
+}
+.pageFailure {
+  margin: clamp(16px, 8vh, 80px) auto;
+  max-width: 480px;
+  text-align: center;
+}
+.pageState[role="alert"] > button {
+  min-height: var(--control-size);
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pageState[role="alert"] > button:hover {
+    background: var(--hover);
+  }
+}
+.pageFailure > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-size);
+  color: var(--accent);
+  font-size: 14px;
+}

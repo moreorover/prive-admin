@@ -4,8 +4,8 @@
 
 - **TypeScript** - For type safety and improved developer experience
 - **TanStack Router** - File-based routing for the React SPA
-- **Mantine** - React component library (`@mantine/core`, `@mantine/form`, charts, dates, schedule, notifications, modals)
-- **Shared UI package** - Mantine `MantineProvider`, theme, and color-scheme helpers live in `packages/ui`
+- **UI SDK** - React controls, dialogs and notifications
+- **Shared UI package** - Color scheme, notification region and global styles in `packages/ui`
 - **Drizzle** - TypeScript-first ORM
 - **Cloudflare D1** - SQLite-compatible database engine
 - **Authentication** - Better-Auth
@@ -26,15 +26,14 @@ Use `localhost` for Better Auth and passkeys.
 
 1. Run `vp run cloudflare:config` with the GitHub CLI signed in. This saves the public repository
    variables in the ignored `apps/web/.env.cloudflare.local`. Repeat after deployment settings change.
-2. Set a private local secret in `apps/web/.dev.vars`. Move your existing `BETTER_AUTH_SECRET` from
-   `apps/server/.dev.vars` or create a new file if you do not have one.
-
-   ```bash
-   (set -C; umask 077; printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > apps/web/.dev.vars)
-   ```
-
-3. Run `vp run dev`. This applies pending SQL migrations to local D1 and starts `cf dev` with
-   Cloudflare Vite plugin v2. Press `e` in the dev server to open the local explorer.
+2. Sign in to the 1Password CLI (`op`) with access to the `prive-admin-cloudflare-dev` item
+   in the `prive-admin` vault. Move any existing `apps/web/.dev.vars` and
+   `apps/web/.dev.vars.development` outside the checkout. Cloudflare gives those files
+   priority over the environment.
+3. Run `vp run dev`. After local D1 migrations, `op run` supplies `BETTER_AUTH_SECRET` to
+   `cf dev` in memory on every start. Approve the 1Password prompt if requested. Use this
+   command for restarts so Better Auth can decrypt existing TOTP registrations.
+   If a sign-in was pending when the key changed, start again from the login page.
 
 Local D1 and R2 data live in `apps/web/.cloudflare/state/v3`.
 The production copy command overwrites local D1 application rows in this directory.
@@ -61,25 +60,12 @@ vp run db:generate
 
 ## UI Customization
 
-React web apps in this stack share Mantine setup through `packages/ui`.
+The shared provider in `packages/ui/src/provider.tsx` manages the color scheme and UI SDK toast region. Base styles live in `packages/ui/src/styles/globals.css`. The console styles and shared form fields live in `apps/web/src/routes/-components`.
 
-- Tweak the theme in `packages/ui/src/theme.ts`
-- Adjust the provider (color scheme, modals, notifications) in `packages/ui/src/provider.tsx`
-- Edit global styles in `packages/ui/src/styles/globals.css`
-- Mantine PostCSS preset config lives in `packages/ui/postcss.config.cjs`
-
-Import shared exports like this:
+Import controls from their individual UI SDK entries.
 
 ```tsx
-import { Provider as UIProvider } from "@prive-admin-tanstack/ui/provider"
-import { theme } from "@prive-admin-tanstack/ui/theme"
-import "@prive-admin-tanstack/ui/globals.css"
-```
-
-Mantine components are imported directly from `@mantine/*` packages in app code:
-
-```tsx
-import { Button } from "@mantine/core"
+import { Button } from "@ui-sdk/react/button"
 ```
 
 ## Git Hooks and Formatting
@@ -99,7 +85,7 @@ prive-admin-tanstack/
 │   ├── config/      # Shared TS / tooling config
 │   ├── db/          # Database schema & queries (Drizzle)
 │   ├── env/         # Shared env loading & validation
-│   └── ui/          # Mantine provider, theme, and global styles
+│   └── ui/          # UI SDK notifications, appearance, and global styles
 ```
 
 ## Available Scripts

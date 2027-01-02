@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
-import { z } from "zod"
+import { z } from "zod/mini"
 
 import { authClient } from "@/lib/auth-client"
 
@@ -14,8 +14,8 @@ export type AdminSession = {
 }
 
 export const adminUsersSearchSchema = z.object({
-  page: z.number().int().min(1).catch(1),
-  search: z.string().catch(""),
+  page: z.catch(z.int().check(z.gte(1)), 1),
+  search: z.catch(z.string(), ""),
 })
 
 export const ADMIN_USERS_PAGE_SIZE = 10

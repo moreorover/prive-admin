@@ -1,15 +1,12 @@
-import { ActionIcon, Badge, Button, Card, Container, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core"
-import { MonthPickerInput } from "@mantine/dates"
 import { IconChevronLeft, IconChevronRight, IconEye } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
+import { EmptyState } from "@/components/page-state"
+import { selectableRow } from "@/lib/clickable-row"
 import { formatMinor, type Currency } from "@/lib/currency"
 import {
   calculateMonthlyMetric,
-  dateFromMonthKey,
   monthKeyFromDate,
   parseMonthKey,
   previousMonth,
@@ -17,6 +14,10 @@ import {
   type HairMonthlyBreakdown,
   type MonthlyMetric,
 } from "@/lib/dashboard-monthly-stats"
+import { Entry } from "@/routes/-components/console-fields"
+import { HeadingBar, Panel } from "@/routes/-components/console-layout"
+
+import "./reports.css"
 
 type TransactionStatsByCurrency = {
   currency: string
@@ -46,45 +47,43 @@ export function DashboardPage({
   onSearchChange,
 }: DashboardPageProps) {
   const selected = parseMonthKey(selectedMonthKey)
-  const monthDate = dateFromMonthKey(selectedMonthKey)
-
-  const goToMonth = (date: Date | null) => {
-    if (!date) return
-    onSearchChange(monthKeyFromDate(date))
-  }
-
   const changeMonth = (offset: number) => {
     onSearchChange(monthKeyFromDate(new Date(selected.year, selected.month - 1 + offset, 1)))
   }
 
   return (
-    <Container size="xl">
-      <BreadcrumbItem label="Dashboard" order={10} />
-      <PageHeader
+    <div className="opScreen monthlyReport">
+      <HeadingBar
         title="Dashboard"
-        description="Monthly performance against the previous month."
+
         actions={
-          <Group gap="xs" wrap="nowrap" w={{ base: "100%", sm: "auto" }}>
-            <ActionIcon variant="default" aria-label="Previous month" onClick={() => changeMonth(-1)}>
+          <div className="opRow monthControls">
+            <Button aria-label="Previous month" onClick={() => changeMonth(-1)}>
               <IconChevronLeft size={16} />
-            </ActionIcon>
-            <MonthPickerInput
-              aria-label="Dashboard month"
-              value={monthDate}
-              onChange={(value) => goToMonth(value ? new Date(value) : null)}
-              valueFormat="MMMM YYYY"
-              popoverProps={{ withinPortal: false }}
-              flex={{ base: 1, sm: "unset" }}
-              miw={170}
+            </Button>
+            <Entry
+              label="Dashboard month"
+              type="month"
+              value={selectedMonthKey}
+              onChange={(v) => {
+                if (v) onSearchChange(v)
+              }}
             />
-            <ActionIcon variant="default" aria-label="Next month" onClick={() => changeMonth(1)}>
+            <Button aria-label="Next month" onClick={() => changeMonth(1)}>
               <IconChevronRight size={16} />
-            </ActionIcon>
-          </Group>
+            </Button>
+          </div>
         }
       />
 
-      <Stack gap="md">
+      <div className="metricLabels">
+        <span>Measure</span>
+        <span>Current</span>
+        <span>Previous</span>
+        <span>Change</span>
+        <span>Change %</span>
+      </div>
+      <div>
         <TransactionStatsSection
           currentYearData={transactionData}
           previousYearData={previousTransactionData}
@@ -106,8 +105,8 @@ export function DashboardPage({
           source="individual"
           selectedMonthKey={selectedMonthKey}
         />
-      </Stack>
-    </Container>
+      </div>
+    </div>
   )
 }
 
@@ -130,9 +129,9 @@ function TransactionStatsSection({
   ).sort()
 
   return (
-    <Section title="Transactions" description="Appointment transaction movement for the selected month.">
+    <Panel title="Transactions">
       {currencies.length > 0 ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
+        <div className="metricRows">
           {currencies.map((currency) => {
             const current = currentYearData
               ?.find((item) => item.currency === currency)
@@ -141,7 +140,7 @@ function TransactionStatsSection({
               ?.find((item) => item.currency === currency)
               ?.months.find((m) => m.month === prior.month)
             return (
-              <MetricCard
+              <MetricRow
                 key={currency}
                 label={`Transactions ${currency}`}
                 metric={calculateMonthlyMetric(current?.total ?? 0, previous?.total ?? 0)}
@@ -149,13 +148,11 @@ function TransactionStatsSection({
               />
             )
           })}
-        </SimpleGrid>
+        </div>
       ) : (
-        <Text size="sm" c="dimmed">
-          No transaction data for this month.
-        </Text>
+        <EmptyState compact>No transaction data for this month.</EmptyState>
       )}
-    </Section>
+    </Panel>
   )
 }
 
@@ -174,77 +171,92 @@ function HairStatsSection({
   source: "appointment" | "individual"
   selectedMonthKey: string
 }) {
+  const sales = { source, month: selectedMonthKey }
   const { current, previous } = selectedMonthData(currentYearData, previousYearData, selected)
 
   return (
-    <Section
+    <Panel
       title={title}
       actions={
-        <Button
-          renderRoot={(props) => <Link to="/hair-sales" search={{ source, month: selectedMonthKey }} {...props} />}
-          variant="default"
-          size="sm"
-          leftSection={<IconEye size={14} />}
-        >
+        <Link data-return-row={source} to="/hair-sales" search={sales} className="opLink">
+          {<IconEye size={14} />}
           View sales
-        </Button>
+        </Link>
       }
     >
-      <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
-        <MetricCard
+      <div className="metricRows">
+        <MetricRow
+          sales={sales}
           label="Weight"
           metric={calculateMonthlyMetric(current.weight, previous.weight)}
           formatValue={(value) => `${value}g`}
         />
-        <MetricCard
+        <MetricRow
+          sales={sales}
           label="Sold for"
           metric={calculateMonthlyMetric(current.soldFor, previous.soldFor)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
-        <MetricCard
+        <MetricRow
+          sales={sales}
           label="Profit"
           metric={calculateMonthlyMetric(current.profit, previous.profit)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
-        <MetricCard
+        <MetricRow
+          sales={sales}
           label="Avg price/gram"
           metric={calculateMonthlyMetric(current.pricePerGram, previous.pricePerGram)}
           formatValue={(value) => formatMinor(value, "EUR")}
         />
-      </SimpleGrid>
-    </Section>
+      </div>
+    </Panel>
   )
 }
 
-function MetricCard({
+function MetricRow({
+  sales,
   label,
   metric,
   formatValue,
 }: {
+  sales?: { source: "appointment" | "individual"; month: string }
   label: string
   metric: MonthlyMetric
   formatValue: (value: number) => string
 }) {
   const positive = metric.difference >= 0
 
-  return (
-    <Card padding="md">
-      <Stack gap="xs">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Text size="xs" c="dimmed">
-            {label}
-          </Text>
-          <Badge color={positive ? "teal" : "red"} variant="light">
-            {positive ? "+" : ""}
-            {metric.percentage}%
-          </Badge>
-        </Group>
-        <Title order={4}>{formatValue(metric.current)}</Title>
-        <Text size="xs" c="dimmed">
-          Previous {formatValue(metric.previous)} · {positive ? "+" : ""}
-          {formatValue(metric.difference)}
-        </Text>
-      </Stack>
-    </Card>
+  const content = (
+    <>
+      <span>{label}</span>
+      <strong>{formatValue(metric.current)}</strong>
+      <span className="opMuted">
+        <span className="mobileMetric">Previous </span>
+        {formatValue(metric.previous)}
+      </span>
+      <span>
+        <span className="mobileMetric">Change </span>
+        {positive ? "+" : ""}
+        {formatValue(metric.difference)}
+      </span>
+      <span className="opBadge" data-decline={!positive} data-flat={metric.difference === 0}>
+        {positive ? "+" : ""}
+        {metric.percentage}%
+      </span>
+    </>
   )
+  if (sales)
+    return (
+      <Link
+        {...selectableRow}
+        className="metricRow"
+        data-return-row={sales.source + "-" + label}
+        to="/hair-sales"
+        search={sales}
+      >
+        {content}
+      </Link>
+    )
+  return <div className="metricRow">{content}</div>
 }

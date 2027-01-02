@@ -1,37 +1,32 @@
-import type { ComponentProps } from "react"
-
-import { Button, Group, Pagination, Stack, Table, Text, TextInput } from "@mantine/core"
-import { IconPlus, IconSearch } from "@tabler/icons-react"
+import { IconPlus, IconChevronRight } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
+import { Input } from "@ui-sdk/react/input"
+import dayjs from "dayjs"
+import { useState } from "react"
 
-import { CreateAppointmentDialog } from "@/components/appointments/create-appointment-dialog"
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { ClientDate } from "@/components/client-date"
-import { Section } from "@/components/section"
+import { EmptyState } from "@/components/page-state"
+import { clickableRow } from "@/lib/clickable-row"
+import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
+import { StartTimePicker } from "@/routes/-components/start-time-picker"
 
 import type { CustomerAppointmentRole } from "../-data/appointments-data"
+import type { Person, Visit } from "../../../../-data/desk"
 
 import { PAGE_SIZE } from "../-data/appointments-data"
+import { SearchBox, Pages } from "../../-components/customer-controls"
+import { Editor } from "../../-components/customer-dialogs"
+import { ChoiceField } from "../../../../-components/desk-choice"
 
 type AppointmentRow = { id: string; name: string; startsAt: string | Date; role: CustomerAppointmentRole }
 type OptionData = { items: { id: string; name: string }[] }
 
-export function CustomerAppointmentsPage({
-  customerId,
-  page,
-  searchValue,
-  data,
-  createDialogOpen,
-  masterSearch,
-  masterCustomersData,
-  salonsData,
-  createPending,
-  onCreateAppointment,
-  onCreateDialogOpenChange,
-  onMasterSearchChange,
-  onSearchChange,
-  onPageChange,
-}: {
+type Props = {
+  date: string
+  onDate: (value: string) => void
+  visits?: Visit[]
+  error?: string
   customerId: string
   page: number
   searchValue: string
@@ -41,121 +36,143 @@ export function CustomerAppointmentsPage({
   masterCustomersData: OptionData | undefined
   salonsData: OptionData | undefined
   createPending: boolean
-  onCreateAppointment: ComponentProps<typeof CreateAppointmentDialog>["onCreate"]
+  onCreateAppointment: (values: {
+    name: string
+    startsAt: string
+    clientId: string
+    masterId: string
+    salonId: string
+  }) => void
   onCreateDialogOpenChange: (open: boolean) => void
   onMasterSearchChange: (search: string) => void
   onSearchChange: (search: string) => void
   onPageChange: (page: number) => void
-}) {
-  const normalizedSearch = searchValue.trim()
-  const masterOptions = (masterCustomersData?.items ?? []).map((customer) => ({
-    value: customer.id,
-    label: customer.name,
-  }))
-  const salonOptions = (salonsData?.items ?? []).map((salon) => ({ value: salon.id, label: salon.name }))
-  const appointments = data?.items ?? []
-  const totalCount = data?.totalCount ?? 0
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
-  const clampedPage = Math.min(page, totalPages)
-  const hasItemsOnCurrentPage = appointments.length > 0
-
+}
+export function CustomerAppointmentsPage(props: Props) {
+  const { page, searchValue, onSearchChange, onPageChange, onCreateDialogOpenChange, createDialogOpen, data } = props
   return (
     <>
-      <BreadcrumbItem label="Appointments" order={30} />
-      <Section
-        title="Appointments"
-        description="Appointment history for this customer."
-        actions={
-          <>
-            <TextInput
-              label="Search"
-              placeholder="Search appointments"
-              leftSection={<IconSearch size={16} />}
-              value={searchValue}
-              onChange={(event) => {
-                onSearchChange(event.currentTarget.value)
-              }}
-              w={260}
-            />
-            <Button
-              variant="default"
-              size="sm"
-              leftSection={<IconPlus size={12} />}
-              onClick={() => onCreateDialogOpenChange(true)}
-            >
-              New
-            </Button>
-          </>
-        }
-        padding={hasItemsOnCurrentPage ? 0 : "lg"}
-      >
-        <Stack gap="md">
-          {hasItemsOnCurrentPage ? (
-            <Table>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Name</Table.Th>
-                  <Table.Th>Date</Table.Th>
-                  <Table.Th>Role</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {appointments.map((appointment) => (
-                  <Table.Tr key={appointment.id}>
-                    <Table.Td>
-                      <Text
-                        renderRoot={(props) => (
-                          <Link
-                            to="/appointments/$appointmentId"
-                            params={{ appointmentId: appointment.id }}
-                            {...props}
-                          />
-                        )}
-                        c="blue"
-                      >
-                        {appointment.name}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td c="dimmed">
-                      <ClientDate date={appointment.startsAt} />
-                    </Table.Td>
-                    <Table.Td c="dimmed">{appointment.role}</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          ) : (
-            <Text size="sm" c="dimmed" p="lg">
-              {normalizedSearch ? "No appointments match your search." : "No appointments on this page."}
-            </Text>
-          )}
-
-          <Group justify="space-between" px="md" pb="md">
-            <Text size="sm" c="dimmed">
-              {totalCount} appointment{totalCount === 1 ? "" : "s"} · Page {clampedPage} of {totalPages}
-            </Text>
-            <Pagination value={clampedPage} total={totalPages} onChange={onPageChange} />
-          </Group>
-        </Stack>
-
-        <CreateAppointmentDialog
-          open={createDialogOpen}
-          onOpenChange={onCreateDialogOpenChange}
-          defaultClientId={customerId}
-          loading={createPending}
-          onCreate={(values) => {
-            onCreateAppointment(values)
-            onCreateDialogOpenChange(false)
-          }}
-          clientOptions={[]}
-          masterOptions={masterOptions}
-          salonOptions={salonOptions}
-          clientSearch=""
-          masterSearch={masterSearch}
-          onClientSearchChange={() => {}}
-          onMasterSearchChange={onMasterSearchChange}
-        />
-      </Section>
+      <div className="customerTools">
+        <SearchBox placeholder="Search" resource="appointments" value={searchValue} change={onSearchChange} />
+        <Button className="primary" onClick={() => onCreateDialogOpenChange(true)}>
+          <IconPlus size={15} />
+          New appointment
+        </Button>
+      </div>
+      {data?.items.length ? (
+        <table className="visitHistory" aria-label="Customer appointments">
+          <thead>
+            <tr>
+              <th scope="col">Date &amp; time</th>
+              <th scope="col">Appointment</th>
+              <th scope="col">Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((a) => (
+              <tr key={a.id} {...clickableRow} data-return-row={a.id}>
+                <td>{dayjs(a.startsAt).format("D MMM YYYY · HH:mm")}</td>
+                <th scope="row">
+                  <Link data-row-action="" to="/appointments/$appointmentId" params={{ appointmentId: a.id }}>
+                    {a.name}
+                    <IconChevronRight aria-hidden size={15} />
+                  </Link>
+                </th>
+                <td>{a.role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <EmptyState>{searchValue.trim() ? "No appointments match your search." : "No appointments yet."}</EmptyState>
+      )}
+      <Pages count={data?.totalCount ?? 0} page={page} size={PAGE_SIZE} change={onPageChange} />
+      {createDialogOpen && <NewAppointment {...props} />}
     </>
   )
+}
+function NewAppointment({
+  date,
+  onDate,
+  visits,
+  error,
+  customerId,
+  createPending,
+  masterSearch,
+  onMasterSearchChange,
+  onCreateDialogOpenChange,
+  masterCustomersData,
+  salonsData,
+  onCreateAppointment,
+}: Props) {
+  const [name, setName] = useState("")
+  const [time, setTime] = useState(() => dayjs().add(1, "hour").format("HH:00"))
+  const [master, setMaster] = useState<Person>()
+  const [salon, setSalon] = useState<Person>()
+  const close = () => onCreateDialogOpenChange(false)
+  const busy = new Set(visits?.filter((v) => v.date === date && v.master.id === master?.id).map((v) => v.time))
+  const stamp = date + "T" + time
+  const start = dayjs(stamp)
+  const valid = visits && master && salon && name.trim() && validStart(start, stamp) && !busy.has(time)
+  return (
+    <Editor
+      title="New appointment"
+      description="Book this customer as the client."
+      error={error}
+      pending={createPending}
+      close={close}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (valid && master && salon && !createPending)
+            onCreateAppointment({
+              name: name.trim(),
+              startsAt: start.toISOString(),
+              clientId: customerId,
+              masterId: master.id,
+              salonId: salon.id,
+            })
+        }}
+      >
+        <FormField label="Appointment name" error={name && !name.trim() ? "Appointment name is required" : undefined}>
+          <Input name="title" value={name} onValueChange={setName} required />
+        </FormField>
+        <ChoiceField
+          label="Master"
+          placeholder="Select master"
+          options={masterCustomersData?.items ?? []}
+          value={master}
+          change={setMaster}
+          remote={{
+            resource: "master",
+            search: masterSearch,
+            setSearch: onMasterSearchChange,
+            searching: !masterCustomersData,
+            more: masterCustomersData?.items.length === 100,
+          }}
+        />
+        <ChoiceField
+          label="Salon"
+          placeholder="Select salon"
+          value={salon}
+          change={setSalon}
+          options={salonsData?.items ?? []}
+        />
+        <FormField label="Date" error={!date ? "Date is required" : undefined}>
+          <Input type="date" name="date" required value={date} onValueChange={onDate} />
+        </FormField>
+        <StartTimePicker busy={busy} value={time} onChange={setTime} />
+
+        {!error && [visits, masterCustomersData, salonsData].some((data) => !data) && (
+          <span role="status">Loading booking options…</span>
+        )}
+        <FormActions pending={createPending} disabled={!valid} label="Create appointment" onClose={close} />
+      </form>
+    </Editor>
+  )
+}
+
+function validStart(start: dayjs.Dayjs, stamp: string) {
+  return start.isValid() && start.format("YYYY-MM-DDTHH:mm") === stamp
 }

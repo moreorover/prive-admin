@@ -1,9 +1,5 @@
-import { z } from "zod"
-
 export const CURRENCIES = ["GBP", "EUR"] as const
 export type Currency = (typeof CURRENCIES)[number]
-
-export const currencySchema = z.enum(CURRENCIES)
 
 const SYMBOLS: Record<Currency, string> = {
   GBP: "£",

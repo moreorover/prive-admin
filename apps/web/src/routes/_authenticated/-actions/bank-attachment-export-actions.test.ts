@@ -1,33 +1,32 @@
-import { notifications } from "@mantine/notifications"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+// @vitest-environment happy-dom
 import { createElement } from "react"
-import { renderToStaticMarkup } from "react-dom/server"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
 import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { useBankAttachmentExport } from "./bank-attachment-export-actions"
 
+const zip = () => new Response("zip", { headers: { "Content-Type": "application/zip" } })
+let root: ReturnType<typeof createRoot>
 function setup() {
-  const client = new QueryClient()
-  const actions: ReturnType<typeof useBankAttachmentExport>[] = []
+  let action!: ReturnType<typeof useBankAttachmentExport>
   function Probe() {
-    actions.push(useBankAttachmentExport())
+    action = useBankAttachmentExport()
     return null
   }
-  renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(Probe)))
-  const anchor = { href: "", download: "", click: vi.fn<() => void>(), remove: vi.fn<() => void>() }
-  vi.stubGlobal("document", { createElement: () => anchor, body: { appendChild: vi.fn<() => void>() } })
-  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:zip")
-  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
-  return { client, action: actions[0]!, anchor, revoke }
+  root = createRoot(document.createElement("div"))
+  flushSync(() => root.render(createElement(Probe)))
+  return { action, feedback: () => action }
 }
 afterEach(() => {
+  root.unmount()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
 describe("route-owned ZIP download", () => {
   it.each(["filtered-account", "explicit-picker-account"])("downloads a concrete %s and chosen month", async (id) => {
-    const { action, anchor, revoke, client } = setup()
+    const { action, feedback } = setup()
     const fetch = vi.fn<typeof globalThis.fetch>(
       async () => new Response("zip", { headers: { "Content-Type": "application/zip" } }),
     )
@@ -39,28 +38,25 @@ describe("route-owned ZIP download", () => {
     expect(params.get("year")).toBe("2026")
     expect(params.get("month")).toBe("10")
     expect(init?.credentials).toBe("include")
-    expect(anchor.download).toBe("bank-statements-2026-10.zip")
-    expect(anchor.href).toBe("blob:zip")
-    expect(anchor.click).toHaveBeenCalledOnce()
-    expect(revoke).toHaveBeenCalledWith("blob:zip")
-    client.clear()
+    await expect.poll(() => feedback().archive?.name).toBe("bank-statements-2026-10.zip")
+    expect(await feedback().archive?.blob.text()).toBe("zip")
+    feedback().clearFeedback()
+    await expect.poll(() => feedback().archive).toBeUndefined()
   })
 
   it("never requests an ambiguous export, even if a caller bypasses the picker", async () => {
-    const { action, client } = setup()
+    const { action, feedback } = setup()
     const fetch = vi.fn<() => void>()
     vi.stubGlobal("fetch", fetch)
-    const show = vi.spyOn(notifications, "show")
     await action.onExport("", new Date(2026, 10, 1))
     await action.onExport("   ", new Date(2026, 10, 1))
     await action.onExport("a", new Date("invalid"))
     expect(fetch).not.toHaveBeenCalled()
-    expect(show).toHaveBeenCalledWith(expect.objectContaining({ color: "red" }))
-    client.clear()
+    await expect.poll(() => feedback().error).toContain("Select a bank account")
   })
 
   it.each(["http", "network"])("reports %s errors without downloading an error body", async (failure) => {
-    const { action, anchor, client } = setup()
+    const { action, feedback } = setup()
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -68,19 +64,14 @@ describe("route-owned ZIP download", () => {
         return Response.json({ error: "Export unavailable" }, { status: 500 })
       }),
     )
-    const show = vi.spyOn(notifications, "show")
     await action.onExport("a", new Date(2026, 10, 1))
-    expect(anchor.click).not.toHaveBeenCalled()
-    expect(show).toHaveBeenCalledWith({
-      color: "red",
-      message: failure === "network" ? "Offline" : "Export unavailable",
-    })
-    client.clear()
+    expect(feedback().archive).toBeUndefined()
+    await expect.poll(() => feedback().error).toBe(failure === "network" ? "Offline" : "Export unavailable")
   })
 })
 
 it("ignores duplicate clicks while downloading and permits a retry after an HTTP failure", async () => {
-  const { action, anchor, client } = setup()
+  const { action, feedback } = setup()
   let finish!: (response: Response) => void
   const fetch = vi.fn<typeof globalThis.fetch>(
     () =>
@@ -89,34 +80,29 @@ it("ignores duplicate clicks while downloading and permits a retry after an HTTP
       }),
   )
   vi.stubGlobal("fetch", fetch)
-  const show = vi.spyOn(notifications, "show")
   const downloading = action.onExport("a", new Date(2026, 10, 1))
   await action.onExport("a", new Date(2026, 10, 1))
   expect(fetch).toHaveBeenCalledOnce()
   finish(new Response("Service unavailable", { status: 503 }))
   await downloading
-  expect(show).toHaveBeenCalledWith({ color: "red", message: "Export failed (503)" })
-  fetch.mockResolvedValueOnce(new Response("zip"))
+  await expect.poll(() => feedback().error).toBe("Export failed (503)")
+  fetch.mockResolvedValueOnce(zip())
   await action.onExport("a", new Date(2026, 10, 1))
   expect(fetch).toHaveBeenCalledTimes(2)
-  expect(anchor.click).toHaveBeenCalledOnce()
-  client.clear()
+  await expect.poll(() => feedback().archive?.name).toBe("bank-statements-2026-11.zip")
 })
 
-it("does not allocate an object URL if the browser cannot create a download anchor", async () => {
-  const { action, client } = setup()
+it("never saves an HTML response or an interrupted archive", async () => {
+  const { action, feedback } = setup()
+  const interrupted = zip()
+  vi.spyOn(interrupted, "blob").mockRejectedValue(new Error("stream failed"))
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response("zip")),
+    vi.fn<typeof fetch>().mockResolvedValueOnce(new Response("<html>")).mockResolvedValueOnce(interrupted),
   )
-  vi.stubGlobal("document", {
-    createElement: () => {
-      throw new Error("Download unavailable")
-    },
-  })
-  const show = vi.spyOn(notifications, "show")
-  await action.onExport("a", new Date(2026, 10, 1))
-  expect(URL.createObjectURL).not.toHaveBeenCalled()
-  expect(show).toHaveBeenCalledWith({ color: "red", message: "Download unavailable" })
-  client.clear()
+  await action.onExport("a", new Date())
+  await expect.poll(() => feedback().error).toContain("did not return a ZIP")
+  await action.onExport("a", new Date())
+  await expect.poll(() => feedback().error).toContain("could not be completed")
+  expect(feedback().archive).toBeUndefined()
 })

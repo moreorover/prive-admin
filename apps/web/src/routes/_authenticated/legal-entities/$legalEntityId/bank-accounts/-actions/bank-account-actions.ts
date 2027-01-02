@@ -1,8 +1,9 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { type Currency } from "@/lib/currency"
 import { bankTransactionsOptionsQueryOptions } from "@/routes/_authenticated/-data/bank-transactions-data"
+import { useDocumentActions } from "@/routes/_authenticated/documents/-actions/document-actions"
 import { trpc } from "@/utils/trpc"
 
 export type BankAccountFormValues = {
@@ -33,7 +34,10 @@ export function useBankStatementEntryActions({
   const queryClient = useQueryClient()
 
   const invalidateEntries = async () => {
-    await queryClient.invalidateQueries({ queryKey: trpc.bankStatementEntries.list.queryKey() })
+    const queryKey = trpc.bankStatementEntries.list.queryKey()
+    // The loader reuses inactive pages even when stale, so discard their outdated rows.
+    queryClient.removeQueries({ queryKey, type: "inactive" })
+    await queryClient.invalidateQueries({ queryKey })
   }
 
   const importCsv = useMutation({
@@ -53,7 +57,7 @@ export function useBankStatementEntryActions({
     ...trpc.bankStatementEntries.ignore.mutationOptions(),
     onSuccess: async () => {
       onStatusChanged?.()
-      notifications.show({ color: "yellow", message: "Marked as ignored" })
+      notifications.show({ id: "bank-review", color: "yellow", message: "Marked as ignored" })
       await invalidateEntries()
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
@@ -63,7 +67,7 @@ export function useBankStatementEntryActions({
     ...trpc.bankStatementEntries.undo.mutationOptions(),
     onSuccess: async () => {
       onStatusChanged?.()
-      notifications.show({ color: "green", message: "Restored to pending" })
+      notifications.show({ id: "bank-review", color: "green", message: "Restored to pending" })
       await invalidateEntries()
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
@@ -73,7 +77,11 @@ export function useBankStatementEntryActions({
     ...trpc.bankStatementEntries.setInternal.mutationOptions(),
     onSuccess: async (_, values) => {
       onStatusChanged?.()
-      notifications.show({ color: "green", message: values.isInternal ? "Marked as internal" : "Unmarked as internal" })
+      notifications.show({
+        id: "bank-review",
+        color: "green",
+        message: values.isInternal ? "Marked as internal" : "Unmarked as internal",
+      })
       await Promise.all([
         invalidateEntries(),
         queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
@@ -86,60 +94,17 @@ export function useBankStatementEntryActions({
 }
 
 export function useBankEntryAttachmentActions() {
-  const queryClient = useQueryClient()
-
-  const invalidateAttachments = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: trpc.bankStatementAttachments.list.queryKey() }),
-      queryClient.invalidateQueries({ queryKey: trpc.bankStatementAttachments.counts.queryKey() }),
-    ])
-  }
-
-  const remove = useMutation({
-    ...trpc.bankStatementAttachments.delete.mutationOptions(),
-    onSuccess: async () => {
-      notifications.show({ color: "green", message: "Deleted" })
-      await invalidateAttachments()
-    },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
-  })
-
-  const unassign = useMutation({
-    ...trpc.bankStatementAttachments.unassign.mutationOptions(),
-    onSuccess: async () => {
-      notifications.show({ color: "green", message: "Unassigned" })
-      await invalidateAttachments()
-    },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
-  })
-
+  const { invalidateDocuments, remove, unassign, upload } = useDocumentActions()
   const assign = useMutation({
     ...trpc.bankStatementAttachments.assign.mutationOptions(),
-    onSuccess: async () => {
+    onSuccess: async (_, { id }) => {
       notifications.show({ color: "green", message: "Attached" })
-      await invalidateAttachments()
+      await invalidateDocuments(id)
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
   })
 
-  const upload = async (file: File, entryId: string) => {
-    const fd = new FormData()
-    fd.append("entryId", entryId)
-    fd.append("file", file)
-    const res = await fetch("/api/statement-attachments/upload", {
-      method: "POST",
-      body: fd,
-      credentials: "include",
-    })
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: string }
-      throw new Error(body.error || `Upload failed (${res.status})`)
-    }
-    notifications.show({ color: "green", message: "Uploaded" })
-    await invalidateAttachments()
-  }
-
-  return { assign, remove, unassign, upload }
+  return { assign, remove, unassign, upload: (file: File, entryId: string) => upload(file, { entryId }) }
 }
 
 export function useBankAccountActions({
@@ -153,6 +118,14 @@ export function useBankAccountActions({
 }) {
   const queryClient = useQueryClient()
 
+  const refreshAccountViews = async () => {
+    await queryClient.invalidateQueries({ queryKey: trpc.legalEntities.list.queryKey({ includeBankAccounts: true }) })
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.bankStatementEntries.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey }),
+    ])
+  }
   const update = useMutation({
     ...trpc.bankAccounts.update.mutationOptions(),
     onSuccess: async (_, values) => {
@@ -163,11 +136,9 @@ export function useBankAccountActions({
               queryKey: trpc.bankAccounts.get.queryOptions({ id: bankAccountId }).queryKey,
             })
           : Promise.resolve(),
-        queryClient.invalidateQueries({
-          queryKey: trpc.legalEntities.get.queryOptions({ id: values.legalEntityId }).queryKey,
-        }),
+        queryClient.invalidateQueries({ queryKey: trpc.legalEntities.get.queryKey() }),
       ])
-      await queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey })
+      await refreshAccountViews()
       onUpdated?.(values)
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
@@ -177,10 +148,8 @@ export function useBankAccountActions({
     ...trpc.bankAccounts.create.mutationOptions(),
     onSuccess: async (_, values) => {
       notifications.show({ color: "green", message: "Saved" })
-      await queryClient.invalidateQueries({
-        queryKey: trpc.legalEntities.get.queryOptions({ id: values.legalEntityId }).queryKey,
-      })
-      await queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey })
+      await queryClient.invalidateQueries({ queryKey: trpc.legalEntities.get.queryKey() })
+      await refreshAccountViews()
       onCreated?.(values)
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),

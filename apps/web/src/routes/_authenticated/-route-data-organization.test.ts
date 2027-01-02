@@ -48,10 +48,10 @@ describe("route data organization", () => {
     const source = readFileSync(path, "utf8")
     const routePath = relative(routesDir, path)
     const dialogOptionQueryPattern =
-      /useQuery\(\{\s*\.\.\.(appointment(Customer|Master|Salon)OptionsQueryOptions|availableHairOrdersListQueryOptions)\(/g
+      /useQuery\(\{\s*\.\.\.(appointment(Customer|Master|Personnel|Salon)OptionsQueryOptions|availableHairOrdersListQueryOptions)\(/g
 
     for (const match of source.matchAll(dialogOptionQueryPattern)) {
-      const queryBlock = source.slice(match.index, source.indexOf("}).data", match.index) + 7)
+      const queryBlock = source.slice(match.index, source.indexOf("})", match.index) + 2)
       expect(`${routePath}\n${queryBlock}`).toMatch(/enabled:\s*\w+(Open|DialogOpen)/)
     }
   })

@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { authClient } from "@/lib/auth-client"
@@ -12,6 +12,7 @@ function useAdminMutation<TInput, TResult>(
   queryClient: ReturnType<typeof useQueryClient>,
   mutationFn: (input: TInput) => Promise<TResult>,
   successMessage: string,
+  report: "dialog" | "notification" = "notification",
 ) {
   return useMutation({
     mutationFn,
@@ -20,7 +21,8 @@ function useAdminMutation<TInput, TResult>(
       await queryClient.invalidateQueries({ queryKey: ["admin", "sessions"] })
       notifications.show({ color: "green", message: successMessage })
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
+    onError:
+      report === "notification" ? (error) => notifications.show({ color: "red", message: error.message }) : undefined,
   })
 }
 
@@ -33,22 +35,26 @@ export function useAdminActions() {
       (input: { name: string; email: string; password: string; role: "admin" | "user" }) =>
         authClient.admin.createUser(input).then(unwrap),
       "User created",
+      "dialog",
     ),
     updateUser: useAdminMutation(
       queryClient,
       (input: { userId: string; data: { name: string; email: string } }) =>
         authClient.admin.updateUser(input).then(unwrap),
       "User details updated",
+      "dialog",
     ),
     setRole: useAdminMutation(
       queryClient,
       (input: { userId: string; role: "admin" | "user" }) => authClient.admin.setRole(input).then(unwrap),
       "User role updated",
+      "dialog",
     ),
     setPassword: useAdminMutation(
       queryClient,
       (input: { userId: string; newPassword: string }) => authClient.admin.setUserPassword(input).then(unwrap),
       "Password updated",
+      "dialog",
     ),
     banUser: useAdminMutation(
       queryClient,
@@ -69,6 +75,7 @@ export function useAdminActions() {
       queryClient,
       (input: { sessionToken: string }) => authClient.admin.revokeUserSession(input).then(unwrap),
       "Session revoked",
+      "dialog",
     ),
     impersonateUser: useAdminMutation(
       queryClient,
@@ -79,6 +86,7 @@ export function useAdminActions() {
       queryClient,
       (input: { userId: string }) => authClient.admin.removeUser(input).then(unwrap),
       "User removed",
+      "dialog",
     ),
   }
 }

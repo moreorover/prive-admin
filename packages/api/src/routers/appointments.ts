@@ -4,6 +4,7 @@ import {
   linkPersonnelToAppointment,
   listAppointments,
   updateAppointment,
+  unlinkPersonnelFromAppointment,
 } from "@prive-admin-tanstack/application/services"
 import { z } from "zod"
 
@@ -78,6 +79,16 @@ export const appointmentsRouter = router({
     .mutation(async ({ input }) => {
       try {
         return await linkPersonnelToAppointment(input)
+      } catch (error) {
+        throw toTrpcError(error)
+      }
+    }),
+
+  unlinkPersonnel: protectedProcedure
+    .input(z.object({ appointmentId: z.string().min(1), personnelId: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      try {
+        return await unlinkPersonnelFromAppointment(input)
       } catch (error) {
         throw toTrpcError(error)
       }

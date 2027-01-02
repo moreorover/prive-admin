@@ -2,24 +2,22 @@ import { useQuery } from "@tanstack/react-query"
 
 import { trpc } from "@/utils/trpc"
 
-export const AVAILABLE_HAIR_ORDERS_PAGE_SIZE = 100
+import { availableHairOrdersListQueryOptions } from "../../appointments/-data/appointment-detail-data"
 
 export function hairOrderDetailQueryOptions(hairOrderId: string) {
   return trpc.hairOrders.get.queryOptions({ id: hairOrderId })
 }
 
-export function availableHairOrdersListQueryOptions() {
-  return trpc.hairOrders.list.queryOptions({
-    availability: "availableForAssignment",
-    pageSize: AVAILABLE_HAIR_ORDERS_PAGE_SIZE,
-  })
-}
-
 export function useHairOrderDetailData(hairOrderId: string, availableHairOrdersEnabled: boolean) {
   const hairOrderQueryOptions = hairOrderDetailQueryOptions(hairOrderId)
   const availableHairOrdersQueryOptions = availableHairOrdersListQueryOptions()
-  const { data: hairOrder } = useQuery(hairOrderQueryOptions)
-  const { data: availableHairOrdersData, isLoading: availableHairOrdersLoading } = useQuery({
+  const orderQuery = useQuery(hairOrderQueryOptions)
+  const hairOrder = orderQuery.data
+  const {
+    data: availableHairOrdersData,
+    isError: ordersError,
+    isLoading: availableHairOrdersLoading,
+  } = useQuery({
     ...availableHairOrdersQueryOptions,
     enabled: availableHairOrdersEnabled,
   })
@@ -31,9 +29,11 @@ export function useHairOrderDetailData(hairOrderId: string, availableHairOrdersE
   ).map((id) => ({ queryKey: trpc.customers.summary.queryOptions({ id }).queryKey }))
 
   return {
+    orderQuery,
     hairOrder,
     hairOrderQueryOptions,
-    availableHairOrders: availableHairOrdersData?.items ?? [],
+    ordersError,
+    availableHairOrders: availableHairOrdersData ?? [],
     availableHairOrdersLoading,
     availableHairOrdersQueryOptions,
     assignedClientSummaryKeys,

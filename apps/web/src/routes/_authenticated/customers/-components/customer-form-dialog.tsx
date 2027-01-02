@@ -1,42 +1,53 @@
-import { Button, Modal, Stack, TextInput } from "@mantine/core"
-import { useForm } from "@mantine/form"
+import { Input } from "@ui-sdk/react/input"
+import { useState } from "react"
 
+import { FormActions } from "@/routes/-components/form-actions"
+import { FormField } from "@/routes/-components/form-field"
+
+import { Editor } from "./customer-dialogs"
 export type CustomerCreateValues = { name: string; phoneNumber: string | null }
-
 export function CustomerFormDialog({
-  open,
-  onOpenChange,
-  loading,
-  onCreate,
+  customer,
+  pending,
+  error,
+  close,
+  save,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  loading: boolean
-  onCreate: (values: CustomerCreateValues) => Promise<unknown>
+  customer?: CustomerCreateValues
+  pending: boolean
+  error?: string
+  close: () => void
+  save: (v: CustomerCreateValues) => void
 }) {
-  const form = useForm({
-    initialValues: { name: "", phoneNumber: "" },
-  })
-
-  const handleSubmit = async (values: { name: string; phoneNumber: string }) => {
-    await onCreate({
-      name: values.name,
-      phoneNumber: values.phoneNumber || null,
-    })
-    onOpenChange(false)
-  }
-
+  const [name, setName] = useState(customer?.name ?? "")
+  const [phone, setPhone] = useState(customer?.phoneNumber ?? "")
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="New Customer">
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <TextInput label="Name" {...form.getInputProps("name")} />
-          <TextInput label="Phone Number" placeholder="+1234567890" {...form.getInputProps("phoneNumber")} />
-          <Button type="submit" loading={loading}>
-            Create Customer
-          </Button>
-        </Stack>
+    <Editor
+      title={customer ? "Edit customer" : "New customer"}
+      description="Phone number is optional."
+      pending={pending}
+      error={error}
+      close={close}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!pending && name.trim()) save({ name: name.trim(), phoneNumber: phone.trim() || null })
+        }}
+      >
+        <FormField label="Name" error={name && !name.trim() ? "Name is required" : undefined}>
+          <Input name="name" required value={name} onValueChange={setName} />
+        </FormField>
+        <FormField label="Phone number">
+          <Input name="phoneNumber" type="tel" value={phone} onValueChange={setPhone} />
+        </FormField>
+        <FormActions
+          pending={pending}
+
+          label={customer ? "Save changes" : "Create customer"}
+          onClose={close}
+        />
       </form>
-    </Modal>
+    </Editor>
   )
 }

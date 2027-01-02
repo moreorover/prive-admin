@@ -1,0 +1,113 @@
+.desk .directory .monthlyReport {
+  & .opPanel {
+    gap: 0;
+    margin: 0;
+  }
+  & .opPanel > .opBetween:first-child:has(h2:not(:empty)) {
+    padding-block: 12px;
+  }
+  & h2 {
+    font-size: 17px;
+  }
+  & .metricLabels,
+  & .metricRow {
+    display: grid;
+    grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr)) 90px;
+    gap: 8px;
+    align-items: center;
+    text-align: end;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .metricLabels {
+    background: var(--subtle);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & :is(.metricLabels, .metricRow) > :first-child {
+    text-align: start;
+  }
+  & a.metricRow,
+  & a.metricRow:hover {
+    color: inherit;
+    text-decoration: none;
+  }
+  & .opBadge {
+    justify-self: end;
+  }
+  & [data-flat="true"] {
+    background: var(--subtle);
+    color: var(--muted);
+  }
+  & .opPanel > .opMuted {
+    padding: 14px var(--gutter);
+  }
+  & .mobileMetric {
+    display: none;
+  }
+}
+.desk .directory .payoutReport {
+  & .opPeriod {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .payoutTotals .opRow {
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+    gap: 6px 14px;
+  }
+  & .payoutTotals strong {
+    font-size: 18px;
+  }
+  & .payoutNote,
+  & .opCenter {
+    display: block;
+    padding-block: 12px;
+  }
+}
+@container schedule (min-width:961px) {
+  .desk .payoutReport :is(td, th):nth-child(n + 3) {
+    text-align: end;
+  }
+}
+@container schedule (max-width:660px) {
+  .desk .directory .monthlyReport {
+    & .metricLabels {
+      display: none;
+    }
+    & .mobileMetric {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    & .metricRow {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: 3px 6px;
+    }
+    & .metricRow > :first-child {
+      grid-column: span 2;
+    }
+    & .metricRow strong {
+      grid-column: 3;
+    }
+    & .metricRow > :nth-child(3) {
+      text-align: start;
+    }
+    & .metricRow > :nth-child(4) {
+      font-size: 12px;
+    }
+    & .monthControls {
+      width: 100%;
+    }
+  }
+}
+@container schedule (max-width:370px) {
+  .desk .payoutReport button[type="submit"] {
+    flex: 1 1 100%;
+  }
+}

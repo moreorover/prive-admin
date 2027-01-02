@@ -1,0 +1,176 @@
+.desk .directory .bankDesk {
+  & .ledgerHeading button {
+    white-space: nowrap;
+    flex: none;
+  }
+  & .ledgerControls,
+  & .ledgerRange {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+  & .ledgerControls {
+    grid-template-columns: minmax(180px, 1fr) minmax(160px, 24%) auto minmax(126px, 15%);
+  }
+  & .ledgerControls button {
+    min-width: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  & .ledgerControls span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .ledgerDates svg {
+    flex: none;
+  }
+  & .ledgerDates[aria-expanded="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  & .ledgerSearch {
+    position: relative;
+    min-width: 0;
+  }
+  & .ledgerSearch svg {
+    position: absolute;
+    inset: 50% auto auto 10px;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  & .ledgerSearch input {
+    width: 100%;
+    padding-inline-start: 32px;
+  }
+  & .ledgerRange {
+    grid-template-columns: repeat(2, minmax(0, 210px)) auto;
+    justify-content: start;
+    align-items: end;
+  }
+  & .ledgerRange [data-slot="field"] {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 550;
+  }
+  & .ledgerRange input {
+    width: 100%;
+  }
+  & .ledgerQueues {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  & .ledgerClear {
+    border: 0;
+    background: transparent;
+    padding-inline: 4px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+  & .ledgerCount {
+    margin-inline-start: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .ledgerCount span + span {
+    border-inline-start: 1px solid var(--line);
+    padding-left: 14px;
+  }
+  & .bankAccounts [data-slot="select-item"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  & .bankAccounts small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .bankAccounts input {
+    width: 100%;
+  }
+}
+@container schedule (max-width: 860px) {
+  .desk .directory .bankDesk {
+    & .ledgerControls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .ledgerDates span {
+      white-space: normal;
+      text-wrap: balance;
+      line-height: 1.2;
+    }
+    & .ledgerControls button {
+      font-size: 12px;
+      padding-inline: 8px;
+    }
+    & .ledgerCount span + span {
+      display: none;
+    }
+  }
+}
+@container schedule (max-width: 560px) {
+  .desk .directory .bankDesk {
+    & .ledgerHeading button {
+      padding-inline: 8px;
+      font-size: 12px;
+    }
+    & .ledgerControls {
+      gap: 6px;
+      padding-block: 8px;
+    }
+    & .ledgerRange {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .ledgerRange button {
+      grid-column: 1/-1;
+    }
+    & .ledgerQueues {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    & .ledgerQueues [data-slot="segmented-control"] button {
+      min-height: 38px;
+      padding-inline: 9px;
+    }
+    & .ledgerCount {
+      font-size: 11px;
+    }
+    & .ledgerSearch input {
+      font-size: 12px;
+      padding-inline-end: 4px;
+    }
+    & .directoryPages {
+      flex-direction: column;
+    }
+  }
+}
+.desk .directory .bankDesk .ledgerAccountFilter small {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@container schedule (max-width: 440px) {
+  .desk .directory .bankDesk {
+    & .ledgerSearch,
+    & .ledgerAccountFilter {
+      grid-column: 1 / -1;
+    }
+    & .ledgerRange input {
+      padding-inline: 5px;
+      font-size: 14px;
+    }
+  }
+}

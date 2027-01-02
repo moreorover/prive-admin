@@ -1,5 +1,6 @@
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { optionalPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
 export const PAGE_SIZE = 25
@@ -7,8 +8,8 @@ export const PAGE_SIZE = 25
 const documentStatusSchema = z.enum(["unassigned", "assigned", "all"])
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
-  status: documentStatusSchema.optional(),
+  page: optionalPage,
+  status: z.optional(documentStatusSchema),
 })
 
 export type DocumentStatus = z.infer<typeof documentStatusSchema>

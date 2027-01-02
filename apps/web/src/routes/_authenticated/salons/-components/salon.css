@@ -1,0 +1,14 @@
+.desk .salonEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  & p {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .opEnd {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    gap: 16px;
+  }
+}

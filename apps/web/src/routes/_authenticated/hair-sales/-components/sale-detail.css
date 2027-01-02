@@ -1,0 +1,108 @@
+.desk .directory .saleDetail {
+  & .saleBar span,
+  & .saleMeta span,
+  & dt,
+  & .saleRecord span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  & .saleMeta {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--control-size);
+    margin-block: 4px;
+  }
+  & .saleMeta h2 {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: normal;
+  }
+  & .saleParty {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+  }
+  & svg {
+    flex: none;
+  }
+  & .saleBreakdown h2 {
+    padding: 12px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & dl {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  & dl div,
+  & .saleRecord {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr);
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & dd {
+    font-size: 14px;
+    font-weight: 550;
+    margin: 0;
+    text-align: end;
+    letter-spacing: normal;
+  }
+  & .saleProfit {
+    background: var(--subtle);
+  }
+  & .saleProfit dt {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  & .saleProfit dd {
+    font-size: 17px;
+    color: var(--accent);
+  }
+  & .saleProfit[data-loss="true"] dd {
+    color: var(--negative);
+  }
+  & .saleRecord {
+    grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr) auto;
+    min-height: 44px;
+  }
+  & .saleRecord strong {
+    text-align: end;
+    font-weight: 550;
+  }
+  & .saleRecord small {
+    display: block;
+    font-weight: 400;
+  }
+  & .saleRecord:hover {
+    text-decoration: none;
+  }
+}
+@container schedule (max-width:600px) {
+  .desk .directory .saleDetail .saleMeta {
+    grid-template-columns: 98px minmax(0, 1fr);
+    margin-block: 12px;
+    & span {
+      grid-column: 2;
+    }
+  }
+}
+@container schedule (max-width:430px) {
+  .desk .directory .saleDetail {
+    & .saleRecord {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 3px 8px;
+    }
+    & .saleRecord strong {
+      text-align: start;
+    }
+    & .saleRecord svg {
+      grid-area: 1/2/3/3;
+    }
+  }
+}

@@ -1,5 +1,5 @@
-import { MantineProvider } from "@mantine/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { createRouter, createMemoryHistory, createRootRoute, RouterContextProvider } from "@tanstack/react-router"
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vite-plus/test"
@@ -17,7 +17,7 @@ import {
 } from "./appointment-finance-data"
 
 describe("owner appointment finance route", () => {
-  it("converts a Mantine date range into a finance period", () => {
+  it("converts a date range into a finance period", () => {
     expect(financeRangeFromDatePickerValue(["2026-11-01", "2026-11-30"])).toEqual({
       from: "2026-11-01",
       to: "2026-11-30",
@@ -128,13 +128,15 @@ describe("owner appointment finance route", () => {
     vi.spyOn(Route, "useSearch").mockReturnValue(search)
     vi.spyOn(Route, "useNavigate").mockReturnValue(vi.fn())
     const Component = Route.options.component!
+    const router = createRouter({ history: createMemoryHistory(), routeTree: createRootRoute() })
     const html = renderToStaticMarkup(
-      <MantineProvider>
-        <QueryClientProvider client={client}>
+      <QueryClientProvider client={client}>
+        <RouterContextProvider router={router}>
           <Component />
-        </QueryClientProvider>
-      </MantineProvider>,
+        </RouterContextProvider>
+      </QueryClientProvider>,
     )
+    expect(html).toContain("/customers/p/appointments")
     expect(html).toContain("Avery")
     expect(html).toContain("£60.00")
     expect(html).toContain("Assistant")
@@ -145,8 +147,8 @@ describe("owner appointment finance route", () => {
     client.clear()
   })
 
-  it.each(["appointment-finance-page.tsx", "finance-totals-table.tsx"])("keeps server state out of %s", (file) => {
-    const source = readFileSync(new URL("../-components/" + file, import.meta.url), "utf8")
+  it("keeps server state out of the finance page", () => {
+    const source = readFileSync(new URL("../-components/appointment-finance-page.tsx", import.meta.url), "utf8")
     expect(source).not.toMatch(/@tanstack\/react-query|@\/utils\/trpc|use\w+Actions\(/)
   })
 })

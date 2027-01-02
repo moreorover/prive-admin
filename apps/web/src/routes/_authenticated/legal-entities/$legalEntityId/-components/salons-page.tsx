@@ -1,27 +1,50 @@
-import type { ComponentProps } from "react"
-
-import { Button } from "@mantine/core"
+import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { SalonsTable } from "@/components/salons-table"
-import { Section } from "@/components/section"
+import { EmptyState } from "@/components/page-state"
+import { clickableRow } from "@/lib/clickable-row"
 
-export function SalonsTab({ salons }: { salons: ComponentProps<typeof SalonsTable>["salons"] }) {
+export function SalonsTab({
+  salons,
+  entityId,
+}: {
+  entityId: string
+  salons: { id: string; name: string; address: string | null }[]
+}) {
   return (
     <>
-      <BreadcrumbItem label="Salons" order={30} />
-      <Section
-        title="Salons"
-        description="Locations associated with this legal entity."
-        actions={
-          <Button size="sm" variant="default" renderRoot={(props) => <Link to="/salons/new" {...props} />}>
-            New salon
-          </Button>
-        }
-      >
-        <SalonsTable salons={salons} />
-      </Section>
+      <div className="entityBar">
+        <h2>
+          Workspace salons <span>{salons.length}</span>
+        </h2>
+        <Link className="entityAction" to="/salons/new" search={{ entityId }}>
+          <IconPlus size={15} />
+          New salon
+        </Link>
+      </div>
+      <div className="entitySalons">
+        {salons.length ? (
+          salons.map((s) => (
+            <div key={s.id} {...clickableRow} data-return-row={s.id} className="salonRow">
+              <div className="salonName">
+                <strong>{s.name}</strong>
+                <small>{s.address || "—"}</small>
+              </div>
+              <Link
+                data-row-action=""
+                to="/salons/$salonId"
+                params={{ salonId: s.id }}
+                search={{ entityId }}
+                aria-label={"Edit " + s.name}
+              >
+                Edit
+              </Link>
+            </div>
+          ))
+        ) : (
+          <EmptyState>No salons.</EmptyState>
+        )}
+      </div>
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
@@ -6,14 +6,7 @@ import { authClient } from "@/lib/auth-client"
 import { type Currency } from "@/lib/currency"
 import { trpc } from "@/utils/trpc"
 
-export const sessionsQueryKey = ["auth", "sessions"] as const
-export const passkeysQueryKey = ["auth", "passkeys"] as const
-
-export async function listPasskeys() {
-  const result = await authClient.passkey.listUserPasskeys()
-  if (result.error) throw new Error(result.error.message)
-  return result.data ?? []
-}
+import { sessionsQueryKey, passkeysQueryKey } from "../-data/profile-data"
 
 export type TwoFactorSetup = { totpURI: string; backupCodes: string[] }
 
@@ -24,28 +17,28 @@ export function useEnableTwoFactorAction() {
 
   const enableTwoFactor = async (password: string) => {
     setSubmitting(true)
-    void authClient.twoFactor
+    await authClient.twoFactor
       .enable({ password, method: "totp", issuer: "Privé" })
       .then((result) => {
         if (result.error) throw new Error(result.error.message)
         if (result.data.method !== "totp") throw new Error("Unexpected two-factor method")
         setSetup({ totpURI: result.data.totpURI, backupCodes: result.data.backupCodes })
       })
-      .catch((error) => {
-        notifications.show({
-          color: "red",
-          message: error instanceof Error ? error.message : "Two-factor setup failed",
-        })
-      })
       .finally(() => setSubmitting(false))
   }
 
   const verifyTwoFactor = async (code: string) => {
-    const result = await authClient.twoFactor.verifyTotp({ code, trustDevice: false })
-    if (result.error) throw new Error(result.error.message)
-    notifications.show({ color: "green", message: "Two-factor authentication enabled" })
-    setSetup(null)
-    setEnabled(true)
+    setSubmitting(true)
+    return authClient.twoFactor
+      .verifyTotp({ code, trustDevice: false })
+      .then((result) => {
+        if (result.error) throw new Error(result.error.message)
+        notifications.show({ color: "green", message: "Two-factor authentication enabled" })
+        setSetup(null)
+        setEnabled(true)
+        return true
+      })
+      .finally(() => setSubmitting(false))
   }
 
   return { submitting, setup, enabled, enableTwoFactor, verifyTwoFactor, clearSetup: () => setSetup(null) }
@@ -86,7 +79,6 @@ export function useRevokePasskeyAction() {
       queryClient.invalidateQueries({ queryKey: passkeysQueryKey })
       notifications.show({ color: "green", message: "Passkey revoked" })
     },
-    onError: (error) => notifications.show({ color: "red", message: error.message }),
   })
 }
 
@@ -146,8 +138,6 @@ export function useUpdateUserProfileAction({
       queryClient.invalidateQueries({ queryKey: userSettingsQueryOptions.queryKey })
       notifications.show({ color: "green", message: "Profile updated" })
       onUpdated?.()
-    } catch (error) {
-      notifications.show({ color: "red", message: error instanceof Error ? error.message : "Update failed" })
     } finally {
       setSubmitting(false)
     }

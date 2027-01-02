@@ -1,31 +1,54 @@
-import { Button, Container, Group, Stack, TextInput } from "@mantine/core"
-import { useForm } from "@mantine/form"
 import { Link } from "@tanstack/react-router"
-import { zodResolver } from "mantine-form-zod-resolver"
+import { Button } from "@ui-sdk/react/button"
 
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
 import { salonSchema } from "@/lib/schemas"
+import { useFields } from "@/lib/use-fields"
+import { BackLink } from "@/routes/-components/back-link"
+import { Entry } from "@/routes/-components/console-fields"
+import { FormError } from "@/routes/-components/form-error"
 
+import type { salonReturn } from "../-data/salon-data"
+
+import "./salon.css"
+
+type Back = ReturnType<typeof salonReturn>
 type SalonValues = { id?: string; name: string; address: string }
 type SalonRecord = { id: string; name: string; address: string | null }
 
 export function SalonCreate({
+  back,
+  error,
   createPending,
   onCreate,
 }: {
+  error?: string
+  back: Back
   createPending: boolean
   onCreate: (values: SalonValues) => void
 }) {
-  return <SalonForm key="new" title="New salon" salon={undefined} pending={createPending} onSubmit={onCreate} />
+  return (
+    <SalonForm
+      error={error}
+      back={back}
+      key="new"
+      title="New salon"
+      salon={undefined}
+      pending={createPending}
+      onSubmit={onCreate}
+    />
+  )
 }
 
 export function SalonEdit({
+  back,
+  error,
   salonId,
   salon,
   updatePending,
   onUpdate,
 }: {
+  error?: string
+  back: Back
   salonId: string
   salon: SalonRecord | undefined
   updatePending: boolean
@@ -33,6 +56,8 @@ export function SalonEdit({
 }) {
   return (
     <SalonForm
+      error={error}
+      back={back}
       key={salon?.id ?? salonId}
       title="Edit salon"
       salon={salon}
@@ -43,44 +68,62 @@ export function SalonEdit({
 }
 
 function SalonForm({
+  back,
+  error,
   title,
   salon,
   pending,
   onSubmit,
 }: {
+  error?: string
+  back: Back
   title: string
   salon: SalonRecord | undefined
   pending: boolean
   onSubmit: (values: SalonValues) => void
 }) {
-  const form = useForm({
-    initialValues: {
+  const form = useFields(
+    {
       id: salon?.id,
       name: salon?.name ?? "",
       address: salon?.address ?? "",
     },
-    validate: zodResolver(salonSchema),
-  })
+    salonSchema,
+  )
 
   return (
-    <Container size="md">
-      <PageHeader title={title} description="A location associated with a legal entity." />
-      <Section>
-        <form onSubmit={form.onSubmit(onSubmit)}>
-          <Stack>
-            <TextInput label="Name" required {...form.getInputProps("name")} />
-            <TextInput label="Address" {...form.getInputProps("address")} />
-            <Group justify="flex-end">
-              <Button renderRoot={(props) => <Link to="/salons" {...props} />} variant="subtle">
+    <div className="opScreen recordPage">
+      <div className="recordHeading">
+        <BackLink className="opLink" fallback={<Link {...back} />}>
+          {back.to === "/legal-entities" ? "Legal entities" : "Workspace salons"}
+        </BackLink>
+        <h1>{title}</h1>
+      </div>
+      <div className="salonEditor">
+        <div>
+          <h2>{salon?.name ?? "Salon details"}</h2>
+          <p>Workspace location</p>
+        </div>
+        <form
+          onSubmit={form.submit((values) => {
+            if (!pending) onSubmit(values)
+          })}
+        >
+          <FormError message={error} />
+          <div className="opStack">
+            <Entry label="Name" required maxLength={120} {...form.field("name")} />
+            <Entry label="Address" maxLength={255} {...form.field("address")} />
+            <div className="opEnd">
+              <BackLink cancel className="opLink" fallback={<Link {...back} />}>
                 Cancel
+              </BackLink>
+              <Button type="submit" disabled={pending} aria-busy={pending} className="primary">
+                {pending ? "Saving…" : "Save"}
               </Button>
-              <Button type="submit" loading={pending}>
-                Save
-              </Button>
-            </Group>
-          </Stack>
+            </div>
+          </div>
         </form>
-      </Section>
-    </Container>
+      </div>
+    </div>
   )
 }

@@ -2,6 +2,8 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect } from "react"
 
+import { PageData } from "@/routes/-data/page-data"
+
 import { AppointmentFinancePage } from "./-components/appointment-finance-page"
 import {
   financeSearchSchema,
@@ -28,7 +30,8 @@ export const Route = createFileRoute("/_authenticated/appointment-finance")({
 function RouteComponent() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  const personnel = useSuspenseQuery(personnelFinanceQueryOptions(search)).data
+  const personnelQuery = useSuspenseQuery(personnelFinanceQueryOptions(search))
+  const personnel = personnelQuery.data
   useEffect(() => {
     const nextSearch = getStaleFinanceSearch(search, personnel)
     if (nextSearch.personnelPage !== search.personnelPage) {
@@ -36,10 +39,12 @@ function RouteComponent() {
     }
   }, [navigate, personnel, search])
   return (
-    <AppointmentFinancePage
-      search={search}
-      personnel={personnel}
-      onSearch={(changes) => void navigate({ search: { ...search, ...changes } })}
-    />
+    <PageData resource="appointment finance" queries={[personnelQuery]}>
+      <AppointmentFinancePage
+        search={search}
+        personnel={personnel}
+        onSearch={(changes) => void navigate({ search: { ...search, ...changes } })}
+      />
+    </PageData>
   )
 }

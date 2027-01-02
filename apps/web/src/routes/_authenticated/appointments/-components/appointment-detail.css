@@ -1,0 +1,392 @@
+.desk {
+  & .details {
+    overflow-wrap: anywhere;
+    color: var(--muted);
+  }
+  & .details :is(h1, h2) {
+    color: var(--ink);
+  }
+  & .details a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .details a:hover {
+      text-decoration: underline;
+    }
+  }
+  & .visitTitle,
+  & .visitDate {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  & .visitTitle {
+    flex-direction: column;
+    align-items: start;
+  }
+  & .visitDate time {
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  & .visitSummary .visitPersonnel {
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+    justify-content: center;
+  }
+  & .visitPersonnel a {
+    min-height: var(--control-size);
+  }
+  & .visitSummary dt,
+  & .visitSummary span {
+    font-size: 13px;
+  }
+  & .visitSummary > div:nth-child(2) dd {
+    color: var(--ink);
+    font-weight: 550;
+  }
+  & .visitSummary > [data-row-navigation] {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .visitSummary button:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  & .visitSummary button {
+    background: transparent;
+    border-color: transparent;
+    padding-inline: 6px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 550;
+  }
+  & .visitRecords {
+    container: records / inline-size;
+    min-width: 0;
+  }
+  & .visitRecords article {
+    margin-bottom: 26px;
+  }
+  & .visitRecords .detailLine:has(h2) {
+    padding-inline: 0;
+    background: transparent;
+  }
+  & .details article h2 {
+    font-size: 17px;
+  }
+  & .rowActions,
+  & .hairValues,
+  & .personList label,
+  & .detailLine {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  & .entry,
+  & .personList {
+    display: grid;
+    gap: 0;
+    align-content: start;
+    min-width: 0;
+  }
+  & .entry {
+    flex: 1;
+    gap: 3px;
+    justify-items: start;
+  }
+  & .detailLine {
+    padding: 9px var(--gutter);
+    gap: 10px;
+    justify-content: space-between;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  & .detailLine + .detailLine {
+    border-top: 1px solid var(--line);
+  }
+  & .detailLine:has(h2) {
+    background: var(--subtle);
+    min-height: 50px;
+  }
+  & .detailLine button {
+    padding: 5px 8px;
+    min-height: var(--control-size);
+    font-size: 13px;
+  }
+  & .detailLine:not(:has(h2)) button:has(> svg:only-child) {
+    border-color: transparent;
+    padding: 5px;
+    min-width: var(--control-size);
+    color: var(--muted);
+  }
+  & .outflow,
+  & [role="alert"] {
+    color: var(--negative);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .detailLine button[aria-label^="Delete"]:hover {
+      color: var(--negative);
+    }
+  }
+  & .inflow {
+    color: var(--accent);
+  }
+  & .net {
+    justify-content: end;
+  }
+  & .net b:first-child {
+    margin-left: auto;
+  }
+  & .net {
+    background: transparent;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+    padding-block: 14px;
+  }
+  & .details small {
+    font-size: 12px;
+  }
+  & .note {
+    white-space: pre-wrap;
+  }
+  & .hairValues {
+    flex-wrap: wrap;
+    gap: 12px;
+    text-align: right;
+  }
+  & .hairValues strong {
+    display: block;
+  }
+  & .personList {
+    max-height: 34dvh;
+    overflow: auto;
+    gap: 5px;
+  }
+  & .personList label {
+    cursor: pointer;
+    min-height: var(--control-size);
+    gap: 10px;
+  }
+  & .personList [role="checkbox"] {
+    width: 22px;
+    min-height: 22px;
+    padding: 0;
+    flex: none;
+  }
+  & .personList :is([aria-checked="true"], [aria-pressed="true"]) {
+    background: var(--selected);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  & .danger {
+    background: #a03928;
+    color: white;
+    border-color: var(--negative);
+  }
+}
+@container schedule (max-width:920px) {
+  .desk .hairValues {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+  }
+}
+@container schedule (max-width:740px) {
+  .desk .visitHeading {
+    row-gap: 10px;
+  }
+  .desk .visitSummary {
+    font-size: 13px;
+  }
+  .desk .visitSummary > div {
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+  }
+  .desk .visitSummary dd + dd button {
+    width: 60px;
+    padding-inline: 0;
+  }
+}
+@container schedule (max-width:740px) {
+  .desk .visitHeading .visitTitle {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .desk .visitHeading a {
+    grid-column: 1;
+  }
+  .desk .visitHeading button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .desk .detailLine {
+    padding: 9px 10px;
+    gap: 6px;
+  }
+  .desk .detailLine button {
+    font-size: 12px;
+  }
+}
+
+.desk .visitLedger {
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  & th,
+  & td {
+    text-align: left;
+    padding: 6px 12px;
+    border-top: 1px solid var(--line);
+    height: 48px;
+  }
+  & th {
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    height: 34px;
+  }
+  & th:last-child {
+    width: 96px;
+  }
+  & small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  & small.outflow {
+    color: var(--negative);
+  }
+  & .metric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  & .rowActions {
+    justify-content: end;
+    gap: 2px;
+  }
+  & .rowActions button {
+    min-width: var(--control-size);
+    padding: 5px;
+    border-color: transparent;
+    color: var(--muted);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .rowActions button[aria-label^="Delete"]:hover {
+      color: var(--negative);
+    }
+  }
+  & table + .detailLine {
+    border-top: 1px solid var(--line);
+  }
+}
+@container records (max-width:699px) {
+  .desk .visitLedger {
+    & table,
+    & tbody {
+      display: block;
+    }
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tr {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 2px 8px;
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+    & td {
+      height: auto;
+      padding: 0;
+      border: 0;
+      grid-column: 1;
+    }
+    & td.metric {
+      grid-column: 2;
+      grid-row: 1/3;
+      max-width: 28cqw;
+    }
+    & td:last-child {
+      grid-column: 3;
+      grid-row: 1/3;
+    }
+    & .visitHair tr {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    & .visitHair td:nth-child(-n + 3) {
+      grid-column: 1/4;
+      padding-inline-end: max(0px, calc(2 * var(--control-size) + 10px - 33.33%));
+    }
+    & .visitHair td:last-child {
+      grid-column: 4;
+      grid-row: 1/4;
+      justify-self: end;
+    }
+    & .visitHair td.metric {
+      grid-column: auto;
+      grid-row: 4;
+      text-align: left;
+      padding-top: 6px;
+    }
+    & .visitHair td.metric::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  }
+}
+@container schedule (min-width:521px) {
+  .desk .details article .detailLine:not(:has(h2)) {
+    padding-inline: 12px;
+  }
+}
+@container records (min-width:700px) {
+  .desk .details .visitLedger .net {
+    padding-inline-end: 108px;
+  }
+}
+.desk .transactionRecipient {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+.desk .transactionRecipient strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.desk .assignedPerson {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
+.desk .assignedPerson + .assignedPerson {
+  border-top: 1px solid var(--line);
+}
+.desk .assignedPerson .removeAssignment {
+  flex: none;
+  color: var(--negative);
+  border-color: transparent;
+  padding-inline: 8px;
+}

@@ -1,365 +1,217 @@
 ---
 version: alpha
-name: Prive Admin Quiet Precision
-description: A calm, trustworthy operations workspace for appointments, customers, salons, finance, reporting, and administration.
+name: Privé Admin
+description: A compact salon operations console with a daily agenda, searchable directories and document-style records.
 colors:
-  ink: "#202522"
-  ink-muted: "#66706A"
-  ink-subtle: "#8B948F"
-  canvas: "#F4F5F2"
   surface: "#FFFFFF"
-  surface-subtle: "#F8F9F7"
-  surface-strong: "#EEF1ED"
-  border: "#DCE2DD"
-  border-strong: "#C5CEC7"
-  accent: "#486B62"
-  accent-strong: "#2F5149"
-  on-accent: "#FFFFFF"
-  success: "#2F7659"
-  success-surface: "#EAF5EF"
-  warning: "#9A6818"
-  warning-surface: "#FFF4DD"
-  danger: "#B24A4A"
-  danger-surface: "#FCEDEC"
-  info: "#3E6E9B"
-  info-surface: "#EAF2FA"
+  subtle: "#F5F8FA"
+  ink: "#172734"
+  muted: "#506373"
+  line: "#DCE4E9"
+  edge: "#81929F"
+  accent: "#00635E"
+  solid: "#00635E"
+  solid-hover: "#004E49"
+  hover: "#E4F2F0"
+  selected: "#D6EEE9"
+  negative: "#A53732"
+  warning: "#865113"
+  focus: "#135ECE"
   dark:
-    ink: "#F2F5F1"
-    ink-muted: "#B5C0B9"
-    ink-subtle: "#89958D"
-    canvas: "#171C19"
-    surface: "#202722"
-    surface-subtle: "#252E28"
-    surface-strong: "#2C3730"
-    border: "#3B473F"
-    border-strong: "#536158"
-    accent: "#9CC6B8"
-    accent-strong: "#B8D8CD"
-    on-accent: "#14201B"
-    success: "#8ED0AE"
-    success-surface: "#1E3529"
-    warning: "#F0BF68"
-    warning-surface: "#3D301B"
-    danger: "#F09A98"
-    danger-surface: "#3E2425"
-    info: "#9BC5EB"
-    info-surface: "#213344"
+    surface: "#101C25"
+    subtle: "#192933"
+    ink: "#EDF5F8"
+    muted: "#B0C5D0"
+    line: "#354956"
+    edge: "#718E9F"
+    accent: "#78DDD0"
+    solid: "#00746E"
+    solid-hover: "#005F59"
+    hover: "#203F42"
+    selected: "#214B4B"
+    negative: "#FFAAA3"
+    warning: "#FFE2A8"
+    focus: "#99CEFF"
 typography:
-  display:
-    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
-    fontSize: "clamp(2.25rem, 4vw, 4rem)"
-    fontWeight: 500
-    lineHeight: 1.02
-    letterSpacing: "-0.035em"
   heading:
-    fontFamily: "Manrope, Avenir Next, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 700
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "22px"
+    fontWeight: 600
+    letterSpacing: "-0.035em"
+  record-title:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "clamp(24px, 3cqw, 32px)"
+    fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: "-0.025em"
+    letterSpacing: "-0.035em"
   body:
-    fontFamily: "Manrope, Avenir Next, sans-serif"
-    fontSize: "0.9375rem"
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontSize: "13px"
     fontWeight: 400
-    lineHeight: 1.55
-  body-strong:
-    fontFamily: "Manrope, Avenir Next, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 700
     lineHeight: 1.45
-  label:
-    fontFamily: "Manrope, Avenir Next, sans-serif"
-    fontSize: "0.6875rem"
-    fontWeight: 800
-    lineHeight: 1.3
-    letterSpacing: "0.08em"
-  data:
-    fontFamily: "IBM Plex Mono, SFMono-Regular, monospace"
-    fontSize: "0.8125rem"
-    fontWeight: 500
-    lineHeight: 1.4
-    fontFeature: "tnum"
-  caption:
-    fontFamily: "Manrope, Avenir Next, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1.45
+  clock:
+    fontFamily: 'ui-monospace, "SFMono-Regular", Consolas, monospace'
+    fontSize: "13px"
+    fontWeight: 600
 rounded:
-  none: 0
-  sm: "0.25rem"
-  md: "0.5rem"
-  lg: "0.75rem"
-  xl: "1rem"
-  pill: "999px"
+  control: "5px"
+  table: "8px"
+  dialog: "12px"
 spacing:
-  xxs: "0.25rem"
-  xs: "0.5rem"
-  sm: "0.75rem"
-  md: "1rem"
-  lg: "1.5rem"
-  xl: "2rem"
-  2xl: "3rem"
-  3xl: "4.5rem"
+  field: "4px"
+  icon: "6px"
+  controls: "8px"
+  gutter: "clamp(14px, 2vw, 32px)"
+  table-gutter: "clamp(12px, 1.4vw, 16px)"
 motion:
-  fast:
-    duration: 120ms
+  return-row:
+    duration: 1800ms
     timingFunction: ease-out
-  standard:
-    duration: 180ms
-    timingFunction: ease-out
-  entrance:
-    duration: 260ms
-    timingFunction: cubic-bezier(0.22, 1, 0.36, 1)
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.on-accent}"
-    rounded: "{rounded.md}"
-    height: 40px
-    padding: "0 {spacing.md}"
+    backgroundColor: "{colors.solid}"
+    textColor: "#FFFFFF"
+    rounded: "{rounded.control}"
+    padding: "5px 10px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
-    height: 40px
-    padding: "0 {spacing.md}"
+    rounded: "{rounded.control}"
+    padding: "5px 10px"
   field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
-    height: 42px
-  card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "{spacing.lg}"
-  status-success:
-    backgroundColor: "{colors.success-surface}"
-    textColor: "{colors.success}"
-    rounded: "{rounded.pill}"
-  status-warning:
-    backgroundColor: "{colors.warning-surface}"
-    textColor: "{colors.warning}"
-    rounded: "{rounded.pill}"
-  status-danger:
-    backgroundColor: "{colors.danger-surface}"
-    textColor: "{colors.danger}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.control}"
 ---
 
-## Overview
+# Privé Admin
 
-Prive Admin is a quiet operations workspace. It should help people finish real work with less cognitive noise: schedule an appointment, understand a financial movement, find a customer, reconcile a record, or administer access.
+Privé is a working console for salon staff. A receptionist should be able to find a visit, check who is working, record a payment and return to the same place in the schedule. Keep the date, person, amount and next action easy to find throughout that trip.
 
-The product combines two qualities that must remain together:
+Use the **calendar** for time, a **directory** for comparing many records and a **document** for reading one record. The appointment detail page is the reference for customer, order, sale and legal entity details.
 
-- **Quiet and reassuring:** stable surfaces, restrained color, predictable feedback, generous breathing room around decisions, and language that never panics the user.
-- **Precise and analytical:** clear hierarchy, aligned data, explicit units, useful comparisons, durable filters, and no ambiguity about status or consequence.
+## Visual language
 
-The system is for working sessions, not a marketing homepage. A screen should feel composed at first glance and dependable after the hundredth interaction.
+The workspace uses one continuous surface. Align related information, separate sections with space or a thin rule, and reserve shadows for overlays. Keep the strongest emphasis on the record title, the current selection and the primary action.
 
-### Design principles
+The front matter mirrors [the shared theme](packages/ui/src/styles/globals.css). Use the matching CSS variables in the app. Light and dark values come from `light-dark()`. The appearance setting supports automatic, light and dark modes.
 
-1. **Calm is a usability feature.** Reduce visual competition so the next important action is obvious.
-2. **Precision earns trust.** Show exact dates, times, currencies, units, ownership, and status wherever a decision depends on them.
-3. **Structure before decoration.** Use grouping, alignment, and typography before color, gradients, or illustration.
-4. **Every action has a visible outcome.** Saved, pending, failed, and recoverable states are part of the design.
-5. **Respect the operator’s attention.** Prefer progressive disclosure to hiding essential context or filling every surface with cards.
-6. **Warmth comes from clarity.** The interface can feel human without becoming playful, chatty, or imprecise.
+| Role                       | How to use it                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `--surface`, `--subtle`    | Page and control backgrounds, then quieter navigation, table headers and row hover |
+| `--ink`, `--muted`         | Names, values and headings, then labels, timestamps and supporting text            |
+| `--line`, `--edge`         | Thin separators and table outlines, then stronger input and button boundaries      |
+| `--accent`                 | Links, text actions and active navigation text                                     |
+| `--solid`, `--solid-hover` | Primary button fill with white text in both themes                                 |
+| `--hover`, `--selected`    | Pressed or open controls, then persistent selections                               |
+| `--negative`, `--warning`  | Errors, destructive actions and cautions. Include a label or explanation.          |
+| `--focus`                  | Keyboard outline, distinct from selection and hover                                |
 
-## Colors
+The distinction between accent text and solid fill matters in dark mode. The light teal used for a link is too bright behind white button text.
 
-Use colors by role, not by component preference. Ink and surfaces carry most of the interface. Accent is reserved for primary actions, active navigation, selected states, and meaningful emphasis. Semantic colors communicate state and must never be used only as decoration.
+### Type and spacing
 
-- **Ink:** primary text, headings, key values, and high-confidence information.
-- **Ink muted/subtle:** supporting metadata, timestamps, helper text, and inactive chrome. Never use muted text for required information.
-- **Canvas:** the quiet page field behind work surfaces.
-- **Surface:** cards, panels, menus, dialogs, and inputs where work happens.
-- **Surface strong:** selected rows, grouped control areas, and emphasized secondary regions.
-- **Border:** separation without visual heaviness. Prefer borders to shadows for dense data.
-- **Accent:** the primary action and the current location in the product. Do not use it for every link or badge.
-- **Success, warning, danger, info:** semantic feedback with a tinted surface and a text/icon label. Never communicate status by color alone.
+- Use the system sans-serif stack throughout. The root is 16px. The working area (`.desk`) uses 13px text, 1.45 line height and tabular numerals. Reserve `--clock-font` for schedule times.
+- Use 22px for the default page heading, 17px for section headings and 19px for dialog titles. A record title scales from 24px to 32px with its container. Keep labels in sentence case and secondary metadata around 12px.
+- Group labels and fields with 4px gaps, icons and text with 6px, and adjacent controls with 8px. Use `--gutter` for page edges. Keep table gutters tighter than page gutters.
+- Use Tabler line icons alongside text where they clarify an action. Give every icon-only control an accessible name that identifies its target, such as **Change master** or **Delete invoice.pdf**.
 
-Light and dark modes should preserve the same role relationships, not invert every token mechanically. Maintain readable contrast for body text, controls, focus indicators, and status labels. Avoid pure black, pure white, neon accents, rainbow charts, and decorative gradients in operational views.
+## Shell and responsive layout
 
-## Typography
+The [navigation model](apps/web/src/lib/app-navigation.ts) defines Front desk, Inventory, Finance, Organization and Account. Use the same destinations, order, permissions and document count in the rail and drawer. Keep account utilities at the bottom. Mark the current page with accent text, a selected background and a 3px inset stripe.
 
-Typography should make the interface feel composed while keeping data easy to scan.
+**Viewport and pointer rules**
 
-- Use the display face sparingly for page-level moments, summaries, and human context. Do not use it for dense tables, controls, or small labels.
-- Use the interface face for navigation, headings, labels, body copy, and controls.
-- Use the data face for amounts, IDs, timestamps, counts, rates, and values that benefit from alignment. Use tabular numerals and align numbers by meaning.
-- Labels are short, sentence-like, and descriptive. Uppercase tracking is reserved for small metadata labels, never paragraphs or primary actions.
-- Use one clear heading per page, then a predictable heading hierarchy. Do not make every card title a competing headline.
-- Never encode hierarchy with font size alone; combine type, spacing, grouping, and position.
+| Condition                                | Behavior                                                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wider than 900px                         | Sticky 224px rail with its own scroll area. The 60px compact rail centers icons and hides text, headings and counts. Remember the choice for the session. |
+| 900px or narrower                        | A 48px top bar opens the navigation drawer. The drawer is at most 310px wide and occupies at most 90% of the viewport.                                    |
+| Coarse pointer or viewport at most 700px | Increase the standard control minimum from 32px to 44px. Use 16px text in editing inputs and textareas.                                                   |
 
-Default body copy should be comfortable to read at 15–16px with a line height around 1.5. Dense data can be smaller only when row height, contrast, and scanability remain strong.
+**Content width rules**
 
-## Layout
+The main area and directory expose the named `schedule` container. Use available content width for the layout inside the shell. Collapsing the rail can give a table enough room to show its desktop columns without a viewport resize.
 
-Pages use a stable frame: global navigation, page heading and context, primary work surface, and supporting actions. The work surface owns the visual emphasis; chrome should recede.
+| Available width | Adaptation                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 961px and above | Standard directory tables use a subtle header, 8px outer corners, a 1px outline and 48px rows with 14px text. Let long content expand the row.                                                     |
+| 960px and below | Standard console tables become labeled rows. Lead with the identifying field, reserve space for actions and pair secondary fields in two columns. Preserve table headers for assistive technology. |
+| 930px and below | Calendar filters move below date navigation.                                                                                                                                                       |
+| 740px and below | Compact record headers and narrow the label column. Keep the title readable when actions wrap.                                                                                                     |
+| 650px and below | Calendar date controls take a full line. A select replaces the segmented view switcher.                                                                                                            |
 
-- Use a readable content measure for prose and a wider measure for tables, calendars, and analytical summaries.
-- Align page headings, filters, tables, and detail content to shared vertical rails.
-- Use the spacing scale consistently. Large gaps separate tasks or sections; small gaps group labels with their values.
-- Establish a density appropriate to the task. Financial tables and admin lists may be compact; onboarding, destructive confirmation, and empty states need more room.
-- Keep primary actions near the context they affect. A page-level create action belongs in the page header; row actions belong with the row.
-- Make filters persistent and legible. Show active filters, offer a clear reset, and do not hide important scope in an unlabeled icon.
+Specialized ledgers and calendars have their own breakpoints. Test long names, account identifiers and translated filenames at the actual width of the containing panel.
 
-### Responsive behavior
+## Page patterns
 
-Responsive layouts preserve task priority, not desktop geometry. On narrow screens:
+### Calendar and appointments
 
-- Keep the page title, primary action, and current scope visible first.
-- Collapse secondary navigation without hiding the current location.
-- Transform tables into labeled records or prioritized columns; do not force unreadable horizontal scrolling for essential information.
-- Turn multi-column forms into a single logical sequence while preserving section grouping.
-- Convert calendars to the most useful view for the available width and keep date navigation obvious.
-- Move low-frequency actions into a menu, but keep destructive actions explicit and discoverable.
+Keep the calendar toolbar sticky. Group **Today**, previous and next controls, and the date picker together. Move by the selected Day, Week or Month interval. Keep salon and stylist filters close to the view switcher.
 
-## Elevation & Depth
+Day view aligns Start, Customer, Appointment, Stylist and Salon. Give time a stable left edge and distinguish the current-time marker from appointments. At narrow widths, keep time and customer easy to scan and wrap supporting details. Distinguish an empty day from an empty filtered result or a failed schedule request.
 
-Use depth to explain hierarchy, not to make every element look floating. The default hierarchy is canvas → surface → raised surface → modal/temporary layer.
+### Directories and financial lists
 
-- Prefer a subtle border and a quiet surface difference for adjacent regions.
-- Use a small shadow for cards and popovers, a stronger shadow for dialogs, and no shadow for ordinary table rows.
-- Overlays should dim and slightly soften the underlying context without making it feel lost.
-- Do not stack cards inside cards unless the inner region represents a distinct task or entity.
-- Avoid glassmorphism, persistent blur, and heavy drop shadows in data-heavy views.
+Put the page title and primary action in the heading, then search, filters and view controls above the results. Keep the identity column easy to scan. Use one outlined table with restrained separators. Put row-specific actions at the trailing edge.
 
-## Shapes
+Show currencies, signs, transaction direction, dates and status in text. Align amounts for comparison and distinguish a page subtotal from the total for all matching records. On bank imports, show what will be added and what is already present before asking the operator to proceed.
 
-Moderate radii balance hospitality with operational precision. Use the scale consistently: small for compact controls and badges, medium for buttons and fields, large for cards and panels, pill only for statuses or tags.
+### Record details
 
-- Buttons, inputs, selects, and tabs use the medium radius.
-- Cards and dialogs use the large radius.
-- Status badges and compact filters may use a pill shape.
-- Tables remain mostly rectangular so columns and rows align clearly.
-- Do not mix multiple unrelated radii on one surface or use very round shapes to make a serious workflow feel playful.
+Center one document up to **860px** wide. Place the contextual back link first, followed by the title and record actions. Use a definition list for the summary, then related tables and totals in reading order. Keep the summary together on the page surface.
 
-## Motion & Micro-interaction
+| Appointment field | Value and action                                                             |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Client            | Linked customer name                                                         |
+| Salon             | Salon name as plain text                                                     |
+| Master            | One person with a **Change** action                                          |
+| Personnel         | A separate line for each person, or **Unassigned**, with a **Manage** action |
 
-Motion is quiet confirmation. It should clarify a state change, preserve spatial continuity, or acknowledge an action.
+On wide screens, align the summary on a 128px label column, a flexible value and an optional action. Wrap long values within their column. Keep actions next to the field they affect. Removing personnel preserves historical transactions.
 
-- Use fast motion for hover, focus, and control feedback.
-- Use standard motion for menus, tabs, filter changes, and inline updates.
-- Use entrance motion only for meaningful surfaces such as dialogs or a newly revealed section.
-- Prefer opacity, color, and small positional changes. Avoid bouncing, elastic motion, parallax, and automatic animated decoration.
-- Preserve context when content updates: do not unnecessarily scroll, reorder, or flash a whole page.
-- Respect `prefers-reduced-motion`; state changes must remain understandable without animation.
+Show the transaction recipient explicitly under **Transaction for**. Keep the full appointment ledger and hair assignments on the record. Show **Net total** per currency and omit pagination for these sections.
 
-## Voice & Content Strategy
+### Documents
 
-The voice is calm, direct, respectful, and specific. It assumes the user is capable and busy.
+The filename opens the preview. A separate **Download** link saves that file. Keep **Match**, **Unassign** and **Delete** distinct from both. A missing file opens a recovery page with **Try again**. In the narrowest transaction dialogs, give Download its own line.
 
-- Use plain verbs: “Save changes”, “Assign account”, “Retry upload”, “Delete transaction”.
-- Name the object and consequence in confirmations: “Delete this cash transaction? This cannot be undone.”
-- Explain what happened and what to do next in errors. Avoid “Something went wrong” without recovery.
-- Use neutral language for empty states: “No appointments in this range” followed by the useful next action.
-- Never use urgency, blame, jokes, exclamation marks, or vague success messages for operational work.
-- Format dates, times, currencies, percentages, and time zones explicitly when ambiguity is possible.
-- Keep labels stable across screens. A customer, appointment, transaction, or salon should not change names based on the component displaying it.
+For a ZIP export, keep account and month visible. Once the archive is ready, **Save ZIP again** reuses it and **Create a new ZIP** requests a fresh export. Explain that the browser may still need Save confirmation.
 
-## Components
+## Interaction
 
-### Navigation
+### Rows and return navigation
 
-Navigation should make location, scope, and access obvious. Show the current section with a restrained accent treatment and a readable label. Keep global navigation stable across authenticated work. Admin-only destinations should be clearly separated from everyday operations without looking forbidden or alarming.
+Use [the shared row behavior](apps/web/src/lib/clickable-row.ts) and a real primary link. An assigned document opens its file from the row. An unassigned document opens matching, while its filename still opens the file.
 
-### Buttons and actions
+- On a fine pointer with hover, tint the row with `--subtle`. Underline the targeted link. Keep secondary actions transparent until the operator interacts with them.
+- On touch, show a temporary `--hover` press state. Clear it when the gesture ends or becomes a scroll. Long presses, text selection and copying must leave the user in place.
+- Preserve Cmd/Ctrl-click, middle-click and the link context menu. Nested links, buttons and menus handle their own actions.
+- Use Tab to reach controls, Up and Down to move between navigable rows, and Enter to open the focused destination. Scroll the focused row into view. Use a 2px focus outline, inset on rows.
+- Back follows the actual origin. Opening a customer from an appointment returns to that appointment. Opening a customer from filtered page five restores the query, page, scroll position and originating row. Use a brief 1.8s return highlight, with a static cue for reduced motion.
 
-Use one primary action per context. Secondary actions are quiet and bordered; tertiary actions are text or icon actions with accessible labels. Destructive actions use the danger semantic treatment and require confirmation when the consequence is irreversible or difficult to recover.
+### Forms and dialogs
 
-Buttons must have a visible focus state, a disabled state that remains legible, and a pending state that prevents duplicate submission while explaining what is happening. Do not use a filled primary button for every action.
+Use UI SDK controls and the shared [field](apps/web/src/routes/-components/form-field.tsx) and [action](apps/web/src/routes/-components/form-actions.tsx) components. Use visible labels, full-width editing fields and a minimum field height of 36px or the current control size, whichever is larger.
 
-### Inputs and forms
+**Start time** combines one 24-hour input with **Pick time**. Accept `1015` or `10:15`. The popover offers quarter-hour slots, marks the selection and disables booked times with a strike-through. Preserve a valid manually entered time between slots.
 
-Every field has a visible label. Helper text explains format or consequence, not the obvious. Validation appears close to the field, persists until resolved, and does not rely on color alone. Preserve entered values when a submission fails. Group related fields, show requiredness consistently, and put the primary submit action at the end of the logical flow.
+Center standard dialogs at up to 440px wide, with 12px clearance on each viewport edge, 12px corners and internal scrolling for tall content. Put the title and close control at the top. Separate the footer with a rule and align Cancel before the primary action. Let actions wrap on small screens.
 
-Search should say what it searches. Filters should show current scope and offer a reset. Date and currency inputs must make format and unit clear.
+Explain validation beside the affected field. Preserve edits on failure, keep the error visible and allow retry. During submission, show progress and prevent duplicate submission or accidental dismissal. For destructive actions, name the affected record and explain what will remain.
 
-### Tables and lists
+### Loading, empty and error states
 
-Tables are analytical tools, not decoration. Use a clear header, stable column order, adequate row height, aligned numeric values, and restrained dividers. Keep the most decision-relevant columns visible first. Use row hover only as a cue, not as the sole indication that a row is interactive.
+Use [shared page states](apps/web/src/components/page-state.tsx) for initial loading, background updates, empty results and failures. Keep existing rows visible during refresh. Report a failed section where it belongs so other sections remain usable. Offer a specific recovery action, such as clearing filters or retrying the failed request.
 
-When a list has no results, distinguish “no records exist” from “filters hide records”. Preserve the user’s filter state during refresh. Show pagination or result count when the dataset is bounded or paged.
+Use dismissible notifications for brief outcomes. Replace repeated feedback about the same review action in place. Keep unrelated errors visible and avoid covering pagination or the active dialog.
 
-### Cards and summaries
+## Implementation and review
 
-Cards group a decision or related facts. A summary card should answer one question, name its time range, and expose the relevant detail path. Avoid grids of identical cards that force the user to compare isolated numbers. A chart must have a title, units, time scope, legible labels, and an accessible textual summary.
+Start with [shared tokens](packages/ui/src/styles/globals.css) and the [web stylesheet entry](apps/web/src/index.css). Import UI SDK behavior from the individual React component entries. Style the documented slots and state attributes. Keep common rules in [shell](apps/web/src/routes/-components/shell.css), [console](apps/web/src/routes/-components/console.css), [records](apps/web/src/routes/-components/records.css) and [forms](apps/web/src/routes/-components/forms.css). Keep page-specific rules beside the route.
 
-### Calendars and schedules
+Before shipping a change, check the following with representative data.
 
-Calendars prioritize time, ownership, and status. Make the current date and active range obvious. Appointment blocks should expose the minimum useful context and use semantic cues redundantly. Provide a list or detail path for users who cannot rely on spatial calendar scanning. Avoid letting color alone distinguish people, statuses, or appointment types.
-
-### Detail views and records
-
-A record page starts with identity, status, and the primary action, then presents facts in labeled groups. Keep immutable metadata distinct from editable fields. Surface related records through clear relationships rather than nested visual noise. Show last updated information and ownership where it affects trust.
-
-### Dialogs and drawers
-
-Use a dialog for a focused decision or short form; use a drawer when the user needs to retain context from the underlying list or calendar. The title states the task, the body explains only what is needed, and actions have a clear order. Do not put a complete multi-step workflow in a small dialog.
-
-### Feedback states
-
-- **Loading:** preserve layout and context; use reserved space or a quiet skeleton only when it improves orientation. Avoid replacing the whole page with a spinner.
-- **Saving:** show the affected action as pending and prevent duplicates. Confirm success near the action and, where useful, in the record status.
-- **Empty:** explain the scope, state the absence plainly, and provide one useful next step.
-- **Error:** identify the failed operation, preserve user input, offer retry or recovery, and provide a support path for persistent failures.
-- **Partial data:** label what is unavailable rather than presenting a misleading complete-looking surface.
-
-## Operational patterns
-
-### Dashboard
-
-Dashboards begin with scope and time range, then show the few signals needed to decide what to do next. Put comparisons and trends beside their definition. Use a short narrative summary only when it improves interpretation. Do not fill unused space with decorative charts or arbitrary KPI tiles.
-
-### List to detail
-
-Lists support scanning, filtering, selection, and a clear path to detail. Detail views preserve the originating context where possible and provide a clear return path. After create, update, or delete, show the resulting state and keep the user’s scope predictable.
-
-### Create and edit
-
-Create flows ask only for information needed to create a valid record. Edit flows distinguish fields that can change from system-managed facts. On success, show the created or updated record and its status. On failure, keep the form usable and explain the specific correction.
-
-### Financial and analytical work
-
-Amounts always include currency. Dates and ranges include enough context to avoid ambiguity. Positive/negative meaning is expressed with sign, label, and optionally semantic color. Never hide a rounding rule, calculation scope, import status, or reconciliation state behind a tooltip alone.
-
-### Permissions and administration
-
-Permission-sensitive actions explain why they are unavailable when that explanation is safe to show. Impersonation, deletion, assignment, and access changes are explicit, auditable, and reversible when possible. Avoid visual punishment for restricted actions; clarity is safer than mystery.
-
-## Accessibility & trust
-
-- Meet WCAG AA contrast for text, controls, focus indicators, and status labels.
-- Every interactive element works with keyboard navigation and has a visible focus state.
-- Do not rely on color, hover, animation, position, or icon shape alone to convey meaning.
-- Use semantic headings, labels, live announcements for important async outcomes, and descriptive accessible names for icon actions.
-- Preserve logical reading order on responsive layouts.
-- Keep touch targets large enough for reliable use and do not place destructive actions beside primary actions without separation.
-- Make timestamps, time zones, currencies, and decimal precision explicit where a wrong interpretation could cause harm.
-- Provide a path to recover from failed saves, failed imports, accidental changes, and interrupted workflows.
-
-## Do’s and Don’ts
-
-### Do
-
-- Do lead with the user’s current scope, task, and next decision.
-- Do use alignment, grouping, and typography to make data legible.
-- Do reserve accent color for meaningful emphasis.
-- Do make status, ownership, units, and timestamps explicit.
-- Do design loading, empty, partial, error, and success states with the same care as the default state.
-- Do make narrow layouts prioritize the most important task and information.
-
-### Don’t
-
-- Don’t default to a generic purple-gradient SaaS dashboard.
-- Don’t turn every section into a floating card or every metric into a giant number.
-- Don’t use bright color, dense borders, or animation to manufacture urgency.
-- Don’t hide essential financial or permission context in hover states or tooltips.
-- Don’t use color alone for statuses, chart series, validation, or ownership.
-- Don’t replace clear copy with clever labels, unexplained icons, or vague toasts.
-- Don’t add a new pattern when an existing pattern can express the task clearly.
-
-When a future feature introduces a genuinely new interaction, extend this document with the role, rationale, concrete tokens, accessibility behavior, and a short example before spreading the pattern across the product.
+- Expand and collapse the rail, then check the drawer and wrapping at 320px and 390px. Verify light, dark and automatic appearance.
+- Follow a filtered list into a record and back. Check keyboard focus, text selection, nested actions and touch scrolling.
+- Exercise loading, empty results, failed requests, retry and pending submissions. Check long labels, negative amounts and multiple currencies.
+- Confirm readable contrast, visible focus, meaningful accessible names and reduced-motion behavior.

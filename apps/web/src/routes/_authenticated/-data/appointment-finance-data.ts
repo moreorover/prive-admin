@@ -1,12 +1,12 @@
 import type { AppRouter } from "@prive-admin-tanstack/api/routers"
 import type { inferRouterOutputs } from "@trpc/server"
 
-import { z } from "zod"
+import { z } from "zod/mini"
 
+import { boundedPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
-const page = z.coerce.number().int().min(1).max(1000).default(1)
-const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const dateKey = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))
 function currentMonthRange() {
   const now = new Date()
   const year = now.getUTCFullYear()
@@ -20,11 +20,11 @@ function currentMonthRange() {
 
 export const financeSearchSchema = z
   .object({
-    from: dateKey.default(() => currentMonthRange().from),
-    to: dateKey.default(() => currentMonthRange().to),
-    personnelPage: page,
+    from: z._default(dateKey, () => currentMonthRange().from),
+    to: z._default(dateKey, () => currentMonthRange().to),
+    personnelPage: boundedPage,
   })
-  .refine(({ from, to }) => from <= to, { message: "The finance range must be ascending" })
+  .check(z.refine(({ from, to }) => from <= to, { error: "The finance range must be ascending" }))
 
 export type FinanceSearch = z.infer<typeof financeSearchSchema>
 type Reports = inferRouterOutputs<AppRouter>["reports"]

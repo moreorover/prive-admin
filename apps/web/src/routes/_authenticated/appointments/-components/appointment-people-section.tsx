@@ -1,89 +1,70 @@
-import { ActionIcon, Button, Card, Group, Menu, Stack, Text, Title } from "@mantine/core"
-import { IconCash, IconDots, IconUser, IconUsers } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
+import { Button } from "@ui-sdk/react/button"
 
-type Person = { personnelId: string; personnel: { name: string } }
-type Customer = { id: string; name: string }
+import { clickableRow } from "@/lib/clickable-row"
 
-export function AppointmentPeopleSection({
-  master,
-  personnel,
-  onChangeMaster,
-  onPickPersonnel,
-  onCreateTransaction,
+import type { Customer, DetailProps } from "./appointment-detail-page"
+export function CustomerLink({
+  customer,
+  appointmentId,
+  primary,
 }: {
-  master: Customer
-  personnel: Person[]
-  onChangeMaster: () => void
-  onPickPersonnel: () => void
-  onCreateTransaction: (customerId: string) => void
+  customer: Customer
+  appointmentId: string
+  primary?: boolean
 }) {
   return (
-    <Group grow align="flex-start">
-      <Card withBorder>
-        <Group justify="space-between" mb="sm">
-          <Title order={5}>Master</Title>
-          <Button variant="subtle" size="xs" leftSection={<IconUser size={12} />} onClick={onChangeMaster}>
-            Change
-          </Button>
-        </Group>
-        <PersonCard person={master} onCreateTransaction={onCreateTransaction} />
-      </Card>
-
-      <Card withBorder>
-        <Group justify="space-between" mb="sm">
-          <Title order={5}>Personnel</Title>
-          <Button variant="subtle" size="xs" leftSection={<IconUsers size={12} />} onClick={onPickPersonnel}>
-            Pick
-          </Button>
-        </Group>
-        {personnel.length > 0 ? (
-          <Stack gap="xs">
-            {personnel.map((person) => (
-              <PersonCard
-                key={person.personnelId}
-                person={{ id: person.personnelId, name: person.personnel.name }}
-                onCreateTransaction={onCreateTransaction}
-              />
-            ))}
-          </Stack>
-        ) : (
-          <Text size="sm" c="dimmed">
-            No personnel assigned.
-          </Text>
-        )}
-      </Card>
-    </Group>
+    <Link
+      data-row-action={primary ? "" : undefined}
+      to="/customers/$customerId/appointments"
+      params={{ customerId: customer.id }}
+      search={{ fromAppointment: appointmentId }}
+    >
+      {customer.name}
+    </Link>
   )
 }
-
-function PersonCard({ person, onCreateTransaction }: { person: Customer; onCreateTransaction: (id: string) => void }) {
+export function AppointmentPeopleSection({
+  appointment: a,
+  onPanel,
+}: {
+  appointment: NonNullable<DetailProps["detailData"]["appointment"]>
+  onPanel: DetailProps["onPanel"]
+}) {
   return (
-    <Card withBorder padding="xs">
-      <Group justify="space-between" gap="xs">
-        <Group gap="xs">
-          <IconUser size={12} />
-          <Text
-            renderRoot={(props) => <Link to="/customers/$customerId" params={{ customerId: person.id }} {...props} />}
-            c="blue"
-            size="sm"
-          >
-            {person.name}
-          </Text>
-        </Group>
-        <Menu shadow="md" width={180} position="bottom-end">
-          <Menu.Target>
-            <ActionIcon variant="subtle" size="sm" aria-label="Person actions">
-              <IconDots size={14} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item leftSection={<IconCash size={14} />} onClick={() => onCreateTransaction(person.id)}>
-              New transaction
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </Group>
-    </Card>
+    <>
+      <div {...clickableRow} data-return-row="master">
+        <dt>Master</dt>
+        <dd>
+          <CustomerLink primary appointmentId={a.id} customer={a.master} />
+        </dd>
+        <dd>
+          <Button aria-label="Change master" onClick={() => onPanel({ kind: "master" })}>
+            Change
+          </Button>
+        </dd>
+      </div>
+      <div {...clickableRow} data-return-row="personnel">
+        <dt>Personnel</dt>
+        <dd className="visitPersonnel">
+          {a.personnel.length ? (
+            a.personnel.map((p) => (
+              <CustomerLink
+                appointmentId={a.id}
+                key={p.personnelId}
+                customer={{ id: p.personnelId, name: p.personnel.name }}
+              />
+            ))
+          ) : (
+            <span>Unassigned</span>
+          )}
+        </dd>
+        <dd>
+          <Button data-row-action="" aria-label="Manage personnel" onClick={() => onPanel({ kind: "people" })}>
+            Manage
+          </Button>
+        </dd>
+      </div>
+    </>
   )
 }

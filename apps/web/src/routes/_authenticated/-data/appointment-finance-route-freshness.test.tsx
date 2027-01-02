@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { MantineProvider } from "@mantine/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createMemoryHistory, createRootRouteWithContext, createRouter, RouterProvider } from "@tanstack/react-router"
 import { createRoot } from "react-dom/client"
@@ -56,9 +55,7 @@ it("replaces personnelPage after its mounted query refetches", async () => {
     await router.load()
     root.render(
       <QueryClientProvider client={client}>
-        <MantineProvider>
-          <RouterProvider router={router} />
-        </MantineProvider>
+        <RouterProvider router={router} />
       </QueryClientProvider>,
     )
     await vi.waitFor(() => expect(container.textContent).toContain("Avery"))

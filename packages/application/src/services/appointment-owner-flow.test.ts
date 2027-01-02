@@ -95,4 +95,21 @@ it("provisions the first master on a migrated database and reports the appointme
   expect(
     (await reports.monthlyAppointmentFinance.list({ year: received.createdAt.getUTCFullYear() })).items,
   ).toMatchObject(totals)
+
+  const period = { from: "2026-11-01", to: "2026-11-30" }
+  const payouts = await reports.personnelFinance.list(period)
+  const ledger = await transactions.list({ appointmentId })
+  const assignment = { appointmentId, personnelId: "assistant" }
+  await appointments.unlinkPersonnel(assignment)
+  expect((await appointments.get({ id: appointmentId })).personnel).toEqual([])
+  expect(await transactions.list({ appointmentId })).toEqual(ledger)
+  expect((await reports.appointmentFinance.get({ appointmentId })).totals).toMatchObject(totals)
+  expect(await reports.personnelFinance.list(period)).toEqual(payouts)
+  await expect(appointments.unlinkPersonnel(assignment)).rejects.toMatchObject({ code: "NOT_FOUND" })
+  await expect(
+    transactions.create({ appointmentId, customerId: "assistant", currency: "EUR", amount: -200 }),
+  ).rejects.toMatchObject({ code: "BAD_REQUEST" })
+  await appointments.linkPersonnel({ appointmentId, personnelIds: ["assistant"] })
+  expect((await appointments.get({ id: appointmentId })).personnel).toHaveLength(1)
+  expect(await transactions.list({ appointmentId })).toEqual(ledger)
 })

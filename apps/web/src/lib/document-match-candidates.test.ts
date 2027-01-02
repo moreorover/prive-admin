@@ -53,6 +53,14 @@ describe("document match candidates", () => {
     ).toEqual(["entry-2"])
   })
 
+  it("matches descriptions and decimal commas even when there is no counterparty name", () => {
+    const invoice = { ...candidates[0]!, counterpartyName: null, purpose: "Invoice AB-123", amount: 401 }
+    const filters = { legalEntityId: "", bankAccountId: "", date: "", counterparty: " ab-123 ", amount: "4,01" }
+    expect(filterDocumentMatchCandidates([...candidates, invoice], filters)).toEqual([invoice])
+    expect(filterDocumentMatchCandidates([invoice], { ...filters, amount: "4.01" })).toEqual([invoice])
+    expect(filterDocumentMatchCandidates([invoice], { ...filters, counterparty: "Other" })).toEqual([])
+  })
+
   it("derives bank account options from the selected legal entity", () => {
     expect(getDocumentMatchFilterOptions(candidates, "entity-1")).toEqual({
       legalEntities: [

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, like, lte, or } from "drizzle-orm"
+import { and, count, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm"
 
 import { db, type Db } from "../index"
 import { bankAccount } from "../schema/bank-account"
@@ -205,7 +205,8 @@ function buildSearchCondition(query: string) {
     bankStatementEntry.counterpartyBank,
     bankAccount.iban,
     bankAccount.bankName,
+    bankAccount.displayName,
   ]
   const patterns = bankStatementSearchPatterns(query).map((value) => `%${value.replace(/[\\%_]/g, "\\$&")}%`)
-  return or(...patterns.flatMap((pattern) => fields.map((field) => like(field, pattern))))!
+  return or(...patterns.flatMap((pattern) => fields.map((field) => sql`${field} like ${pattern} escape '\\'`)))!
 }

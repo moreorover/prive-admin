@@ -1,7 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
-
-import { AppointmentsLayout } from "./-components/route-page"
+import { createFileRoute, Outlet } from "@tanstack/react-router"
 
 export const Route = createFileRoute("/_authenticated/appointments")({
-  component: AppointmentsLayout,
+  component: Outlet,
 })

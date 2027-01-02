@@ -1,15 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
-import { z } from "zod"
+import { z } from "zod/mini"
 
-import { type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
+import { type HairAssignedRow } from "@/components/hair-assigned/row"
+import { optionalPage } from "@/routes/-data/search"
 import { trpc } from "@/utils/trpc"
 
+import { availableHairOrdersListQueryOptions } from "../../../appointments/-data/appointment-detail-data"
+
 export const HAIR_SALES_PAGE_SIZE = 25
-export const AVAILABLE_HAIR_ORDERS_PAGE_SIZE = 100
 
 export const searchSchema = z.object({
-  page: z.coerce.number().int().min(1).optional(),
-  search: z.string().optional(),
+  page: optionalPage,
+  search: z.optional(z.string()),
 })
 
 export function hairSalesQueryOptions(customerId: string, page: number, search: string) {
@@ -18,13 +20,6 @@ export function hairSalesQueryOptions(customerId: string, page: number, search: 
     page,
     pageSize: HAIR_SALES_PAGE_SIZE,
     search: search.trim() || undefined,
-  })
-}
-
-export function availableHairOrdersListQueryOptions() {
-  return trpc.hairOrders.list.queryOptions({
-    availability: "availableForAssignment",
-    pageSize: AVAILABLE_HAIR_ORDERS_PAGE_SIZE,
   })
 }
 
@@ -41,8 +36,13 @@ export function useHairSalesData({
 }) {
   const queryOptions = hairSalesQueryOptions(customerId, page, search)
   const availableHairOrdersQueryOptions = availableHairOrdersListQueryOptions()
-  const { data } = useQuery(queryOptions)
-  const { data: availableHairOrdersData, isLoading: availableHairOrdersLoading } = useQuery({
+  const entries = useQuery(queryOptions)
+  const { data } = entries
+  const {
+    data: availableHairOrdersData,
+    isError: ordersError,
+    isLoading: availableHairOrdersLoading,
+  } = useQuery({
     ...availableHairOrdersQueryOptions,
     enabled: availableHairOrdersEnabled,
   })
@@ -52,7 +52,9 @@ export function useHairSalesData({
   const clampedPage = Math.min(page, totalPages)
 
   return {
-    availableHairOrders: availableHairOrdersData?.items ?? [],
+    entries,
+    ordersError,
+    availableHairOrders: availableHairOrdersData ?? [],
     availableHairOrdersLoading,
     availableHairOrdersQueryOptions,
     hairAssigned,

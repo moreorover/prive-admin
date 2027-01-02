@@ -3,20 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Privé salon workspace for scheduling appointments, managing clients, and tracking orders and payments." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      @import "./src/index.css";
+    </style>
     <title>Privé</title>
-    <script>
+    <script data-session="/api/auth/get-session">
       ;(function () {
         try {
-          var scheme = window.localStorage.getItem("mantine-color-scheme-value") || "auto"
+          if (location.pathname !== "/") {
+            var session = document.createElement("link")
+            session.rel = "preload"
+            session.as = "fetch"
+            session.crossOrigin = "use-credentials"
+            session.href = document.currentScript.dataset.session
+            document.head.appendChild(session)
+          }
+          var scheme = window.localStorage.getItem("prive-color-scheme") || "auto"
           var resolved =
             scheme === "auto"
               ? window.matchMedia("(prefers-color-scheme: dark)").matches
                 ? "dark"
                 : "light"
               : scheme
-          document.documentElement.dataset.mantineColorScheme = resolved
+          document.documentElement.dataset.colorScheme = resolved
         } catch (_) {
-          document.documentElement.dataset.mantineColorScheme = "light"
+          document.documentElement.dataset.colorScheme = "light"
         }
       })()
     </script>

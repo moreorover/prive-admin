@@ -8,6 +8,7 @@ import {
   bankTransactionsOptionsQueryOptions,
   bankTransactionsQueryOptions,
   bankTransactionsSearchSchema,
+  normalizeBankTransactionsPage,
 } from "./bank-transactions-data"
 
 const search = bankTransactionsSearchSchema.parse({
@@ -66,6 +67,31 @@ describe("bank transactions route owner", () => {
     expect(fetch.mock.calls[0]?.[0].queryKey).toEqual(["bank-transactions", "filter-options"])
     expect(client.getQueryData(renderedOptions.queryKey)?.page).toBe(3)
     client.clear()
+  })
+
+  it("starts unfiltered entries and attachment counts in the same tick as filter options", async () => {
+    const client = createClient()
+    const deps = bankTransactionsSearchSchema.parse({})
+    const list = bankTransactionsQueryOptions(deps)
+    client.setQueryData(list.queryKey, { items: [], totalCount: 0, page: 1, pageSize: 10 })
+    const ensure = vi.spyOn(client, "ensureQueryData")
+    const loading = load(client, deps)
+    expect(ensure.mock.calls.map(([options]) => options.queryKey)).toEqual([
+      list.queryKey,
+      trpc.bankStatementAttachments.counts.queryKey(),
+    ])
+    await loading
+    client.clear()
+  })
+
+  it.each([
+    [23, 3],
+    [21, 3],
+    [20, 2],
+    [0, 1],
+  ])("retains filters and moves only if the page disappears at %i entries", (totalCount, page) => {
+    const current = { ...search, ignored: true, internal: "external" as const }
+    expect(normalizeBankTransactionsPage(current, { totalCount, pageSize: 10 })).toEqual({ ...current, page })
   })
 
   it("redirects incompatible direct links before requesting any transaction data", async () => {

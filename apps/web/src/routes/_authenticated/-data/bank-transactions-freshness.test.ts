@@ -7,7 +7,10 @@ import { trpc } from "@/utils/trpc"
 
 import { Route } from "../bank-transactions"
 import { useUpdateLegalEntityAction } from "../legal-entities/$legalEntityId/-actions/legal-entity-actions"
-import { useBankAccountActions } from "../legal-entities/$legalEntityId/bank-accounts/-actions/bank-account-actions"
+import {
+  useBankAccountActions,
+  useBankStatementEntryActions,
+} from "../legal-entities/$legalEntityId/bank-accounts/-actions/bank-account-actions"
 import {
   bankTransactionsOptionsQueryOptions,
   bankTransactionsQueryOptions,
@@ -42,26 +45,18 @@ const newAccount = { ...account, id: "account-2", displayName: "New account", ib
 
 function seed(client: QueryClient, updatedAt = Date.now()) {
   client.setQueryData(
-    trpc.legalEntities.list.queryKey({ page: 1, pageSize: 100 }),
+    trpc.legalEntities.list.queryKey({ page: 1, pageSize: 100, includeBankAccounts: true }),
     {
-      items: [entity],
+      items: [{ ...entity, bankAccounts: [account] }],
       totalCount: 1,
       page: 1,
       pageSize: 100,
     },
     { updatedAt },
   )
-  client.setQueryData(
-    trpc.legalEntities.get.queryKey({ id: entity.id }),
-    {
-      ...entity,
-      bankAccounts: [account],
-    },
-    { updatedAt },
-  )
 }
 
-function serveUpdatedResources() {
+function serveUpdatedResources(currentEntity = renamedEntity) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
@@ -75,10 +70,12 @@ function serveUpdatedResources() {
               data = {}
               break
             case "legalEntities.list":
-              data = { items: [renamedEntity], totalCount: 1, page: 1, pageSize: 100 }
-              break
-            case "legalEntities.get":
-              data = { ...renamedEntity, bankAccounts: [renamedAccount, newAccount] }
+              data = {
+                items: [{ ...currentEntity, bankAccounts: [renamedAccount, newAccount] }],
+                totalCount: 1,
+                page: 1,
+                pageSize: 100,
+              }
               break
             case "bankAccounts.create":
               data = newAccount
@@ -166,7 +163,7 @@ describe("bank transaction filter option freshness", () => {
       client.setQueryData(options.queryKey, { entities: [entity], accounts: [account] })
       const observer = new QueryObserver(client, options)
       const unsubscribe = observer.subscribe(() => {})
-      serveUpdatedResources()
+      serveUpdatedResources(operation === "rename entity" ? renamedEntity : entity)
       try {
         if (operation === "rename entity") {
           const action = renderHook(client, () => useUpdateLegalEntityAction({ legalEntityId: entity.id }))
@@ -190,4 +187,21 @@ describe("bank transaction filter option freshness", () => {
       }
     },
   )
+})
+
+it.each(["ignore", "undo", "setInternal"] as const)("drops stale inactive pages after %s", async (action) => {
+  const client = new QueryClient()
+  const pending = bankTransactionsQueryOptions({ page: 2 }).queryKey
+  const ignored = bankTransactionsQueryOptions({ page: 1, ignored: true }).queryKey
+  client.setQueryData(pending, { items: [], totalCount: 10, page: 2, pageSize: 10 })
+  client.setQueryData(ignored, { items: [], totalCount: 0, page: 1, pageSize: 10 })
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([{ result: { data: { id: "row" } } }])),
+  )
+  const actions = renderHook(client, () => useBankStatementEntryActions({}))
+  await actions[action].mutateAsync({ id: "row", isInternal: true })
+  expect(client.getQueryState(pending)).toBeUndefined()
+  expect(client.getQueryState(ignored)).toBeUndefined()
+  client.clear()
 })

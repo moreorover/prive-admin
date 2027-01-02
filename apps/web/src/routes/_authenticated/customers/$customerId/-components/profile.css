@@ -1,0 +1,137 @@
+.desk .directory .customerProfile {
+  & .customerActions,
+  & aside a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  & [data-slot="tabs-list"] {
+    justify-content: flex-start;
+  }
+  & .customerTools {
+    font-weight: 400;
+    margin: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .customerHistory {
+    min-width: 0;
+  }
+  & .customerSearch {
+    min-width: 0;
+  }
+  & .records {
+    border: 0;
+    border-radius: 0;
+  }
+  & .detailLine {
+    padding-inline: 12px;
+    border-radius: 0;
+  }
+  & .entry .note {
+    white-space: pre-wrap;
+  }
+  & .directoryPages {
+    padding: 12px 12px;
+    margin: 0;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+  }
+  & .visitHistory {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  & .visitHistory :is(th, td) {
+    padding: 10px;
+    text-align: start;
+  }
+  & .visitHistory th {
+    font-weight: 550;
+  }
+  & .visitHistory thead th {
+    background: var(--subtle);
+    font-size: 12px;
+    padding-block: 8px;
+  }
+  & .visitHistory tr > :first-child {
+    padding-inline-start: 12px;
+    width: calc(154px + 12px);
+  }
+  & .visitHistory tr > :last-child {
+    width: calc(106px + 12px);
+    padding-inline-end: 12px;
+  }
+  & .visitHistory tbody tr {
+    border-top: 1px solid var(--line);
+  }
+  & .visitHistory a {
+    color: var(--ink);
+  }
+  & .visitHistory svg {
+    position: absolute;
+    inset-inline-end: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+  }
+}
+@container schedule (max-width:600px) {
+  .desk .directory .customerProfile {
+    & .customerActions button {
+      font-size: 12px;
+      padding-inline: 8px;
+    }
+    & .customerTools {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px;
+    }
+    & .customerTools button {
+      font-size: 12px;
+      padding-inline: 8px;
+    }
+    & .visitHistory thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & .visitHistory :is(tbody, tr),
+    & .visitHistory {
+      display: block;
+    }
+    & .visitHistory tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      padding: 10px calc(12px + 22px) 10px 12px;
+      gap: 4px;
+    }
+    & .visitHistory tr > :is(th, td):nth-child(n) {
+      width: auto;
+      padding: 0;
+    }
+    & .visitHistory tbody th {
+      grid-area: 1/1/2/-1;
+    }
+    & .visitHistory td {
+      font-size: 12px;
+    }
+  }
+}
+
+@container schedule (max-width:380px) {
+  .desk .directory .customerProfile {
+    & .customerTools {
+      grid-template-columns: 1fr;
+    }
+    & .customerTools button {
+      justify-self: start;
+    }
+  }
+}

@@ -1,7 +1,7 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { type HairAssignedRow } from "@/components/hair-assigned/hair-assigned-table"
+import { type HairAssignedRow } from "@/components/hair-assigned/row"
 import { trpc } from "@/utils/trpc"
 
 type QueryInvalidation = { queryKey: QueryKey }
@@ -28,6 +28,7 @@ export function useHairAssignmentActions({
   const invalidateRelatedQueries = (hairOrderId?: string | null) => {
     for (const key of invalidateKeys) queryClient.invalidateQueries(key)
     queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.list.queryKey() })
+    queryClient.invalidateQueries({ queryKey: trpc.customers.hairAssigned.list.queryKey() })
     queryClient.invalidateQueries({ queryKey: trpc.hairOrders.list.queryKey() })
     queryClient.invalidateQueries({ queryKey: trpc.dashboard.hairAssignedStats.queryKey() })
     queryClient.invalidateQueries({ queryKey: trpc.dashboard.hairAssignedThroughSaleStats.queryKey() })
@@ -48,7 +49,8 @@ export function useHairAssignmentActions({
 
   const updateHairAssigned = useMutation({
     ...trpc.hairAssigned.update.mutationOptions(),
-    onSuccess: () => {
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: trpc.hairAssigned.get.queryKey({ id }) })
       invalidateRelatedQueries(selectedEditItem?.hairOrder?.id)
       onUpdated?.()
       notifications.show({ color: "green", message: "Hair assigned updated" })
@@ -58,7 +60,8 @@ export function useHairAssignmentActions({
 
   const deleteHairAssigned = useMutation({
     ...trpc.hairAssigned.delete.mutationOptions(),
-    onSuccess: () => {
+    onSuccess: (_, { id }) => {
+      queryClient.removeQueries({ queryKey: trpc.hairAssigned.get.queryKey({ id }) })
       invalidateRelatedQueries(selectedDeleteItem?.hairOrder?.id)
       onDeleted?.()
       notifications.show({ color: "green", message: "Hair assigned deleted" })

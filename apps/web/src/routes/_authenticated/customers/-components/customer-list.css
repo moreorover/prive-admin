@@ -1,0 +1,109 @@
+.desk .directory .customerList {
+  & h1 span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: normal;
+    margin-inline-start: 4px;
+  }
+  & .customerSearch {
+    min-width: 0;
+    max-width: 380px;
+  }
+  & .directoryPages {
+    flex-wrap: wrap;
+  }
+  & .customerTable {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: start;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(th, td) {
+    padding: 10px;
+    text-align: start;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  & th {
+    padding-inline-start: var(--gutter);
+    font-weight: 550;
+  }
+  & thead th {
+    font-size: 12px;
+    background: var(--subtle);
+    border-top: 1px solid var(--line);
+    padding-block: 8px;
+  }
+  & thead th:nth-child(2) {
+    width: 30%;
+    padding-inline-start: 10px;
+  }
+  & tr > :last-child {
+    width: calc(140px + var(--gutter));
+    padding-inline: 10px calc(var(--gutter) + 32px);
+    text-align: end;
+  }
+  & th a {
+    color: var(--ink);
+  }
+  & th svg {
+    position: absolute;
+    inset-inline-end: var(--gutter);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      color: var(--accent);
+      text-underline-offset: 3px;
+    }
+  }
+}
+@container schedule (max-width:660px) {
+  .desk .directory .customerList {
+    & .customerSearch {
+      order: 3;
+      flex-basis: 100%;
+      max-width: none;
+    }
+    & .directoryBar button {
+      white-space: nowrap;
+    }
+    & thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & :is(table, tbody) {
+      display: block;
+    }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 3px 8px;
+      padding: 10px calc(var(--gutter) + 22px) 10px var(--gutter);
+      border-top: 1px solid var(--line);
+    }
+    & tbody :is(th, td, td:last-child) {
+      padding: 0;
+      width: auto;
+      border: 0;
+    }
+    & tbody th {
+      grid-column: 1/-1;
+      font-size: 14px;
+    }
+    & td:last-child {
+      font-size: 12px;
+    }
+    & tbody {
+      border-bottom: 1px solid var(--line);
+    }
+  }
+}

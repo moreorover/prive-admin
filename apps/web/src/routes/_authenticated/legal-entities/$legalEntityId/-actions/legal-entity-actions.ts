@@ -1,4 +1,4 @@
-import { notifications } from "@mantine/notifications"
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { bankTransactionsOptionsQueryOptions } from "@/routes/_authenticated/-data/bank-transactions-data"
@@ -21,6 +21,11 @@ export function useUpdateLegalEntityAction({
       await queryClient.invalidateQueries({ queryKey: trpc.legalEntities.list.queryKey() })
       await queryClient.invalidateQueries({ queryKey: legalEntityQueryOptions.queryKey })
       await queryClient.invalidateQueries({ queryKey: bankTransactionsOptionsQueryOptions(queryClient).queryKey })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: trpc.bankAccounts.get.queryKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.bankStatementEntries.list.queryKey() }),
+      ])
       onUpdated?.()
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),

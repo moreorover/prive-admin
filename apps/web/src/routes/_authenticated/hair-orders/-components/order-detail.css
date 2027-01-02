@@ -1,0 +1,184 @@
+.desk .directory .orderDetail {
+  & .orderIdentity,
+  & .orderViews,
+  & .allocationActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .orderIdentity {
+    flex-wrap: wrap;
+  }
+  & .orderFacts + .orderFacts {
+    margin-top: 16px;
+  }
+  & .orderStock {
+    max-width: 360px;
+    margin-block: 8px;
+  }
+  & .orderFacts button {
+    margin-top: 8px;
+  }
+  & [role="status"] {
+    color: var(--warning);
+    margin: 0;
+    font-size: 12px;
+  }
+  & .orderViews {
+    padding: 8px 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+  & [data-slot="tabs-list"] {
+    border: 0;
+  }
+  & [role="tab"] span {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  & article {
+    padding: 12px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .note {
+    white-space: pre-wrap;
+    margin-bottom: 4px;
+  }
+  & .allocationTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .allocationTable :is(th, td) {
+    padding: 9px 8px;
+    text-align: end;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+  }
+  & .allocationTable tr > :first-child {
+    padding-inline-start: 12px;
+    text-align: start;
+  }
+  & .allocationTable tr > :last-child {
+    padding-inline-end: 12px;
+  }
+  & .allocationTable thead th {
+    color: var(--muted);
+    background: var(--subtle);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  & .saleClient {
+    width: 100%;
+    min-width: 132px;
+  }
+  & .saleClient > a {
+    font-weight: 550;
+  }
+  & .saleClient small {
+    display: block;
+  }
+  & .allocationTable td {
+    white-space: nowrap;
+    min-width: 76px;
+  }
+  & .allocationTable td small {
+    display: none;
+  }
+  & .allocationTable td:nth-child(4) {
+    font-weight: 600;
+  }
+  & .allocationActions {
+    justify-content: end;
+    gap: 2px;
+  }
+  & .allocationActions button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .allocationActions button:hover {
+      color: var(--accent);
+    }
+  }
+  & [data-loss="true"] {
+    color: var(--negative);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .allocationActions button:last-child:hover {
+      color: var(--negative);
+    }
+  }
+}
+@container schedule (max-width:620px) {
+  .desk .directory .orderDetail {
+    & .orderViews {
+      gap: 4px;
+    }
+    & .orderViews button {
+      font-size: 12px;
+      padding-inline: 5px;
+    }
+    & .allocationTable thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .allocationTable,
+    & .allocationTable tbody {
+      display: block;
+    }
+    & .allocationTable tbody tr {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: 8px 4px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    & .allocationTable tbody tr > :nth-child(n) {
+      text-align: start;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+      white-space: normal;
+    }
+    & .saleClient {
+      grid-area: 1/1/2/4;
+    }
+    & .allocationTable td:last-child {
+      grid-area: 1/4/2/5;
+    }
+    & .allocationTable td small {
+      display: block;
+    }
+    & .allocationActions button {
+      min-width: 32px;
+    }
+  }
+}
+@container schedule (max-width:420px) {
+  .desk .directory .orderDetail {
+    & .saleClient {
+      width: calc(100% - 10px);
+    }
+    & .orderViews {
+      padding-inline: 10px;
+    }
+    & [data-slot="tabs-list"] {
+      gap: 2px;
+    }
+    & [role="tab"] {
+      gap: 4px;
+    }
+    & .allocationTable td {
+      font-size: 12px;
+    }
+  }
+}

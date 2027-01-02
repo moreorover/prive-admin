@@ -1,0 +1,145 @@
+.desk.access {
+  & header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    background: var(--subtle);
+  }
+  & a {
+    color: var(--accent);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      text-decoration: underline;
+    }
+  }
+  & header a:first-child {
+    margin-inline-end: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 21px;
+    letter-spacing: -0.05em;
+  }
+  & header b {
+    color: var(--ink);
+  }
+  & .accessCard {
+    width: min(100% - 2 * var(--gutter), 356px);
+    margin: clamp(28px, 10dvh, 110px) auto;
+    padding: 0 0 42px;
+  }
+  & .accessCard > h1 {
+    margin-bottom: 20px;
+  }
+  & .accessCard .opStack {
+    gap: 14px;
+  }
+  & .accessCard .opStack > button {
+    min-height: max(var(--control-size), 38px);
+  }
+  & .accessCard .opStack > button + span {
+    margin-top: -8px;
+  }
+  & .authDivider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .authDivider::before,
+  & .authDivider::after {
+    content: "";
+    height: 1px;
+    background: var(--line);
+    flex: 1;
+  }
+  & input[autocomplete="one-time-code"] {
+    font: 600 20px var(--clock-font);
+    letter-spacing: 0.28em;
+    text-align: center;
+    min-height: 44px;
+  }
+  & .welcome {
+    width: min(100% - 2 * var(--gutter), 900px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px 64px;
+    align-items: start;
+    padding-block: clamp(36px, 12dvh, 120px);
+  }
+  & .welcome h1 {
+    font-size: clamp(26px, 4vw, 36px);
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+  }
+  & .welcome p {
+    margin-block: 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  & .member {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-size);
+    padding: 6px 12px;
+    border-radius: var(--control-radius);
+    background: var(--solid);
+    color: white;
+    margin-top: 8px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .member:hover {
+      background: var(--solid-hover);
+      text-decoration: none;
+    }
+  }
+  & dl {
+    margin: 0;
+  }
+  & dl div {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  & dl div:last-child {
+    border-bottom: 0;
+  }
+  & dl div:first-child {
+    padding-top: 0;
+  }
+  & dt {
+    font-weight: 600;
+  }
+  & dd {
+    color: var(--muted);
+    margin: 3px 0 0;
+  }
+  & #contact {
+    grid-column: 1/-1;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  & #contact h2 {
+    font-size: 15px;
+  }
+  & #contact p {
+    font-size: 13px;
+    margin: 4px 0 16px;
+  }
+  & nav {
+    display: flex;
+    gap: 16px;
+  }
+}
+@container schedule (max-width:660px) {
+  .desk.access .welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-top: 32px;
+  }
+}

@@ -1,32 +1,18 @@
-import { QRCode } from "@gfazioli/mantine-qr-code"
-import {
-  Alert,
-  Avatar,
-  Badge,
-  Button,
-  Checkbox,
-  Container,
-  Center,
-  Group,
-  Loader,
-  Modal,
-  NativeSelect,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core"
-import { useForm } from "@mantine/form"
-import { notifications } from "@mantine/notifications"
-import { IconAlertCircle, IconDeviceLaptop, IconDeviceMobile } from "@tabler/icons-react"
-import { useState } from "react"
+import { IconDeviceLaptop, IconDeviceMobile } from "@tabler/icons-react"
+import { Button } from "@ui-sdk/react/button"
+import { Suspense, useState } from "react"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import Loader2 from "@/components/loader"
-import { PageHeader } from "@/components/page-header"
-import { Section } from "@/components/section"
-import { authClient } from "@/lib/auth-client"
-import { CURRENCY_OPTIONS, type Currency } from "@/lib/currency"
+import type { Currency } from "@/lib/currency"
+
+import Loader from "@/components/loader"
+import { EmptyState, LoadError } from "@/components/page-state"
+import { useFormRequest } from "@/lib/use-form-request"
+import { HeadingBar, Panel } from "@/routes/-components/console-layout"
+
+import type { PasswordChange } from "./change-password-modal"
+
+import { Sheet, EditUserModal, ChangePasswordModal, TwoFactorModal } from "./profile-dialogs"
+import "./account.css"
 
 type ParsedUA = { isMobile: boolean; os: string; browser: string }
 
@@ -75,9 +61,34 @@ type CurrentSession = {
   session: { id: string }
 }
 
+type LoadState = "pending" | "error" | "success"
+
+function sectionMessage(status: LoadState, name: string, retry: () => void) {
+  if (status === "pending") return <Loader compact label={`Loading ${name}…`} />
+  if (status === "error")
+    return (
+      <LoadError compact onRetry={retry} retryLabel={`Retry ${name}`}>
+        Could not load {name}.
+      </LoadError>
+    )
+  return null
+}
+
 export function ProfilePage({
+  pwOpen,
+  setPwOpen,
+  verifyPending,
+  passwordPending,
+  onVerifyEmail,
+  onPassword,
   current,
   isPending,
+  onSignOut,
+  onRetryProfile,
+  onRetrySection,
+  sessionsStatus,
+  passkeysStatus,
+  settingsStatus,
   sessions,
   passkeys,
   preferredCurrency,
@@ -98,8 +109,20 @@ export function ProfilePage({
   onVerifyTwoFactor,
   onCloseTwoFactorSetup,
 }: {
+  pwOpen: boolean
+  setPwOpen: (v: boolean) => void
+  verifyPending: boolean
+  passwordPending: boolean
+  onVerifyEmail: () => void
+  onPassword: PasswordChange
   current: CurrentSession | null | undefined
   isPending: boolean
+  onRetryProfile?: () => void
+  onRetrySection?: (section: "currency" | "passkeys" | "sessions") => void
+  onSignOut?: () => void
+  sessionsStatus: LoadState | "sign-in"
+  passkeysStatus: LoadState
+  settingsStatus: LoadState
   sessions: ProfileSession[]
   passkeys: ProfilePasskey[]
   preferredCurrency: string
@@ -117,429 +140,255 @@ export function ProfilePage({
   twoFactorPending: boolean
   twoFactorSetup: { totpURI: string; backupCodes: string[] } | null
   onEnableTwoFactor: (password: string) => Promise<void>
-  onVerifyTwoFactor: (code: string) => Promise<void>
+  onVerifyTwoFactor: (code: string) => Promise<boolean>
   onCloseTwoFactorSetup: () => void
 }) {
   const [editOpen, setEditOpen] = useState(false)
-  const [pwOpen, setPwOpen] = useState(false)
-  const [verifyPending, setVerifyPending] = useState(false)
   const [twoFactorOpen, setTwoFactorOpen] = useState(false)
+  const revoke = useFormRequest()
   const [passkeyToRevoke, setPasskeyToRevoke] = useState<ProfilePasskey | null>(null)
 
-  if (isPending || !current) {
-    return <Loader2 />
-  }
+  if (isPending) return <Loader label="Loading profile…" />
+  if (!current) return <LoadError onRetry={onRetryProfile}>Could not load profile.</LoadError>
 
   const user = current.user
   const currentSessionId = current.session.id
 
   return (
-    <Container size="md">
-      <BreadcrumbItem label="Profile" order={10} />
-      <PageHeader title="Profile" description="Manage account details, passkeys, password, and active sessions." />
-      <Stack>
-        <Section
-          title="Account"
-          description="Your display name, email and preferred currency."
-          actions={
-            <Group gap="xs">
-              <Button variant="default" size="sm" onClick={() => setEditOpen(true)}>
+    <div className="opScreen recordPage">
+      <HeadingBar title="Profile" />
+      <div className="accountDesk">
+        <div className="accountSummary">
+          <div className="opStack">
+            <h2>Account</h2>{" "}
+            <div className="identity">
+              <b className="opAvatar">{user.name.slice(0, 1)}</b>
+              <div className="opStack opTight">
+                <span className="opBold">{user.name}</span>
+                <span className="opMuted">{user.email}</span>
+                <div className="opMuted">
+                  {sectionMessage(settingsStatus, "currency", () => onRetrySection?.("currency")) ?? (
+                    <>Preferred currency: {preferredCurrency}</>
+                  )}
+                </div>
+                <div className="opRow">
+                  <span className="opMuted">Two-factor authentication:</span>
+                  <span className="opBadge">{twoFactorEnabled ? "Enabled" : "Not enabled"}</span>
+                </div>
+              </div>
+            </div>
+            <div className="opRow">
+              <Button className="primary" disabled={settingsStatus !== "success"} onClick={() => setEditOpen(true)}>
                 Edit
               </Button>
-              <Button variant="default" size="sm" onClick={() => setPwOpen(true)}>
-                Change password
-              </Button>
-              {!twoFactorEnabled && (
-                <Button variant="default" size="sm" onClick={() => setTwoFactorOpen(true)}>
-                  Enable 2FA
+              <Button onClick={() => setPwOpen(true)}>Change password</Button>
+              {!twoFactorEnabled && <Button onClick={() => setTwoFactorOpen(true)}>Enable 2FA</Button>}
+            </div>
+          </div>
+
+          {!user.emailVerified && (
+            <div role="alert" className="opAlert">
+              <strong>Verify your email address</strong>
+              <div className="opStack">
+                <span>
+                  Please verify your email address. Check your inbox for the verification email. If you haven&rsquo;t
+                  received it, click below to resend.
+                </span>
+                <Button
+                  onClick={onVerifyEmail}
+                  disabled={verifyPending}
+                  aria-busy={verifyPending}
+                  className="danger"
+                  data-agent-confirm="Confirm action"
+                >
+                  Resend verification email
                 </Button>
-              )}
-            </Group>
-          }
-        >
-          <Group gap="md">
-            <Avatar name={user.name} color="initials" size="lg" />
-            <Stack gap={2}>
-              <Text fz="sm" fw={500}>
-                {user.name}
-              </Text>
-              <Text fz="sm" c="dimmed">
-                {user.email}
-              </Text>
-              <Text fz="xs" c="dimmed">
-                Preferred currency: {preferredCurrency}
-              </Text>
-              <Group gap="xs">
-                <Text fz="xs" c="dimmed">
-                  Two-factor authentication:
-                </Text>
-                <Badge size="xs" color={twoFactorEnabled ? "green" : "gray"} variant="light">
-                  {twoFactorEnabled ? "Enabled" : "Not enabled"}
-                </Badge>
-              </Group>
-            </Stack>
-          </Group>
-        </Section>
-
-        {!user.emailVerified && (
-          <Alert variant="light" color="red" title="Verify your email address" icon={<IconAlertCircle size={16} />}>
-            <Stack>
-              <Text size="sm">
-                Please verify your email address. Check your inbox for the verification email. If you haven&rsquo;t
-                received it, click below to resend.
-              </Text>
-              <Button
-                variant="outline"
-                color="red"
-                loading={verifyPending}
-                onClick={async () => {
-                  setVerifyPending(true)
-                  try {
-                    await authClient.sendVerificationEmail(
-                      { email: user.email },
-                      {
-                        onError: (error) => {
-                          notifications.show({ color: "red", message: error.error.message })
-                        },
-                        onSuccess: () => {
-                          notifications.show({ color: "green", message: "Verification email sent" })
-                        },
-                      },
-                    )
-                  } finally {
-                    setVerifyPending(false)
-                  }
-                }}
-              >
-                Resend verification email
+              </div>
+            </div>
+          )}
+        </div>
+        <div>
+          <Panel
+            title="Passkeys"
+            description="Use biometrics, a device PIN, or a security key to sign in without your password."
+            actions={
+              <Button onClick={onAddPasskey} disabled={passkeyPending} aria-busy={passkeyPending}>
+                Add passkey
               </Button>
-            </Stack>
-          </Alert>
-        )}
-
-        <Section
-          title="Passkeys"
-          description="Use biometrics, a device PIN, or a security key to sign in without your password."
-          actions={
-            <Button variant="default" size="sm" loading={passkeyPending} onClick={onAddPasskey}>
-              Add passkey
-            </Button>
-          }
-        >
-          {passkeys.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              No passkeys registered yet.
-            </Text>
-          ) : (
-            <Stack gap="sm">
-              {passkeys.map((passkey) => (
-                <Group key={passkey.id} justify="space-between">
-                  <Stack gap={0}>
-                    <Text size="sm" fw={500}>
-                      {passkey.name === user.email ? "Privé passkey" : passkey.name || "Passkey"}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {passkey.deviceType}
-                      {passkey.backedUp ? " · Backed up" : ""}
-                    </Text>
-                  </Stack>
-                  <Group gap="xs">
-                    <Badge variant="light">Registered</Badge>
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      color="red"
-                      loading={revokingPasskeyId === passkey.id}
-                      disabled={revokingPasskeyId !== undefined}
-                      onClick={() => setPasskeyToRevoke(passkey)}
-                    >
-                      Revoke
-                    </Button>
-                  </Group>
-                </Group>
+            }
+          >
+            {sectionMessage(passkeysStatus, "passkeys", () => onRetrySection?.("passkeys")) ??
+              (passkeys.length === 0 ? (
+                <EmptyState compact>No passkeys registered yet.</EmptyState>
+              ) : (
+                <div className="opStack">
+                  {passkeys.map((passkey) => (
+                    <div key={passkey.id} className="opBetween">
+                      <div className="opStack opTight">
+                        <span className="opBold">
+                          {passkey.name === user.email ? "Privé passkey" : passkey.name || "Passkey"}
+                        </span>
+                        <span className="opMuted">
+                          {passkey.deviceType}
+                          {passkey.backedUp ? " · Backed up" : ""}
+                        </span>
+                      </div>
+                      <div className="opRow">
+                        <span className="opBadge">Registered</span>
+                        <Button
+                          onClick={() => {
+                            revoke.reset()
+                            setPasskeyToRevoke(passkey)
+                          }}
+                          disabled={revokingPasskeyId === passkey.id || revokingPasskeyId !== undefined}
+                          aria-busy={revokingPasskeyId === passkey.id}
+                          className="danger"
+                          data-agent-confirm="Confirm action"
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               ))}
-            </Stack>
-          )}
-        </Section>
+          </Panel>
 
-        <Section title="Active sessions" description="Devices currently signed in to your account.">
-          {sessions.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              No active sessions.
-            </Text>
-          ) : (
-            <Stack gap="xs">
-              {sessions.flatMap((s) => {
-                if (!s.userAgent) return []
-                const ua = parseUA(s.userAgent)
-                const isCurrent = s.id === currentSessionId
-                return [
-                  <Group key={s.id} gap="xs">
-                    {ua.isMobile ? <IconDeviceMobile size={16} /> : <IconDeviceLaptop size={16} />}
-                    <Stack gap={0} style={{ flex: 1 }}>
-                      <Text size="sm">
-                        {s.ipAddress && `${s.ipAddress}, `}
-                        {ua.os}, {ua.browser}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        Signed in: {formatSessionDate(s.createdAt)} · Last active: {formatSessionDate(s.updatedAt)} ·
-                        Expires: {formatSessionDate(s.expiresAt)}
-                      </Text>
-                    </Stack>
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      color="red"
-                      disabled={revokePending && terminatingId === s.id}
-                      onClick={async () => {
-                        onTerminatingIdChange(s.id)
-                        await onRevokeSession(s.token)
-                      }}
-                    >
-                      {revokePending && terminatingId === s.id ? (
-                        <Loader size={14} />
-                      ) : isCurrent ? (
-                        "Sign out"
-                      ) : (
-                        "Terminate"
-                      )}
-                    </Button>
-                  </Group>,
-                ]
-              })}
-            </Stack>
-          )}
-        </Section>
-      </Stack>
+          <Panel title="Active sessions" description="Devices currently signed in to your account.">
+            {sessionMessage(sessionsStatus, () => onRetrySection?.("sessions"), onSignOut) ??
+              (sessions.length === 0 ? (
+                <EmptyState compact>No active sessions.</EmptyState>
+              ) : (
+                <div className="opStack">
+                  {sessions.map((s) => {
+                    const ua = parseUA(s.userAgent ?? "")
+                    const isCurrent = s.id === currentSessionId
+                    return (
+                      <div key={s.id} className="sessionRow">
+                        {ua.isMobile ? <IconDeviceMobile size={16} /> : <IconDeviceLaptop size={16} />}
+                        <div className="opStack opTight">
+                          <span>
+                            {s.ipAddress && `${s.ipAddress}, `}
+                            {s.userAgent ? `${ua.os}, ${ua.browser}` : "Unknown device"}{" "}
+                            {isCurrent && <span className="opBadge">This session</span>}
+                          </span>
+                          <span className="opMuted">
+                            Signed in: {formatSessionDate(s.createdAt)} · Last active: {formatSessionDate(s.updatedAt)}{" "}
+                            · Expires: {formatSessionDate(s.expiresAt)}
+                          </span>
+                        </div>
+                        <Button
+                          onClick={async () => {
+                            onTerminatingIdChange(s.id)
+                            await onRevokeSession(s.token)
+                          }}
+                          disabled={revokePending && terminatingId === s.id}
+                          className="danger"
+                          data-agent-confirm="Confirm action"
+                        >
+                          {revokePending && terminatingId === s.id ? (
+                            <span role="status">Loading…</span>
+                          ) : isCurrent ? (
+                            "Sign out"
+                          ) : (
+                            "Terminate"
+                          )}
+                        </Button>
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
+          </Panel>
+        </div>
+      </div>
 
-      <EditUserModal
-        key={preferredCurrency}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        initialName={user.name}
-        initialCurrency={preferredCurrency}
-        submitting={updateProfilePending}
-        onUpdate={async (values) => {
-          await onUpdateProfile(values)
-          setEditOpen(false)
-        }}
-      />
-      <ChangePasswordModal open={pwOpen} onOpenChange={setPwOpen} />
-      <Modal opened={passkeyToRevoke !== null} onClose={() => setPasskeyToRevoke(null)} title="Revoke passkey">
-        <Stack>
-          <Text size="sm">
-            This will remove this passkey from your account. You will no longer be able to use it to sign in.
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setPasskeyToRevoke(null)}>
-              Cancel
-            </Button>
-            <Button
-              color="red"
-              loading={revokingPasskeyId === passkeyToRevoke?.id}
-              onClick={async () => {
-                if (!passkeyToRevoke) return
-                await onRevokePasskey(passkeyToRevoke.id)
-                setPasskeyToRevoke(null)
-              }}
-            >
-              Revoke passkey
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-      <TwoFactorModal
-        open={twoFactorOpen}
-        onOpenChange={(open) => {
-          setTwoFactorOpen(open)
-          if (!open) onCloseTwoFactorSetup()
-        }}
-        setup={twoFactorSetup}
-        submitting={twoFactorPending}
-        onEnable={onEnableTwoFactor}
-        onVerify={onVerifyTwoFactor}
-      />
-    </Container>
+      <Suspense fallback={<Loader />}>
+        {editOpen && (
+          <EditUserModal
+            key={preferredCurrency + String(editOpen)}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            initialName={user.name}
+            initialCurrency={preferredCurrency}
+            submitting={updateProfilePending}
+            onUpdate={async (values) => {
+              await onUpdateProfile(values)
+              setEditOpen(false)
+            }}
+          />
+        )}
+        {pwOpen && (
+          <ChangePasswordModal
+            open={pwOpen}
+            onOpenChange={setPwOpen}
+            submitting={passwordPending}
+            handleSubmit={onPassword}
+          />
+        )}
+        {passkeyToRevoke && (
+          <Sheet
+            pending={revokingPasskeyId === passkeyToRevoke.id}
+            title="Revoke passkey"
+            error={revoke.error}
+            opened
+            onClose={() => setPasskeyToRevoke(null)}
+          >
+            <div className="opStack">
+              <span>
+                This will remove this passkey from your account. You will no longer be able to use it to sign in.
+              </span>
+              <div className="opEnd">
+                <Button disabled={revokingPasskeyId === passkeyToRevoke.id} onClick={() => setPasskeyToRevoke(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={async () => {
+                    await revoke.run(
+                      () => onRevokePasskey(passkeyToRevoke.id),
+                      () => setPasskeyToRevoke(null),
+                    )
+                  }}
+                  disabled={revokingPasskeyId === passkeyToRevoke.id}
+                  aria-busy={revokingPasskeyId === passkeyToRevoke.id}
+                  className="danger"
+                  data-agent-confirm="Confirm action"
+                >
+                  Revoke passkey
+                </Button>
+              </div>
+            </div>
+          </Sheet>
+        )}
+        {twoFactorOpen && (
+          <TwoFactorModal
+            key={String(twoFactorOpen)}
+            open={twoFactorOpen}
+            onOpenChange={(open) => {
+              setTwoFactorOpen(open)
+              if (!open) onCloseTwoFactorSetup()
+            }}
+            setup={twoFactorSetup}
+            submitting={twoFactorPending}
+            onEnable={onEnableTwoFactor}
+            onVerify={onVerifyTwoFactor}
+          />
+        )}
+      </Suspense>
+    </div>
   )
 }
 
-function TwoFactorModal({
-  open,
-  onOpenChange,
-  setup,
-  submitting,
-  onEnable,
-  onVerify,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  setup: { totpURI: string; backupCodes: string[] } | null
-  submitting: boolean
-  onEnable: (password: string) => Promise<void>
-  onVerify: (code: string) => Promise<void>
-}) {
-  const [password, setPassword] = useState("")
-  const [code, setCode] = useState("")
-  const [verifying, setVerifying] = useState(false)
-
-  const verify = async () => {
-    setVerifying(true)
-    void onVerify(code)
-      .then(() => onOpenChange(false))
-      .catch((error) => {
-        notifications.show({ color: "red", message: error instanceof Error ? error.message : "Invalid code" })
-      })
-      .finally(() => setVerifying(false))
-  }
-
+function sessionMessage(status: LoadState | "sign-in", retry: () => void, onSignOut?: () => void) {
+  if (status !== "sign-in") return sectionMessage(status, "sessions", retry)
   return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Enable two-factor authentication">
-      {setup ? (
-        <Stack>
-          <Text size="sm">Scan this QR code with your authenticator app:</Text>
-          <Center>
-            <QRCode value={setup.totpURI} size="lg" errorCorrectionLevel="H" />
-          </Center>
-          <Text size="sm">Or copy the setup URI manually:</Text>
-          <TextInput value={setup.totpURI} readOnly />
-          <Text size="sm" fw={600}>
-            Save these backup codes securely:
-          </Text>
-          <Text component="pre" size="sm">
-            {setup.backupCodes.join("\n")}
-          </Text>
-          <TextInput
-            label="Authenticator code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(event) => setCode(event.currentTarget.value)}
-          />
-          <Button loading={verifying} disabled={!/^\d{6}$/.test(code)} onClick={verify}>
-            Verify and enable
-          </Button>
-        </Stack>
-      ) : (
-        <Stack>
-          <Text size="sm">Confirm your password to generate a TOTP authenticator setup.</Text>
-          <PasswordInput
-            label="Current password"
-            name="current-password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.currentTarget.value)}
-            autoFocus
-          />
-          <Button loading={submitting} disabled={!password} onClick={() => onEnable(password)}>
-            Generate setup
-          </Button>
-        </Stack>
+    <div className="pageState" data-compact="" role="status">
+      <span>Sign out and sign back in to view active sessions.</span>
+      {onSignOut && (
+        <Button onClick={onSignOut} data-agent-confirm="Sign out">
+          Sign out
+        </Button>
       )}
-    </Modal>
-  )
-}
-
-type EditUserModalProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  initialName: string
-  initialCurrency: string
-  submitting: boolean
-  onUpdate: (values: { name: string; preferredCurrency: Currency }) => Promise<void>
-}
-
-function EditUserModal({ open, onOpenChange, initialName, initialCurrency, submitting, onUpdate }: EditUserModalProps) {
-  const safeInitialCurrency: Currency = initialCurrency === "GBP" || initialCurrency === "EUR" ? initialCurrency : "EUR"
-  const form = useForm({ initialValues: { name: initialName, preferredCurrency: safeInitialCurrency } })
-
-  const handleSubmit = async (values: { name: string; preferredCurrency: Currency }) => {
-    await onUpdate(values)
-  }
-
-  return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Edit user">
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <TextInput label="Full Name" required {...form.getInputProps("name")} />
-          <NativeSelect
-            label="Preferred Currency"
-            data={CURRENCY_OPTIONS}
-            {...form.getInputProps("preferredCurrency")}
-          />
-          <Button type="submit" loading={submitting}>
-            Update
-          </Button>
-        </Stack>
-      </form>
-    </Modal>
-  )
-}
-
-type ChangePasswordModalProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
-
-function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalProps) {
-  const [submitting, setSubmitting] = useState(false)
-  const form = useForm({
-    initialValues: { currentPassword: "", password: "", confirmPassword: "", signOut: true },
-    validate: {
-      password: (v) => (v.length < 8 ? "Password must be at least 8 characters" : null),
-      confirmPassword: (v, values) => (v !== values.password ? "Passwords do not match" : null),
-    },
-  })
-
-  const handleSubmit = async (values: typeof form.values) => {
-    setSubmitting(true)
-    try {
-      await authClient.changePassword({
-        newPassword: values.password,
-        currentPassword: values.currentPassword,
-        revokeOtherSessions: values.signOut,
-        fetchOptions: {
-          onSuccess: () => {
-            notifications.show({ color: "green", message: "Password changed" })
-            onOpenChange(false)
-          },
-          onError: (error) => {
-            notifications.show({ color: "red", message: error.error.message })
-          },
-        },
-      })
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <Modal opened={open} onClose={() => onOpenChange(false)} title="Change password">
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <PasswordInput
-            label="Current Password"
-            required
-            autoComplete="current-password"
-            {...form.getInputProps("currentPassword")}
-          />
-          <PasswordInput
-            label="New Password"
-            required
-            autoComplete="new-password"
-            {...form.getInputProps("password")}
-          />
-          <PasswordInput
-            label="Confirm Password"
-            required
-            autoComplete="new-password"
-            {...form.getInputProps("confirmPassword")}
-          />
-          <Checkbox label="Sign out other sessions" {...form.getInputProps("signOut", { type: "checkbox" })} />
-          <Button type="submit" loading={submitting}>
-            Update
-          </Button>
-        </Stack>
-      </form>
-    </Modal>
+    </div>
   )
 }

@@ -1,31 +1,27 @@
-import { Card, Stack, Text, Title } from "@mantine/core"
+import dayjs from "dayjs"
 
-import { ClientDate } from "@/components/client-date"
-
+import { EmptyState } from "@/components/page-state"
 type Note = { id: string; note: string; createdAt: string | Date; createdBy?: { name: string } | null }
-
 export function AppointmentNotesCard({ notes }: { notes: Note[] }) {
   return (
-    <Card withBorder>
-      <Title order={5} mb="sm">
-        Notes
-      </Title>
-      {notes.length > 0 ? (
-        <Stack gap="xs">
-          {notes.map((note) => (
-            <Card key={note.id} withBorder padding="sm">
-              <Text size="sm">{note.note}</Text>
-              <Text size="xs" c="dimmed" mt={4}>
-                {note.createdBy?.name ?? "Unknown"} · <ClientDate date={note.createdAt} />
-              </Text>
-            </Card>
-          ))}
-        </Stack>
+    <article>
+      <div className="detailLine">
+        <h2>Notes</h2>
+      </div>
+      {notes.length ? (
+        notes.map((n) => (
+          <div key={n.id} className="detailLine">
+            <div>
+              <div className="note">{n.note}</div>
+              <small>
+                {n.createdBy?.name ?? "Unknown"} · {dayjs(n.createdAt).format("D MMM YYYY, HH:mm")}
+              </small>
+            </div>
+          </div>
+        ))
       ) : (
-        <Text size="sm" c="dimmed">
-          No notes.
-        </Text>
+        <EmptyState compact>No notes.</EmptyState>
       )}
-    </Card>
+    </article>
   )
 }

@@ -1,0 +1,65 @@
+.desk {
+  & .timePicker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 8px;
+  }
+  & .timePicker > [data-slot="popover-trigger"] {
+    grid-area: 2/2;
+  }
+  & .timePicker [data-slot="field"] {
+    grid-area: 1/1/4/2;
+    grid-template-rows: subgrid;
+    row-gap: 4px;
+    min-width: 0;
+  }
+  & .timePicker :is(input, [data-slot="popover-trigger"]) {
+    min-height: max(36px, var(--control-size));
+    font-variant-numeric: tabular-nums;
+  }
+  & .slots {
+    --grid-height: clamp(98px, calc(var(--available-height, 350px) - 96px), 258px);
+    width: min(312px, 94vw);
+    max-height: min(350px, var(--available-height));
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 8px 26px #142e3638;
+  }
+  & .slots p {
+    margin: 4px 0 10px;
+  }
+  & .slots .slotGrid {
+    position: relative;
+    overflow: auto;
+    overscroll-behavior: contain;
+    max-height: var(--grid-height);
+    padding: 4px;
+    margin: -4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  & .slots button[data-custom] {
+    grid-column: 1/-1;
+  }
+  & .slots button {
+    padding: 4px;
+    min-height: max(39px, var(--control-size));
+    font-variant-numeric: tabular-nums;
+  }
+  & .slots button[aria-pressed="true"] {
+    background: var(--solid);
+    color: white;
+  }
+  & .slots button:disabled {
+    background: var(--subtle);
+    color: var(--muted);
+    text-decoration: line-through;
+    cursor: default;
+  }
+}

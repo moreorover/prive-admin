@@ -1,0 +1,54 @@
+.desk .matchDesk {
+  overflow-wrap: anywhere;
+  & > div:first-child {
+    margin-bottom: 22px;
+  }
+  & .opGrid {
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    align-items: end;
+    gap: 8px;
+  }
+  & .matchRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px var(--gutter);
+    border-top: 1px solid var(--line);
+  }
+  & .matchRows {
+    border-bottom: 1px solid var(--line);
+  }
+}
+@container schedule (max-width:660px) {
+  .desk .matchDesk {
+    & .opGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .opGrid > :nth-child(3) {
+      grid-column: 1/-1;
+    }
+    & .matchRow {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 10px;
+      padding-inline: 0;
+    }
+    & .matchRow > div:first-child {
+      display: contents;
+      & > span {
+        grid-column: 1 / -1;
+      }
+    }
+    & .matchRow > strong {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+      text-align: end;
+    }
+  }
+}
+@container schedule (max-width: 370px) {
+  .desk .matchDesk .opGrid > :nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+}

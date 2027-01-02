@@ -10,8 +10,10 @@ import {
   getAppointment,
   linkPersonnelToAppointment,
   listAppointments,
+  unlinkPersonnelFromAppointment,
   updateAppointment,
 } from "./appointments"
+import { createTransaction } from "./transactions"
 
 vi.mock("../index", () => ({ db: {} }))
 
@@ -104,6 +106,17 @@ describe("appointment personnel persistence", () => {
   })
 
   afterEach(() => sqlite.close())
+  it("ends only the selected assignment, rejects a stale payout and allows reassignment", async () => {
+    const appointmentId = "appointment-1"
+    await linkPersonnelToAppointment(db(), { appointmentId, personnelIds: ["alice", "bob"] })
+    await unlinkPersonnelFromAppointment(db(), { appointmentId, personnelId: "alice" })
+    expect((await getAppointment(db(), appointmentId))?.personnel.map((p) => p.personnelId)).toEqual(["bob"])
+    expect(
+      await createTransaction(db(), { appointmentId, customerId: "alice", amount: -200, currency: "EUR" }),
+    ).toBeUndefined()
+    expect(await linkPersonnelToAppointment(db(), { appointmentId, personnelIds: ["alice", "bob"] })).toEqual([])
+    expect(await linkPersonnelToAppointment(db(), { appointmentId, personnelIds: ["alice"] })).toHaveLength(1)
+  })
 
   it("assigns six eligible people in one batch under D1 limits", async () => {
     const ids = Array.from({ length: 6 }, (_, i) => "staff-" + i)

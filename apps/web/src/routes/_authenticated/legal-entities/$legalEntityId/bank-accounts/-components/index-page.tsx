@@ -1,112 +1,75 @@
-import { Anchor, Button, Group, Table } from "@mantine/core"
+import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-import { Section } from "@/components/section"
-
-type BankAccount = {
-  id: string
-  displayName: string
-  iban: string
-  currency: string
-  bankName: string | null
-}
-
+import { EmptyState } from "@/components/page-state"
+import { clickableRow } from "@/lib/clickable-row"
+type BankAccount = { id: string; displayName: string; iban: string; currency: string; bankName: string | null }
 export function BankAccountsTab({
   legalEntityId,
   legalEntity,
 }: {
   legalEntityId: string
-  legalEntity: { bankAccounts: BankAccount[] } | undefined
+  legalEntity?: { bankAccounts: BankAccount[] }
 }) {
-  const bankAccounts = legalEntity?.bankAccounts ?? []
-
+  const accounts = legalEntity?.bankAccounts ?? []
   return (
     <>
-      <BreadcrumbItem label="Bank accounts" order={30} />
-      <Section
-        title="Bank accounts"
-        description="Accounts that feed bank-statement imports."
-        actions={
-          <Group>
-            <Button
-              size="sm"
-              variant="default"
-              renderRoot={(props) => (
-                <Link to="/bank-transactions" search={{ entityId: legalEntityId, page: 1 }} {...props} />
-              )}
-            >
-              Bank transactions
-            </Button>
-            <Button
-              size="sm"
-              variant="default"
-              renderRoot={(props) => (
-                <Link
-                  to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
-                  params={{ legalEntityId, bankAccountId: "new" }}
-                  {...props}
-                />
-              )}
-            >
-              New bank account
-            </Button>
-          </Group>
-        }
-        padding={0}
-      >
-        <Table>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Name</Table.Th>
-              <Table.Th>IBAN</Table.Th>
-              <Table.Th>Currency</Table.Th>
-              <Table.Th>Bank</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {bankAccounts.map((a) => (
-              <Table.Tr key={a.id}>
-                <Table.Td>
-                  <Anchor
-                    renderRoot={(props) => (
-                      <Link
-                        to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
-                        params={{ legalEntityId, bankAccountId: a.id }}
-                        {...props}
-                      />
-                    )}
+      <div className="entityBar">
+        <h2>
+          Bank accounts <span>{accounts.length}</span>
+        </h2>
+        <Link to="/bank-transactions" search={{ entityId: legalEntityId, page: 1 }}>
+          Bank transactions
+        </Link>
+        <Link
+          className="entityAction"
+          to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
+          params={{ legalEntityId, bankAccountId: "new" }}
+        >
+          <IconPlus size={15} />
+          New bank account
+        </Link>
+      </div>
+      {accounts.length ? (
+        <table className="entityTable" aria-label="Bank accounts">
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">IBAN</th>
+              <th scope="col">Currency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {accounts.map((account) => (
+              <tr key={account.id} {...clickableRow} data-return-row={account.id}>
+                <th scope="row">
+                  <Link
+                    data-row-action=""
+                    className="accountName"
+                    to="/legal-entities/$legalEntityId/bank-accounts/$bankAccountId"
+                    params={{ legalEntityId, bankAccountId: account.id }}
                   >
-                    {a.displayName}
-                  </Anchor>
-                </Table.Td>
-                <Table.Td>
-                  <Anchor
-                    renderRoot={(props) => (
-                      <Link
-                        to="/bank-transactions"
-                        search={{ entityId: legalEntityId, bankAccountId: a.id, page: 1 }}
-                        {...props}
-                      />
-                    )}
+                    {account.displayName}
+                  </Link>
+                  <small>{account.bankName || "—"}</small>
+                </th>
+                <td>
+                  <Link
+                    to="/bank-transactions"
+                    search={{ entityId: legalEntityId, bankAccountId: account.id, page: 1 }}
+                    aria-label={"Transactions for " + account.iban}
                   >
-                    <code>{a.iban}</code>
-                  </Anchor>
-                </Table.Td>
-                <Table.Td>{a.currency}</Table.Td>
-                <Table.Td>{a.bankName ?? "—"}</Table.Td>
-              </Table.Tr>
+                    <code>{account.iban}</code>
+                  </Link>
+                </td>
+                <td>{account.currency}</td>
+              </tr>
             ))}
-            {legalEntity && bankAccounts.length === 0 && (
-              <Table.Tr>
-                <Table.Td colSpan={4} ta="center" c="dimmed">
-                  No bank accounts.
-                </Table.Td>
-              </Table.Tr>
-            )}
-          </Table.Tbody>
-        </Table>
-      </Section>
+          </tbody>
+        </table>
+      ) : (
+        <EmptyState>No bank accounts.</EmptyState>
+      )}
     </>
   )
 }

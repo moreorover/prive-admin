@@ -1,5 +1,7 @@
+import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
+import { useState } from "react"
 
 import { useBankAttachmentExport } from "../-actions/bank-attachment-export-actions"
 import { bankTransactionsOptionsQueryOptions } from "../-data/bank-transactions-data"
@@ -36,6 +38,8 @@ function RouteComponent() {
   const page = search.page ?? 1
   const documentsQuery = useQuery(documentsQueryOptions({ status, page }))
   const optionsQuery = useQuery(bankTransactionsOptionsQueryOptions(Route.useRouteContext().queryClient))
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const exportAction = useBankAttachmentExport()
   const { upload, unassign, remove } = useDocumentActions()
   const exportAccounts =
@@ -49,13 +53,28 @@ function RouteComponent() {
       status={status}
       page={page}
       documentsQuery={documentsQuery}
+      onRetry={() => void documentsQuery.refetch()}
       exportAction={exportAction}
       accounts={exportAccounts}
-      uploadDocument={upload}
+      deleting={deleting}
+      onDeleting={(id) => {
+        remove.reset()
+        setDeleting(id)
+      }}
+      removeError={remove.error?.message}
+      busy={busy}
+      uploadDocument={async (file) => {
+        setBusy(true)
+        await upload(file)
+          .catch((e) => {
+            notifications.show({ color: "red", message: (e as Error).message })
+          })
+          .finally(() => setBusy(false))
+      }}
       unassignPending={unassign.isPending}
       removePending={remove.isPending}
       onUnassign={(id) => unassign.mutate({ id })}
-      onRemove={(id) => remove.mutate({ id })}
+      onRemove={(id) => remove.mutate({ id }, { onSuccess: () => setDeleting(null) })}
       onStatusChange={(nextStatus) => navigate({ search: { page: 1, status: nextStatus }, replace: true })}
       onPageChange={(nextPage) => navigate({ search: { page: nextPage, status }, replace: true })}
     />

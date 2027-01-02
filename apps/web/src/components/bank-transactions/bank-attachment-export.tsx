@@ -1,18 +1,26 @@
-import { Button, Popover, Select, Stack, Text } from "@mantine/core"
-import { MonthPickerInput } from "@mantine/dates"
 import { IconDownload } from "@tabler/icons-react"
-import { useState } from "react"
+import { Button } from "@ui-sdk/react/button"
+import { DialogClose } from "@ui-sdk/react/dialog"
+import dayjs from "dayjs"
+import { useEffect, useRef, useState } from "react"
 
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
+import { Entry } from "@/routes/-components/console-fields"
+import { Sheet } from "@/routes/-components/console-sheet"
+import { Pick } from "@/routes/-components/select-field"
 
 export type ExportAccount = { id: string; displayName: string; iban: string; legalEntityName?: string | null }
 export type BankAttachmentExportProps = {
+  error?: string
+  archive?: { name: string; blob: Blob }
+  clearFeedback?: () => void
   accounts?: ExportAccount[]
   bankAccountId?: string
   pending: boolean
   onExport: (bankAccountId: string, month: Date) => void
 }
 type ExportFormProps = {
+  onSaveAgain?: () => void
   accounts: ExportAccount[]
   bankAccountId: string | null
   fixedAccount: boolean
@@ -28,6 +36,7 @@ export function BankAttachmentExportForm({
   fixedAccount,
   month,
   pending,
+  onSaveAgain,
   onAccountChange,
   onMonthChange,
   onExport,
@@ -38,13 +47,13 @@ export function BankAttachmentExportForm({
     !Number.isNaN(month.getTime()) &&
     !pending &&
     (fixedAccount || accounts.some((account) => account.id === bankAccountId))
+  function requestExport() {
+    if (canExport) onExport(bankAccountId!, month!)
+  }
   return (
-    <Stack gap="xs">
-      <Text fw={500} size="sm">
-        Download attachments as zip
-      </Text>
+    <div className="opStack exportFields">
       {!fixedAccount && (
-        <Select
+        <Pick
           label="Bank account"
           placeholder="Select an account"
           data={accounts.map((account) => ({
@@ -55,72 +64,109 @@ export function BankAttachmentExportForm({
               legalEntityName: account.legalEntityName,
             }),
           }))}
-          renderOption={({ option }) => {
-            const account = accounts.find((item) => item.id === option.value)
-            if (!account?.legalEntityName) return option.label
-
-            return (
-              <Stack gap={0}>
-                <Text size="sm">{account.legalEntityName}</Text>
-                <Text size="xs" c="dimmed">
-                  {account.iban}
-                </Text>
-              </Stack>
-            )
-          }}
           value={bankAccountId}
           onChange={onAccountChange}
           disabled={pending}
           searchable
-          comboboxProps={{ withinPortal: false }}
         />
       )}
-      <MonthPickerInput
+      <Entry
+        type="month"
+        error={!month ? "Choose a month." : undefined}
         label="Month"
-        value={month}
-        onChange={(value) => onMonthChange(value ? new Date(`${value}T00:00:00`) : null)}
+        value={month ? dayjs(month).format("YYYY-MM") : ""}
+        onChange={(v) => onMonthChange(v ? new Date(v + "-01T00:00:00") : null)}
         disabled={pending}
-        popoverProps={{ withinPortal: false }}
       />
-      <Button
-        leftSection={<IconDownload size={16} />}
-        disabled={!canExport}
-        loading={pending}
-        onClick={() => {
-          if (canExport) onExport(bankAccountId!, month!)
-        }}
-      >
-        Download zip
-      </Button>
-    </Stack>
+      {onSaveAgain && (
+        <div>
+          <p role="status">ZIP ready. Check Downloads or confirm the Save dialog.</p>
+          <Button className="opLink" disabled={!canExport} onClick={requestExport}>
+            Create a new ZIP
+          </Button>
+        </div>
+      )}
+      <footer>
+        <DialogClose disabled={pending}>Close</DialogClose>
+        <Button className="primary" disabled={!canExport} aria-busy={pending} onClick={onSaveAgain ?? requestExport}>
+          {pending ? "Downloading…" : onSaveAgain ? "Save ZIP again" : "Download ZIP"}
+        </Button>
+      </footer>
+    </div>
   )
 }
 
-export function BankAttachmentExport({ accounts = [], bankAccountId, pending, onExport }: BankAttachmentExportProps) {
+export function BankAttachmentExport({
+  error,
+  archive,
+  clearFeedback,
+  accounts = [],
+  bankAccountId,
+  pending,
+  onExport,
+}: BankAttachmentExportProps) {
+  const retry = useRef<() => void>(undefined)
+  useEffect(() => {
+    if (!archive) return
+    const link = document.createElement("a")
+    const url = URL.createObjectURL(archive.blob)
+    link.href = url
+    link.download = archive.name
+    retry.current = () => link.click()
+    link.click()
+    return () => {
+      retry.current = undefined
+      URL.revokeObjectURL(url)
+    }
+  }, [archive])
   const [pickedAccountId, setPickedAccountId] = useState<string | null>(null)
   const [month, setMonth] = useState<Date | null>(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
   })
+  const [open, setOpen] = useState(false)
   return (
-    <Popover position="bottom-end" withArrow shadow="md" width={300}>
-      <Popover.Target>
-        <Button variant="default" leftSection={<IconDownload size={16} />}>
-          Export attachments
-        </Button>
-      </Popover.Target>
-      <Popover.Dropdown>
+    <>
+      <Button
+        aria-label="Export attachments"
+        onClick={() => {
+          clearFeedback?.()
+          setOpen(true)
+        }}
+      >
+        <IconDownload size={16} />
+        <span>
+          Export<span className="exportSubject"> attachments</span>
+        </span>
+      </Button>
+      <Sheet
+        error={error}
+        title="Download attachments as ZIP"
+        opened={open}
+        onClose={() => {
+          clearFeedback?.()
+          setOpen(false)
+        }}
+        pending={pending}
+      >
         <BankAttachmentExportForm
+          onSaveAgain={archive ? () => retry.current?.() : undefined}
           accounts={accounts}
           bankAccountId={bankAccountId ?? pickedAccountId}
           fixedAccount={!!bankAccountId}
           month={month}
           pending={pending}
-          onAccountChange={setPickedAccountId}
-          onMonthChange={setMonth}
+          onAccountChange={(id) => {
+            clearFeedback?.()
+            setPickedAccountId(id)
+          }}
+          onMonthChange={(value) => {
+            clearFeedback?.()
+            setMonth(value)
+          }}
           onExport={onExport}
         />
-      </Popover.Dropdown>
-    </Popover>
+      </Sheet>
+    </>
   )
 }

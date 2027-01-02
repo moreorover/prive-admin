@@ -1,12 +1,5 @@
-import { Outlet } from "@tanstack/react-router"
-
-import { BreadcrumbItem } from "@/components/breadcrumbs"
-
-export function HairOrdersLayout() {
-  return (
-    <>
-      <BreadcrumbItem label="Hair orders" to="/hair-orders" order={10} />
-      <Outlet />
-    </>
-  )
+import { DirectoryLayout } from "../../-components/directory-layout"
+import "./orders.css"
+export function HairOrdersLayout({ isAdmin }: { isAdmin: boolean }) {
+  return <DirectoryLayout isAdmin={isAdmin} title="Hair orders" />
 }
