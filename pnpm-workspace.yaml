@@ -15,7 +15,7 @@ catalog:
   "@types/react-dom": 19.3.0
   better-auth: 1.7.32
   "@better-auth/passkey": 1.7.32
-  hono: 5.0.5
+  hono: 5.0.6
   react: 19.3.1
   react-dom: 19.3.1
   typescript: 7.1.2

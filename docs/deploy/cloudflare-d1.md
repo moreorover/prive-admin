@@ -2,9 +2,9 @@
 
 ## Resources
 
-- Unified production Worker: `prive-admin-web-prod`
-- Production D1 database: `prive-admin-prod`
-- Production R2 uploads bucket: `prive-admin-prod`
+- Parent Worker for production and PR previews: `prive-admin`
+- Production D1 database: `prive-admin`
+- Production R2 uploads bucket: `prive-admin`
 - Upload bucket binding: `UPLOADS_BUCKET`
 - Production SPA and API: `https://prive.salon`
 
@@ -17,7 +17,7 @@ the name and URL returned by Cloudflare against the PR configuration.
 Open **Actions → Cloudflare Production Release → Run workflow**
 and select `main`. Review the selected commit and any pending SQL before granting the single
 `cloudflare-prod` approval. For new SQL, follow the [D1 backup and compatibility checks](#production-d1-ownership)
-first. Both the active and incoming unified versions must support the new schema.
+first.
 
 The `cloudflare-prod` concurrency group serializes releases without interrupting an active job.
 
@@ -29,28 +29,20 @@ The `cloudflare-prod` concurrency group serializes releases without interrupting
 
 A failed migration stops deployment. Applied SQL remains in D1 if a later step fails.
 Inspect migration history and current traffic before retrying. If `main` advanced, dispatch a
-fresh release. Never automatically revert D1 as part of a Worker rollback.
+fresh release.
 
 After release, check the active commit tag and traffic in Workers deployments. Open
 `https://prive.salon/login` in a browser and run the [manual checks](#validation).
 GitHub runners can receive a managed challenge, so CI makes no live application requests.
-
-### Rollback
-
-Inspect current web traffic first. To roll back, select the
-previous healthy unified web version under Workers deployments, verify its D1 compatibility and promote it
-to 100%. Choose a version that serves both the client and API.
-Recheck login, client assets and API health after propagation. Hard-refresh stale tabs.
-Do not change D1 or R2 as part of a web rollback.
 
 ## Production D1 ownership
 
 Use the approved release workflow for production migrations. The migration and deployment
 steps receive only the Cloudflare account ID and API token.
 
-Before approving future SQL, review the exact pending files, check compatibility with the active and rollback versions,
-take a fresh backup and bookmark, and verify recovery. Treat applied SQL as immutable. Stop on any
-baseline mismatch. After a restore, verify the live state and reconcile the
+Before approving SQL, verify that both the active and incoming Worker versions support the new schema.
+Review the pending files, take a fresh backup and bookmark, and verify recovery.
+Treat applied SQL as immutable. Stop on any baseline mismatch. After a restore, verify the live state and reconcile the
 ledger before allowing any apply. A blank CLI ledger can cause replay of all historical SQL.
 
 ## D1 migrations
@@ -137,7 +129,7 @@ own approval before the workflow can access credentials or change preview data.
 
 [`cf previews deploy`](https://developers.cloudflare.com/cf/projects/#deploy-a-preview) builds the
 unified Worker in preview mode. The GitHub deployment links to
-`https://pr-<number>-prive-admin-web-prod.moreorover.workers.dev`. These URLs are public.
+`https://pr-<number>-prive-admin.moreorover.workers.dev`. These URLs are public.
 PR previews share the preview signing key. Each uses its own auth origin and session database.
 
 [Worker Previews](https://developers.cloudflare.com/workers/previews/) require separate bindings
