@@ -72,6 +72,7 @@
     min-width: 0;
   }
   & .attached {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -80,6 +81,14 @@
   & .attached a {
     flex: 1 1 124px;
     text-decoration: underline;
+  }
+  @container (width < 340px) {
+    & .attached a {
+      flex-basis: 100%;
+    }
+    & .attached button {
+      flex: 1;
+    }
   }
   & .removeFile {
     color: var(--negative);
