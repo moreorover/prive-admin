@@ -82,7 +82,7 @@ export function DocumentsPage({
   onRemove: (id: string) => void
   onStatusChange: (status: DocumentStatus) => void
   onPageChange: (page: number) => void
-  exportAction: Pick<BankAttachmentExportProps, "pending" | "onExport" | "error" | "clearError">
+  exportAction: Pick<BankAttachmentExportProps, "pending" | "onExport" | "error" | "clearFeedback" | "archive">
   accounts: ExportAccount[]
 }) {
   const [fileInputKey, setFileInputKey] = useState(0)

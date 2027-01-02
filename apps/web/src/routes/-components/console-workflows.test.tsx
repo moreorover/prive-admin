@@ -7,6 +7,7 @@ import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { it, expect, vi, afterEach } from "vite-plus/test"
 
+import { BankAttachmentExport } from "@/components/bank-transactions/bank-attachment-export"
 import {
   CashTransactionForm,
   type CashTransactionFormSubmit,
@@ -668,4 +669,42 @@ it("keeps cached appointments visible and removes the retry action while updatin
   expect(document.querySelector('[role="progressbar"]')?.textContent).toContain("Updating appointments")
   expect(document.body.textContent).toContain("Existing visit")
   expect(document.querySelector("button")).toBeNull()
+})
+
+it("clears export feedback when the selected month changes", async () => {
+  const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test")
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+  const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+  try {
+    function Export() {
+      const [downloaded, setDownloaded] = useState<string>()
+      return (
+        <BankAttachmentExport
+          bankAccountId="account"
+          pending={false}
+          onExport={() => setDownloaded("test.zip")}
+          archive={downloaded ? { name: downloaded, blob: new Blob(["zip"]) } : undefined}
+          clearFeedback={() => setDownloaded(undefined)}
+        />
+      )
+    }
+    const fill = render(<Export />)
+    click("Export attachments")
+    await fill("Month", "2026-05")
+    click("Download zip")
+    expect(document.body.textContent).toContain("ZIP ready")
+    expect(download).toHaveBeenCalledOnce()
+    click("Save ZIP again")
+    expect(download).toHaveBeenCalledTimes(2)
+    expect(create).toHaveBeenCalledOnce()
+    await fill("Month", "2026-06")
+    expect(revoke).toHaveBeenCalledWith("blob:test")
+    expect(document.body.textContent).not.toContain("ZIP ready")
+    click("Close")
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  } finally {
+    create.mockRestore()
+    revoke.mockRestore()
+    download.mockRestore()
+  }
 })

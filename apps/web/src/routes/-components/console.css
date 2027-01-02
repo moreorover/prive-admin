@@ -497,3 +497,9 @@
 .desk .directory .opScreen .documentAction button.danger {
   color: var(--negative);
 }
+
+.desk .opScreen .exportFields [data-slot="select-trigger"] span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}

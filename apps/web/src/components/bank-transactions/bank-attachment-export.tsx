@@ -2,7 +2,7 @@ import { IconDownload } from "@tabler/icons-react"
 import { Button } from "@ui-sdk/react/button"
 import { DialogClose } from "@ui-sdk/react/dialog"
 import dayjs from "dayjs"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
 import { Entry } from "@/routes/-components/console-fields"
@@ -12,7 +12,8 @@ import { Pick } from "@/routes/-components/select-field"
 export type ExportAccount = { id: string; displayName: string; iban: string; legalEntityName?: string | null }
 export type BankAttachmentExportProps = {
   error?: string
-  clearError?: () => void
+  archive?: { name: string; blob: Blob }
+  clearFeedback?: () => void
   accounts?: ExportAccount[]
   bankAccountId?: string
   pending: boolean
@@ -45,7 +46,7 @@ export function BankAttachmentExportForm({
     !pending &&
     (fixedAccount || accounts.some((account) => account.id === bankAccountId))
   return (
-    <div className="opStack">
+    <div className="opStack exportFields">
       {!fixedAccount && (
         <Pick
           label="Bank account"
@@ -73,7 +74,7 @@ export function BankAttachmentExportForm({
         disabled={pending}
       />
       <footer>
-        <DialogClose disabled={pending}>Cancel</DialogClose>
+        <DialogClose disabled={pending}>Close</DialogClose>
         <Button
           className="primary"
           disabled={!canExport}
@@ -91,12 +92,27 @@ export function BankAttachmentExportForm({
 
 export function BankAttachmentExport({
   error,
-  clearError,
+  archive,
+  clearFeedback,
   accounts = [],
   bankAccountId,
   pending,
   onExport,
 }: BankAttachmentExportProps) {
+  const retry = useRef<() => void>(undefined)
+  useEffect(() => {
+    if (!archive) return
+    const link = document.createElement("a")
+    const url = URL.createObjectURL(archive.blob)
+    link.href = url
+    link.download = archive.name
+    retry.current = () => link.click()
+    link.click()
+    return () => {
+      retry.current = undefined
+      URL.revokeObjectURL(url)
+    }
+  }, [archive])
   const [pickedAccountId, setPickedAccountId] = useState<string | null>(null)
   const [month, setMonth] = useState<Date | null>(() => {
     const now = new Date()
@@ -108,7 +124,7 @@ export function BankAttachmentExport({
       <Button
         aria-label="Export attachments"
         onClick={() => {
-          clearError?.()
+          clearFeedback?.()
           setOpen(true)
         }}
       >
@@ -121,17 +137,34 @@ export function BankAttachmentExport({
         error={error}
         title="Download attachments as ZIP"
         opened={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          clearFeedback?.()
+          setOpen(false)
+        }}
         pending={pending}
       >
+        {archive && (
+          <p role="status">
+            ZIP ready.{" "}
+            <Button className="opLink" onClick={() => retry.current?.()}>
+              Save ZIP again
+            </Button>
+          </p>
+        )}
         <BankAttachmentExportForm
           accounts={accounts}
           bankAccountId={bankAccountId ?? pickedAccountId}
           fixedAccount={!!bankAccountId}
           month={month}
           pending={pending}
-          onAccountChange={setPickedAccountId}
-          onMonthChange={setMonth}
+          onAccountChange={(id) => {
+            clearFeedback?.()
+            setPickedAccountId(id)
+          }}
+          onMonthChange={(value) => {
+            clearFeedback?.()
+            setMonth(value)
+          }}
           onExport={onExport}
         />
       </Sheet>

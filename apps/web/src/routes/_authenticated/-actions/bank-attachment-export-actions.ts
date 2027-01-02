@@ -1,52 +1,53 @@
-import { notifications } from "@prive-admin-tanstack/ui/notifications"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
-async function downloadAttachments(bankAccountId: string, month: Date) {
+async function downloadAttachments(bankAccountId: string, month: Date, signal: AbortSignal) {
   if (!bankAccountId.trim() || Number.isNaN(month.getTime())) {
     throw new Error("Select a bank account and month to export")
   }
   const year = month.getFullYear()
   const monthNumber = month.getMonth() + 1
   const params = new URLSearchParams({ bankAccountId, year: String(year), month: String(monthNumber) })
-  const response = await fetch(`/api/statement-attachments/export?${params}`, { credentials: "include" })
+  const response = await fetch(`/api/statement-attachments/export?${params}`, { credentials: "include", signal })
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string }
     throw new Error(body.error || `Export failed (${response.status})`)
   }
-  const blob = await response.blob()
-  const anchor = document.createElement("a")
-  const url = URL.createObjectURL(blob)
-  try {
-    anchor.href = url
-    anchor.download = `bank-statements-${year}-${String(monthNumber).padStart(2, "0")}.zip`
-    document.body.appendChild(anchor)
-    anchor.click()
-  } finally {
-    anchor.remove()
-    URL.revokeObjectURL(url)
+  if (response.headers.get("content-type")?.split(";")[0] !== "application/zip") {
+    throw new Error("The server did not return a ZIP. Please try again.")
   }
+  const blob = await response.blob().catch(() => {
+    throw new Error("The ZIP could not be completed. Check the documents and try again.")
+  })
+  signal.throwIfAborted()
+  return { name: `bank-statements-${year}-${String(monthNumber).padStart(2, "0")}.zip`, blob }
 }
 
 // Invoked by route owners; components only select the account/month and emit an event.
 export function useBankAttachmentExport() {
   const [error, setError] = useState<string>()
+  const [archive, setArchive] = useState<{ name: string; blob: Blob }>()
+  const inFlight = useRef<AbortController | null>(null)
+  useEffect(() => () => inFlight.current?.abort(), [])
+  const clearFeedback = () => {
+    setError(undefined)
+    setArchive(undefined)
+  }
   const [pending, setPending] = useState(false)
-  const inFlight = useRef(false)
   const onExport = async (bankAccountId: string, month: Date) => {
     if (inFlight.current) return
-    inFlight.current = true
-    setError(undefined)
+    inFlight.current = new AbortController()
+    clearFeedback()
     setPending(true)
-    await downloadAttachments(bankAccountId, month)
+    await downloadAttachments(bankAccountId, month, inFlight.current.signal)
+      .then(setArchive)
       .catch((error: unknown) => {
         const message = (error instanceof Error && error.message) || "Download failed. Please try again."
         setError(message)
-        notifications.show({ color: "red", message })
       })
       .finally(() => {
-        inFlight.current = false
+        inFlight.current = null
         setPending(false)
       })
   }
-  return { pending, onExport, error, clearError: () => setError(undefined) }
+  return { pending, onExport, error, archive, clearFeedback }
 }
