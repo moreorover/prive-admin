@@ -156,3 +156,21 @@
     }
   }
 }
+.desk .directory .bankDesk .ledgerAccountFilter small {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@container schedule (max-width: 440px) {
+  .desk .directory .bankDesk {
+    & .ledgerSearch,
+    & .ledgerAccountFilter {
+      grid-column: 1 / -1;
+    }
+    & .ledgerRange input {
+      padding-inline: 5px;
+      font-size: 14px;
+    }
+  }
+}

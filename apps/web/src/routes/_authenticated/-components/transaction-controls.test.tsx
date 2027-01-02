@@ -69,6 +69,29 @@ it("keeps the review queue when clearing search and transaction filters", async 
   expect(current.internal).toBeUndefined()
   expect(current.ignored).toBe(true)
 })
+it.each([
+  ["Main", "Main"],
+  ["LT1234567890", "Account"],
+])("identifies the selected account %s and its final digits without repeating the IBAN", (displayName, label) => {
+  render(
+    <TransactionFilters
+      values={{ page: 1, bankAccountIds: ["a"], from: "2026-12-01", to: "2026-12-07" }}
+      options={{ entities: [], accounts: [{ id: "a", legalEntityId: "e", displayName, iban: "LT1234567890" }] }}
+      onChange={() => {}}
+    />,
+  )
+  const trigger = document.querySelector('[aria-label="Bank accounts"]')
+  expect(trigger?.textContent).toContain(label)
+  expect(trigger?.textContent).toContain("7890")
+  expect(trigger?.textContent).not.toContain("LT1234567890")
+  expect(trigger?.getAttribute("title")).toContain("LT1234567890")
+  const labels = createAgent()
+    .snapshot()
+    .map((item) => item.label)
+  expect(labels).toContain("Bank accounts")
+  expect(labels).toContain("1–7 Dec 2026")
+})
+
 it.each(["Ignore", "Mark as internal", "Restore to pending"])("routes %s to the correct entry", (label) => {
   const review = reviewProps()
   render(

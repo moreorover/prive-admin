@@ -64,7 +64,7 @@ export function TransactionFilters({
             type="search"
             aria-label="Search transactions"
             placeholder="Search…"
-            title="Search counterparty, purpose, reference or bank"
+            title="Search counterparty, purpose, reference, account or bank"
             maxLength={120}
             name="q"
             value={values.q ?? ""}
@@ -145,7 +145,12 @@ export function TransactionFilters({
 function dateLabel({ from, to }: BankTransactionsSearch) {
   const start = from && dayjs(from).format("D MMM YYYY")
   const end = to && dayjs(to).format("D MMM YYYY")
-  if (start && end) return start + " – " + end
+  if (from && to) {
+    if (from === to) return start
+    if (from.slice(0, 7) === to.slice(0, 7)) return dayjs(from).format("D") + "–" + end
+    if (from.slice(0, 4) === to.slice(0, 4)) return dayjs(from).format("D MMM") + " – " + end
+    return start + " – " + end
+  }
   if (start) return "From " + start
   if (end) return "To " + end
   return "All dates"
@@ -154,7 +159,10 @@ function dateLabel({ from, to }: BankTransactionsSearch) {
 function AccountFilter({ options, values, onChange }: Parameters<typeof TransactionFilters>[0]) {
   const entities = new Map(options.entities.map((e) => [e.id, e.name]))
   const ids = values.bankAccountIds ?? (values.bankAccountId ? [values.bankAccountId] : [])
-  const selected = options.accounts.find((a) => a.id === ids[0])
+  const account = ids.length === 1 ? options.accounts.find((a) => a.id === ids[0]) : undefined
+  const label = account && formatBankAccountLabel(account)
+  const nickname = account && label !== account.iban.trim() ? account.displayName.trim() : "Account"
+  const fallback = entities.get(values.entityId ?? "") ?? (ids.length ? "Unknown account" : "All accounts")
   return (
     <Select<string, true>
       multiple
@@ -167,14 +175,9 @@ function AccountFilter({ options, values, onChange }: Parameters<typeof Transact
         })
       }
     >
-      <SelectTrigger aria-label="Bank accounts">
-        <span>
-          {ids.length > 1
-            ? ids.length + " accounts"
-            : (selected?.iban ??
-              entities.get(values.entityId ?? "") ??
-              (ids.length ? "Unknown account" : "All accounts"))}
-        </span>
+      <SelectTrigger aria-label="Bank accounts" className="ledgerAccountFilter" title={label}>
+        <span>{ids.length > 1 ? ids.length + " accounts" : account ? nickname : fallback}</span>
+        {account && <small>···· {account.iban.replace(/\s/g, "").slice(-4)}</small>}
         <IconChevronDown size={15} />
       </SelectTrigger>
       <SelectContent sideOffset={4} className="bankAccounts">
