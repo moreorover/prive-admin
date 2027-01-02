@@ -241,6 +241,18 @@ describe("bank statement entry listing", () => {
     expect(result.totalCount).toBe(ids.length)
   })
 
+  it.each(["%", "_", "\\"])("treats %s literally in a transaction search", async (query) => {
+    await database.insert(schema.bankStatementEntry).values({
+      ...statementEntryValue("literal"),
+      id: "literal",
+      bankAccountId: "account-1",
+      purpose: "payment " + query + " note",
+    })
+    const result = await listBankStatementEntries(database as never, { pageSize: 10, offset: 0, query })
+    expect(result.items.map((row) => row.id)).toEqual(["literal"])
+    expect(result.totalCount).toBe(1)
+  })
+
   it.each(["counterpartyName", "purpose", "docNumber", "externalRef", "counterpartyIban", "counterpartyBank"] as const)(
     "searches %s with case-insensitive partial matching",
     async (field) => {
@@ -258,9 +270,10 @@ describe("bank statement entry listing", () => {
   )
 
   it.each([
+    { query: "sAvInGs", ids: ["middle", "start-later"] },
     { query: "t22", ids: ["middle", "start-later"] },
     { query: "eDb", ids: ["start", "before"] },
-  ])("searches source account IBAN and bank name: $query", async ({ query, ids }) => {
+  ])("searches source account name, IBAN and bank name: $query", async ({ query, ids }) => {
     const result = await listBankStatementEntries(database as never, { pageSize: 10, offset: 0, query })
     expect(result.items.map((row) => row.id)).toEqual(ids)
     expect(result.totalCount).toBe(ids.length)
