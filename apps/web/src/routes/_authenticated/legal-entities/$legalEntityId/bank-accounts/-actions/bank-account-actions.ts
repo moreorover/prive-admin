@@ -57,7 +57,7 @@ export function useBankStatementEntryActions({
     ...trpc.bankStatementEntries.ignore.mutationOptions(),
     onSuccess: async () => {
       onStatusChanged?.()
-      notifications.show({ color: "yellow", message: "Marked as ignored" })
+      notifications.show({ id: "bank-review", color: "yellow", message: "Marked as ignored" })
       await invalidateEntries()
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
@@ -67,7 +67,7 @@ export function useBankStatementEntryActions({
     ...trpc.bankStatementEntries.undo.mutationOptions(),
     onSuccess: async () => {
       onStatusChanged?.()
-      notifications.show({ color: "green", message: "Restored to pending" })
+      notifications.show({ id: "bank-review", color: "green", message: "Restored to pending" })
       await invalidateEntries()
     },
     onError: (err) => notifications.show({ color: "red", message: err.message }),
@@ -77,7 +77,11 @@ export function useBankStatementEntryActions({
     ...trpc.bankStatementEntries.setInternal.mutationOptions(),
     onSuccess: async (_, values) => {
       onStatusChanged?.()
-      notifications.show({ color: "green", message: values.isInternal ? "Marked as internal" : "Unmarked as internal" })
+      notifications.show({
+        id: "bank-review",
+        color: "green",
+        message: values.isInternal ? "Marked as internal" : "Unmarked as internal",
+      })
       await Promise.all([
         invalidateEntries(),
         queryClient.invalidateQueries({ queryKey: trpc.reports.bankAccountMonthlyBreakdown.queryKey() }),
