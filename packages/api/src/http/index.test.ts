@@ -114,6 +114,20 @@ describe("file routes", () => {
     })
   })
 
+  it("offers a retry when a browser opens a missing attachment", async () => {
+    services.getBankStatementAttachmentPreviewResponse.mockRejectedValue(new Error("storage detail"))
+    const response = await apiRoutes.request("/statement-attachments/preview?id=missing", {
+      headers: { Accept: "text/html,application/xhtml+xml" },
+    })
+    expect(response.status).toBe(404)
+    expect(response.headers.get("content-type")).toContain("text/html")
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    const page = await response.text()
+    expect(page).toContain("Document unavailable")
+    expect(page).toContain("Try again")
+    expect(page).not.toContain("storage detail")
+  })
+
   it("passes the preview id and forwards the file response", async () => {
     services.getBankStatementAttachmentPreviewResponse.mockResolvedValue(
       new Response("pdf", { headers: { "Content-Type": "application/pdf" } }),
