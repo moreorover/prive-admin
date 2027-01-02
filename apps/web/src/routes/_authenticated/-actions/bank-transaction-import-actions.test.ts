@@ -25,7 +25,7 @@ function renderHook<T>(client: QueryClient, hook: () => T): T {
   renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(Probe)))
   return captured
 }
-function serve() {
+function serve(statementPreview = preview) {
   const calls: { procedure: string; input: unknown }[] = []
   vi.stubGlobal(
     "fetch",
@@ -38,7 +38,7 @@ function serve() {
           expect(init?.method).toBe("POST")
           expect(url.searchParams.has("input")).toBe(false)
           calls.push({ procedure, input: inputs[index] })
-          return { result: { data: procedure.endsWith("previewCsv") ? preview : result } }
+          return { result: { data: procedure.endsWith("previewCsv") ? statementPreview : result } }
         }),
       )
     }),
@@ -201,5 +201,16 @@ it("cancels during file reading and requires a new selection after reopening", a
   actions.onCancel()
   await actions.onImport()
   expect(calls).toHaveLength(1)
+  client.clear()
+})
+
+it("never submits a duplicate-only preview", async () => {
+  const client = new QueryClient()
+  const calls = serve({ ...preview, inserted: 0, skipped: preview.total })
+  const actions = renderHook(client, useBankTransactionImport)
+  actions.onOpen()
+  await actions.onFileChange(new File(["duplicate"], "statement.csv"))
+  await actions.onImport()
+  expect(calls.map((call) => call.procedure)).toEqual(["bankStatementEntries.previewCsv"])
   client.clear()
 })

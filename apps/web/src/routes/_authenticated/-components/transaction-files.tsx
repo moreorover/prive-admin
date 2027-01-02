@@ -35,6 +35,9 @@ function ImportSummary({ preview, importResult }: Pick<BankTransactionImportProp
               </div>
             ))}
           </dl>
+          {result.inserted === 0 && (
+            <p>{result.total ? "All transactions are already on file." : "No transactions found in this statement."}</p>
+          )}
         </div>
       )}
     </>
@@ -55,14 +58,14 @@ function ImportActions({
   return (
     <footer>
       <Button disabled={importPending} onClick={onCancel}>
-        {importResult ? "Close" : "Cancel"}
+        {importResult || preview?.inserted === 0 ? "Close" : "Cancel"}
       </Button>
       {file && !preview && error && onPreview && (
         <Button disabled={previewPending || importPending} onClick={onPreview}>
           Retry preview
         </Button>
       )}
-      {file && preview && (
+      {file && preview && preview.inserted > 0 && (
         <Button
           className="primary"
           aria-busy={importPending}
@@ -83,7 +86,11 @@ export function StatementImport(props: BankTransactionImportProps) {
   return (
     <Editor
       title={importResult ? "Import complete" : "Import bank statement"}
-      description="Choose an SEB or Swedbank CSV and review the destination account before importing."
+      description={
+        importResult
+          ? "Existing transactions were left unchanged."
+          : "Choose an SEB or Swedbank CSV and review the destination account before importing."
+      }
       pending={importPending}
       close={() => onCancel?.()}
       error={invalid ? "Select a CSV file." : (error ?? undefined)}

@@ -254,3 +254,37 @@ it("passes the selected file to the open transaction and names the upload trigge
   flushSync(() => picker.dispatchEvent(new Event("change", { bubbles: true })))
   expect(review.onUpload).toHaveBeenCalledExactlyOnceWith(pdf, entry.id)
 })
+
+it.each([
+  [0, "No transactions found in this statement."],
+  [2, "All transactions are already on file."],
+] as const)("allows replacing a statement with %i rows and nothing to import", (total, message) => {
+  const onFileChange = vi.fn<(file: File | null) => void>()
+  const onCancel = vi.fn<() => void>()
+  render(
+    <StatementImport
+      file={new File(["csv"], "first.csv", { type: "text/csv" })}
+      preview={{ accountIban: "LT123", account: entry.bankAccount, total, inserted: 0, skipped: total }}
+      importResult={null}
+      onImport={vi.fn<() => void>()}
+      importPending={false}
+      onFileChange={onFileChange}
+      onCancel={onCancel}
+    />,
+  )
+  expect(document.body.textContent).toContain(message)
+  const labels = createAgent()
+    .snapshot()
+    .map((item) => item.label)
+  expect(labels).toContain("Change CSV")
+  expect(labels).not.toContain("Confirm import")
+  const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!
+  const files = new DataTransfer()
+  const next = new File(["csv"], "replacement.csv", { type: "text/csv" })
+  files.items.add(next)
+  picker.files = files.files
+  flushSync(() => picker.dispatchEvent(new Event("change", { bubbles: true })))
+  expect(onFileChange).toHaveBeenCalledExactlyOnceWith(next)
+  click("Close")
+  expect(onCancel).toHaveBeenCalledOnce()
+})

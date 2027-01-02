@@ -72,7 +72,7 @@ export function useBankTransactionImport() {
 
   const onImport = async () => {
     const confirmation = current.current.confirmation
-    if (!confirmation || current.current.previewPending || current.current.importPending) return
+    if (!confirmation?.preview.inserted || current.current.previewPending || current.current.importPending) return
     update({ importPending: true, error: null })
     await importCsv
       .mutateAsync({ csv: confirmation.csv })
