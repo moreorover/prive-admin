@@ -6,7 +6,7 @@
     "./globals.css": "./src/styles/globals.css",
     "./provider": "./src/provider.tsx",
     "./color-scheme": "./src/color-scheme.tsx",
-    "./notifications": "./src/notifications.tsx"
+    "./notifications": "./src/notifications.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit"

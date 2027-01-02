@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button"
 import { useSyncExternalStore } from "react"
 
 type ToastModule = typeof import("./toast-region")
@@ -31,23 +30,10 @@ export const notifications = {
   },
 }
 
-export function NotificationRegion() {
-  const { region: Region, offline } = useSyncExternalStore(subscribe, snapshot, snapshot)
-  const [first] = offline
-  if (first) {
-    // Network failures can also prevent the notification chunk from loading.
-    return (
-      <div className="noticeLayer" role="alert">
-        <div data-slot="toast-list">
-          <div data-slot="toast" data-type={first.color === "red" ? "error" : "info"}>
-            {first.message || "Something went wrong"}
-            <Button data-slot="toast-close" onClick={() => update({ ...state, offline: state.offline.slice(1) })}>
-              Dismiss
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-  return Region ? <Region /> : null
+export function useNotificationState() {
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
+}
+
+export function dismissOfflineNotice() {
+  update({ ...state, offline: state.offline.slice(1) })
 }
