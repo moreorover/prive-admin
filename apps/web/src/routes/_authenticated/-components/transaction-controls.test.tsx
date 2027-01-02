@@ -237,3 +237,20 @@ it("moves between transaction reviews without opening one or taking over the sec
   expect(review.onIgnore).not.toHaveBeenCalled()
   expect(review.onSetInternal).not.toHaveBeenCalled()
 })
+
+it("passes the selected file to the open transaction and names the upload trigger", () => {
+  const review = reviewProps()
+  render(<TransactionFiles entry={entry} review={review} />)
+  expect(
+    createAgent()
+      .snapshot()
+      .some((item) => item.label === "Upload file"),
+  ).toBe(true)
+  const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!
+  const pdf = new File(["receipt"], "receipt.pdf", { type: "application/pdf" })
+  const files = new DataTransfer()
+  files.items.add(pdf)
+  picker.files = files.files
+  flushSync(() => picker.dispatchEvent(new Event("change", { bubbles: true })))
+  expect(review.onUpload).toHaveBeenCalledExactlyOnceWith(pdf, entry.id)
+})
