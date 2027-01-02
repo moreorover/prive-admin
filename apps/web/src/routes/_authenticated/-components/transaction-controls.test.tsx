@@ -85,6 +85,49 @@ it.each(["Ignore", "Mark as internal", "Restore to pending"])("routes %s to the 
     label === "Ignore" ? review.onIgnore : label === "Mark as internal" ? review.onSetInternal : review.onUndo
   expect(handler.mock.calls).toEqual(label === "Mark as internal" ? [[entry.id, true]] : [[entry.id]])
 })
+function touch(target: Element, type: string, clientY: number, cancelable = true) {
+  const event = new Event(type, { bubbles: true, cancelable })
+  const contact = { identifier: 1, clientX: 120, clientY }
+  Object.defineProperties(event, {
+    touches: { value: type === "touchend" ? [] : [contact] },
+    changedTouches: { value: [contact] },
+  })
+  return target.dispatchEvent(event)
+}
+
+it.each([".ledgerAccount", ".ledgerParty strong", ".ledgerDocs svg", ".ledgerMenu svg"])(
+  "allows scrolling from %s without activating the transaction or its controls",
+  (selector) => {
+    const review = reviewProps()
+    render(<TransactionRows {...review} entries={[entry]} />)
+    const target = document.querySelector(selector)!
+    const pressed = () => document.querySelector("[data-row-pressed]")
+
+    expect(touch(target, "touchstart", 711)).toBe(true)
+    expect(pressed()).not.toBeNull()
+    expect(touch(target, "touchmove", 390)).toBe(true)
+    expect(pressed()).toBeNull()
+    expect(touch(target, "touchend", 390, false)).toBe(true)
+
+    // Chrome touch emulation sometimes skips touchmove on a fast drag.
+    expect(touch(target, "touchstart", 130)).toBe(true)
+    expect(touch(target, "touchend", 420)).toBe(false)
+    expect(pressed()).toBeNull()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(review.onOpenAttachmentEntryChange).not.toHaveBeenCalled()
+    expect(review.onSetInternal).not.toHaveBeenCalled()
+    expect(review.onIgnore).not.toHaveBeenCalled()
+    expect(review.onUndo).not.toHaveBeenCalled()
+
+    expect(touch(target, "touchstart", 420)).toBe(true)
+    expect(touch(target, "touchend", 422)).toBe(true)
+    flushSync(() => target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })))
+    const opensMenu = selector === ".ledgerMenu svg"
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(opensMenu ? 1 : 0)
+    expect(review.onOpenAttachmentEntryChange.mock.calls).toEqual(opensMenu ? [] : [[entry.id]])
+  },
+)
+
 it("opens one review per click on the amount, counterparty or document action", () => {
   const review = reviewProps()
   render(<TransactionRows {...review} entries={[{ ...entry, id: "debit", direction: "D" }]} />)
