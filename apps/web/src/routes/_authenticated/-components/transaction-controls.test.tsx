@@ -26,7 +26,7 @@ function render(element: ReactNode) {
 afterEach(() => cleanup?.())
 function click(label: string) {
   const button = Array.from(document.querySelectorAll<HTMLElement>("button,[role=menuitem]")).find(
-    (el) => el.getAttribute("aria-label") === label || el.textContent.trim() === label,
+    (el) => (el.getAttribute("aria-label") ?? el.textContent.trim()) === label,
   )
   expect(button).toBeDefined()
   flushSync(() => button!.click())
@@ -162,9 +162,13 @@ it("distinguishes unassign from confirmed attachment deletion", () => {
   render(<Files />)
   click("Unassign receipt.pdf")
   expect(review.onUnassign).toHaveBeenCalledWith("f")
+  const details = document.querySelector('[data-slot="dialog-content"]')
+  expect(details).toBeTruthy()
   click("Delete receipt.pdf")
+  expect(details?.isConnected).toBe(true)
   expect(review.onRemove).not.toHaveBeenCalled()
   click("Cancel")
+  expect(document.querySelector('[data-slot="dialog-content"]')).toBe(details)
   expect(review.onRemove).not.toHaveBeenCalled()
   click("Delete receipt.pdf")
   click("Delete")

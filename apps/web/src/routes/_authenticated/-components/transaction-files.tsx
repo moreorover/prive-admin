@@ -125,24 +125,13 @@ export function TransactionFiles({ entry, review: r }: { entry: StatementEntry; 
   const busy = r.assignPending || r.removePending || r.unassignPending || !!r.uploadingAttachmentEntryId
   const deleting = r.attachments.find((a) => a.id === r.deleting)
   const close = () => r.onOpenAttachmentEntryChange(null)
-  if (deleting)
-    return (
-      <ConfirmDelete
-        title="Delete attachment"
-        description={"Permanently delete " + deleting.originalName + "? To keep the file, unassign it instead."}
-        pending={r.removePending}
-        error={r.attachmentError}
-        close={() => r.onDeleting(null)}
-        remove={() => r.onRemove(deleting.id)}
-      />
-    )
   return (
     <Editor
       title="Transaction details"
       closeLabel="Close transaction details"
       description={entry.date + " · " + (entry.isInternal ? "Internal" : "External")}
       pending={busy}
-      error={r.attachmentError}
+      error={deleting ? undefined : r.attachmentError}
       close={close}
     >
       <div className="bankFiles">
@@ -220,6 +209,16 @@ export function TransactionFiles({ entry, review: r }: { entry: StatementEntry; 
           Close
         </Button>
       </footer>
+      {deleting && (
+        <ConfirmDelete
+          title="Delete attachment"
+          description={"Permanently delete " + deleting.originalName + "? To keep the file, unassign it instead."}
+          pending={r.removePending}
+          error={r.attachmentError}
+          close={() => r.onDeleting(null)}
+          remove={() => r.onRemove(deleting.id)}
+        />
+      )}
     </Editor>
   )
 }
