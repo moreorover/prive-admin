@@ -78,16 +78,21 @@
     gap: 6px;
     align-items: center;
   }
-  & .attached a {
+  & .attached .attachmentPreview {
     flex: 1 1 124px;
     text-decoration: underline;
   }
   @container (width < 340px) {
-    & .attached a {
+    & .attached .attachmentPreview {
       flex-basis: 100%;
     }
-    & .attached button {
+    & .attached :is(button, a[download]) {
       flex: 1;
+    }
+  }
+  @container (width < 270px) {
+    & .attached a[download] {
+      flex-basis: 100%;
     }
   }
   & .removeFile {

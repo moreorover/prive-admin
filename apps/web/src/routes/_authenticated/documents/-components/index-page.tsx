@@ -4,6 +4,7 @@ import { Button } from "@ui-sdk/react/button"
 import { FileInputTrigger, FileInput } from "@ui-sdk/react/file-input"
 import { useState } from "react"
 
+import { AttachmentDownload } from "@/components/attachment-download"
 import { attachmentPreviewUrl } from "@/components/attachment-preview"
 import {
   BankAttachmentExport,
@@ -231,6 +232,7 @@ function DocumentsTable({
             <td data-label="File">
               <div className="opStack opTight">
                 <a
+                  className="attachmentPreview"
                   data-row-action={assignmentState === "assigned" ? "" : undefined}
                   href={attachmentPreviewUrl(attachment)}
                   target="_blank"
@@ -239,6 +241,7 @@ function DocumentsTable({
                   <span>{attachment.originalName}</span>
                 </a>
                 <span className="opMuted">Uploaded {new Date(attachment.uploadedAt).toLocaleString()}</span>
+                <AttachmentDownload file={attachment} />
               </div>
             </td>
             <td data-label="Assignment">

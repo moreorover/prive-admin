@@ -5,6 +5,7 @@ import { useState } from "react"
 import type { BankTransactionImportProps } from "@/components/bank-transactions/types"
 import type { StatementEntry } from "@/components/bank-transactions/types"
 
+import { AttachmentDownload } from "@/components/attachment-download"
 import { attachmentPreviewUrl } from "@/components/attachment-preview"
 import { formatBankAccountLabel } from "@/lib/bank-account-display"
 
@@ -173,9 +174,10 @@ export function TransactionFiles({ entry, review: r }: { entry: StatementEntry; 
         )}
         {r.attachments.map((a) => (
           <div className="attached" key={a.id}>
-            <a href={attachmentPreviewUrl(a)} target="_blank" rel="noopener noreferrer">
+            <a className="attachmentPreview" href={attachmentPreviewUrl(a)} target="_blank" rel="noopener noreferrer">
               {a.originalName}
             </a>
+            <AttachmentDownload file={a} />
             <Button disabled={busy} aria-label={"Unassign " + a.originalName} onClick={() => r.onUnassign(a.id)}>
               Unassign
             </Button>

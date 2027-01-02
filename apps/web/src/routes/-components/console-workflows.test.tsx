@@ -534,6 +534,28 @@ function renderDocument(status: "assigned" | "unassigned") {
   return unassign
 }
 
+it.each(["assigned", "unassigned"] as const)(
+  "separates %s file downloads from preview and row navigation",
+  (status) => {
+    const unassign = renderDocument(status)
+    const preview = document.querySelector<HTMLAnchorElement>("tr a[target='_blank']")!
+    const download = document.querySelector<HTMLAnchorElement>("tr a[download]")!
+    expect(preview.getAttribute("href")).toBe("/api/statement-attachments/preview?id=doc")
+    expect(download.href).toBe(preview.href)
+    expect(download.download).toBe("invoice.pdf")
+    expect(download.hasAttribute("target")).toBe(false)
+    expect(download.hasAttribute("data-row-action")).toBe(false)
+    expect(
+      createAgent()
+        .snapshot()
+        .some((item) => item.label === "Download invoice.pdf"),
+    ).toBe(true)
+    expect(touch(download, "touchstart", 580)).toBe(true)
+    expect(touch(download, "touchend", 210, 10)).toBe(false)
+    expect(unassign).not.toHaveBeenCalled()
+  },
+)
+
 it("keeps the document match link in the return row for its attachment", () => {
   renderDocument("unassigned")
   const match = document.querySelector('a[href="/documents/$documentId/match"]')

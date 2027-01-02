@@ -486,7 +486,18 @@
   min-width: var(--control-size);
   min-height: var(--control-size);
 }
+.desk :is(.attachmentPreview, .attachmentDownload) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 @media (pointer: coarse), (max-width: 700px) {
+  .desk :is(.attachmentPreview, .attachmentDownload) {
+    min-height: var(--control-size);
+  }
   .desk .directory .opScreen .opToolbar [data-slot="segmented-control"] button {
     min-height: 38px;
   }

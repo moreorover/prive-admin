@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 import { useState } from "react"
 
+import { AttachmentDownload } from "@/components/attachment-download"
 import { attachmentPreviewUrl } from "@/components/attachment-preview"
 import { Results, EmptyState } from "@/components/page-state"
 import {
@@ -109,9 +110,17 @@ export function DocumentMatchPage({
                   <span className="opBold">{document.originalName}</span>
                   <span className="opMuted">Uploaded {new Date(document.uploadedAt).toLocaleString()}</span>
                 </div>
-                <a href={attachmentPreviewUrl(document)} target="_blank" rel="noopener noreferrer" className="opLink">
-                  Preview document
-                </a>
+                <div className="opRow">
+                  <a
+                    href={attachmentPreviewUrl(document)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="opLink attachmentPreview"
+                  >
+                    Preview document
+                  </a>
+                  <AttachmentDownload file={document} />
+                </div>
                 {document.bankStatementEntryId ? (
                   <span className="opMuted">This document is already matched.</span>
                 ) : null}
