@@ -7,6 +7,7 @@ export type DocumentMatchCandidate = {
   currency: string
   direction: string
   counterpartyName: string | null
+  purpose?: string | null
   status: string
   bankAccount: {
     id: string
@@ -30,12 +31,16 @@ export function filterDocumentMatchCandidates(
 ) {
   const counterparty = normalize(filters.counterparty)
   const date = normalize(filters.date)
-  const amount = normalize(filters.amount)
+  const amount = normalize(filters.amount).replace(",", ".")
 
   return candidates.filter((candidate) => {
     if (filters.legalEntityId && candidate.bankAccount.legalEntity.id !== filters.legalEntityId) return false
     if (filters.bankAccountId && candidate.bankAccount.id !== filters.bankAccountId) return false
-    if (counterparty && !normalize(candidate.counterpartyName ?? "").includes(counterparty)) return false
+    if (
+      counterparty &&
+      ![candidate.counterpartyName, candidate.purpose].some((text) => normalize(text ?? "").includes(counterparty))
+    )
+      return false
     if (date && !normalize(candidate.date).includes(date)) return false
     if (amount && !normalize(formatCandidateAmount(candidate)).includes(amount)) return false
     return true

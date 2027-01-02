@@ -294,6 +294,7 @@ it("matches a document against a filtered entry beyond the first page", async ()
     id: String(i),
     date: "2026-12-22",
     counterpartyName: "Contact " + i,
+    purpose: "Invoice " + i,
     amount: 1234,
     currency: "EUR",
     direction: "C",
@@ -321,7 +322,10 @@ it("matches a document against a filtered entry beyond the first page", async ()
       onPageChange={() => {}}
     />,
   )
-  await fill("Counterparty", "Contact 10")
+  await fill("Counterparty", "Invoice 10")
+  expect(document.querySelector(".matchRow")?.textContent).toContain("Contact 10")
+  expect(document.querySelector(".matchRow")?.textContent).toContain("Invoice 10")
+  await fill("Amount", "12,34")
   click("Match document")
   expect(assign).toHaveBeenCalledWith("10")
 })

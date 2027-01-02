@@ -156,6 +156,7 @@ export function DocumentMatchPage({
                   />
                   <Entry
                     label="Amount"
+                    inputMode="decimal"
                     placeholder="50.00"
                     value={filters.amount}
                     onChange={(event) => updateFilters({ amount: event })}
@@ -225,7 +226,10 @@ function CandidateRow({
   return (
     <div className="matchRow">
       <div className="opStack opTight">
-        <strong>{candidate.counterpartyName ?? "No counterparty"}</strong>
+        <strong>{candidate.counterpartyName || candidate.purpose || "No counterparty"}</strong>
+        {candidate.counterpartyName && candidate.purpose && candidate.purpose !== candidate.counterpartyName && (
+          <span>{candidate.purpose}</span>
+        )}
         <span className="opMuted">
           {candidate.date} · {candidate.status}
         </span>
