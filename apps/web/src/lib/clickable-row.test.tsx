@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client"
 import { it, expect, vi, afterEach } from "vite-plus/test"
 
 import { clickableRow, pageTouch, selectableRow } from "./clickable-row"
+import { touch } from "./test-touch"
 
 function renderRow() {
   const primary = vi.fn<() => void>()
@@ -200,17 +201,6 @@ it("keeps the native copy menu for selections and only stretches the row link fo
     cleanup()
   }
 })
-
-function touch(target: Element, type: string, y: number, timeStamp: number) {
-  const event = new Event(type, { bubbles: true, cancelable: true })
-  const contact = { identifier: 1, clientX: 77, clientY: y }
-  Object.defineProperties(event, {
-    timeStamp: { value: timeStamp },
-    touches: { value: type === "touchstart" || type === "touchmove" ? [contact] : [] },
-    changedTouches: { value: [contact] },
-  })
-  return target.dispatchEvent(event)
-}
 
 it("guards fast swipes from outside a row while allowing taps, long holds and native scrolling", async () => {
   const host = document.body.appendChild(document.createElement("div"))

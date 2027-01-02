@@ -5,6 +5,8 @@ import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { afterEach, expect, it, vi } from "vite-plus/test"
 
+import { touch } from "@/lib/test-touch"
+
 import { bankTransactionsQueryOptions, type BankTransactionsSearch } from "../-data/bank-transactions-data"
 import { StatementImport, TransactionFiles } from "./transaction-files"
 import { TransactionFilters } from "./transaction-filters"
@@ -85,15 +87,6 @@ it.each(["Ignore", "Mark as internal", "Restore to pending"])("routes %s to the 
     label === "Ignore" ? review.onIgnore : label === "Mark as internal" ? review.onSetInternal : review.onUndo
   expect(handler.mock.calls).toEqual(label === "Mark as internal" ? [[entry.id, true]] : [[entry.id]])
 })
-function touch(target: Element, type: string, clientY: number, cancelable = true) {
-  const event = new Event(type, { bubbles: true, cancelable })
-  const contact = { identifier: 1, clientX: 120, clientY }
-  Object.defineProperties(event, {
-    touches: { value: type === "touchend" ? [] : [contact] },
-    changedTouches: { value: [contact] },
-  })
-  return target.dispatchEvent(event)
-}
 
 it.each([".ledgerAccount", ".ledgerParty strong", ".ledgerDocs svg", ".ledgerMenu svg"])(
   "allows scrolling from %s without activating the transaction or its controls",
@@ -107,7 +100,7 @@ it.each([".ledgerAccount", ".ledgerParty strong", ".ledgerDocs svg", ".ledgerMen
     expect(pressed()).not.toBeNull()
     expect(touch(target, "touchmove", 390)).toBe(true)
     expect(pressed()).toBeNull()
-    expect(touch(target, "touchend", 390, false)).toBe(true)
+    expect(touch(target, "touchend", 390, 40, false)).toBe(true)
 
     // Chrome touch emulation sometimes skips touchmove on a fast drag.
     expect(touch(target, "touchstart", 130)).toBe(true)

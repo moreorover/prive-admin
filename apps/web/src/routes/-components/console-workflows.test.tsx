@@ -13,6 +13,7 @@ import {
 } from "@/components/cash-transactions/cash-transaction-form"
 import { LoadError, EmptyState } from "@/components/page-state"
 import SignInForm from "@/components/sign-in-form"
+import { touch } from "@/lib/test-touch"
 import { PageData } from "@/routes/-data/page-data"
 
 import { CalendarPage } from "../_authenticated/-components/calendar-page"
@@ -246,7 +247,15 @@ it("filters the agenda, carries selections to the next date and preselects booki
   click("All stylists")
   click("Bea")
   expect(document.querySelectorAll(".calendarEvent")).toHaveLength(1)
-  flushSync(() => document.querySelector<HTMLButtonElement>(".calendarEvent")!.click())
+  const event = document.querySelector<HTMLButtonElement>(".calendarEvent")!
+  expect(touch(event, "touchstart", 370)).toBe(true)
+  expect(touch(event, "touchmove", 180, 25)).toBe(true)
+  expect(touch(event, "touchend", 80, 40)).toBe(false)
+  expect(event.hasAttribute("data-row-pressed")).toBe(false)
+  expect(visit).not.toHaveBeenCalled()
+  expect(touch(event, "touchstart", 370, 50)).toBe(true)
+  expect(touch(event, "touchend", 371, 100)).toBe(true)
+  flushSync(() => event.click())
   expect(visit).toHaveBeenCalledWith("2")
   click("All salons")
   click("North")
@@ -525,6 +534,21 @@ it("keeps the document match link in the return row for its attachment", () => {
   const match = document.querySelector('a[href="/documents/$documentId/match"]')
   expect(match?.textContent).toBe("Match")
   expect(match?.closest("tr")?.dataset.returnRow).toBe("doc")
+})
+
+it("suppresses a swipe on the unassigned document match link and allows the next tap", () => {
+  renderDocument("unassigned")
+  const match = document.querySelector<HTMLAnchorElement>('a[href="/documents/$documentId/match"]')!
+  const open = vi.fn<(event: Event) => void>((event) => event.preventDefault())
+  match.addEventListener("click", open)
+  expect(touch(match, "touchstart", 580)).toBe(true)
+  expect(touch(match, "touchend", 210, 10)).toBe(false)
+  expect(document.querySelector("[data-row-pressed]")).toBeNull()
+  expect(open).not.toHaveBeenCalled()
+  expect(touch(match, "touchstart", 210, 100)).toBe(true)
+  expect(touch(match, "touchend", 212, 150)).toBe(true)
+  match.click()
+  expect(open).toHaveBeenCalledOnce()
 })
 
 it("names document actions by file and requires confirmation before unassigning", async () => {
