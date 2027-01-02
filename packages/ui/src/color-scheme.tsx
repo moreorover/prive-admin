@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
 
 type Scheme = "auto" | "light" | "dark"
 const storageKey = "prive-color-scheme"
@@ -39,13 +39,19 @@ export function ColorSchemeProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", onStorage)
     }
   }, [colorScheme])
-  function setColorScheme(value: Scheme) {
-    setScheme(value)
-    try {
-      localStorage.setItem(storageKey, value)
-    } catch {
-      return
-    }
-  }
-  return <AppearanceContext.Provider value={{ colorScheme, setColorScheme }}>{children}</AppearanceContext.Provider>
+  const appearance = useMemo(
+    () => ({
+      colorScheme,
+      setColorScheme(value: Scheme) {
+        setScheme(value)
+        try {
+          localStorage.setItem(storageKey, value)
+        } catch {
+          return
+        }
+      },
+    }),
+    [colorScheme],
+  )
+  return <AppearanceContext.Provider value={appearance}>{children}</AppearanceContext.Provider>
 }
