@@ -16,6 +16,7 @@ function first(value: unknown): unknown {
 }
 
 export const previewQuery = z.object({
+  download: z.preprocess(first, z.string().optional()),
   id: z.preprocess(first, z.string().min(1)),
 })
 

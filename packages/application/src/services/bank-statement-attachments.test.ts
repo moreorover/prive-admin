@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   assignBankStatementAttachment,
   exportBankStatementAttachmentsResponse,
+  getBankStatementAttachmentPreviewResponse,
   listBankStatementAttachments,
   uploadBankStatementAttachment,
 } from "./bank-statement-attachments"
@@ -32,6 +33,19 @@ vi.mock("../r2", () => ({ r2: r2Mock }))
 describe("bank statement attachment service", () => {
   beforeEach(() => {
     vi.resetAllMocks()
+  })
+
+  it.each([
+    ["application/pdf", false, "inline"],
+    ["application/pdf", true, "attachment"],
+    ["text/html", false, "attachment"],
+  ] as const)("serves %s with download=%s as %s", async (contentType, download, disposition) => {
+    dbMock.getBankStatementAttachment.mockResolvedValue({ r2Key: "key", contentType, originalName: "Prive ą.pdf" })
+    r2Mock.get.mockResolvedValue({ body: new Uint8Array([1, 2, 3]) })
+    const response = await getBankStatementAttachmentPreviewResponse("doc", download)
+    expect(response.headers.get("content-disposition")).toMatch(new RegExp("^" + disposition + ";"))
+    expect(response.headers.get("content-disposition")).toContain("filename*=UTF-8''Prive%20%C4%85.pdf")
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
   })
 
   it("forwards document paging and legal entity scope to the database layer", async () => {

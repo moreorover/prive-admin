@@ -539,11 +539,11 @@ it.each(["assigned", "unassigned"] as const)(
   (status) => {
     const unassign = renderDocument(status)
     const preview = document.querySelector<HTMLAnchorElement>("tr a[target='_blank']")!
-    const download = document.querySelector<HTMLAnchorElement>("tr a[download]")!
+    const download = document.querySelector<HTMLAnchorElement>("tr a.attachmentDownload")!
     expect(preview.getAttribute("href")).toBe("/api/statement-attachments/preview?id=doc")
-    expect(download.href).toBe(preview.href)
-    expect(download.download).toBe("invoice.pdf")
-    expect(download.hasAttribute("target")).toBe(false)
+    expect(download.href).toBe(`${preview.href}&download=1`)
+    expect(download.hasAttribute("download")).toBe(false)
+    expect(download.target).toBe("_blank")
     expect(download.hasAttribute("data-row-action")).toBe(false)
     expect(
       createAgent()

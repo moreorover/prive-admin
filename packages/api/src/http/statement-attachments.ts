@@ -42,7 +42,7 @@ const preview = defineHandler({
   },
 })(requireSession, async (c, { query }) => {
   try {
-    return await getBankStatementAttachmentPreviewResponse(query.id)
+    return await getBankStatementAttachmentPreviewResponse(query.id, query.download === "1")
   } catch {
     if (c.req.header("Accept")?.includes("text/html")) {
       return c.html(

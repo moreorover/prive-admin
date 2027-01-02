@@ -86,12 +86,12 @@
     & .attached .attachmentPreview {
       flex-basis: 100%;
     }
-    & .attached :is(button, a[download]) {
+    & .attached :is(button, a.attachmentDownload) {
       flex: 1;
     }
   }
   @container (width < 270px) {
-    & .attached a[download] {
+    & .attached a.attachmentDownload {
       flex-basis: 100%;
     }
   }

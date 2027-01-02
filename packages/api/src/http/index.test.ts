@@ -128,12 +128,18 @@ describe("file routes", () => {
     expect(page).not.toContain("storage detail")
   })
 
+  it("requests attachment disposition for individual downloads", async () => {
+    services.getBankStatementAttachmentPreviewResponse.mockResolvedValue(new Response("pdf"))
+    await apiRoutes.request("/statement-attachments/preview?id=doc&download=1")
+    expect(services.getBankStatementAttachmentPreviewResponse).toHaveBeenCalledWith("doc", true)
+  })
+
   it("passes the preview id and forwards the file response", async () => {
     services.getBankStatementAttachmentPreviewResponse.mockResolvedValue(
       new Response("pdf", { headers: { "Content-Type": "application/pdf" } }),
     )
     const response = await apiRoutes.request("/statement-attachments/preview?id=a%2Fb&id=ignored")
-    expect(services.getBankStatementAttachmentPreviewResponse).toHaveBeenCalledWith("a/b")
+    expect(services.getBankStatementAttachmentPreviewResponse).toHaveBeenCalledWith("a/b", false)
     expect(response.headers.get("content-type")).toBe("application/pdf")
     expect(await response.text()).toBe("pdf")
   })

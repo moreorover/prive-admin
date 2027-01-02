@@ -10,8 +10,9 @@ export function AttachmentDownload({ file }: { file: Pick<AttachmentPreview, "id
       render={
         <a
           aria-label={`Download ${file.originalName}`}
-          href={attachmentPreviewUrl(file)}
-          download={file.originalName}
+          href={`${attachmentPreviewUrl(file)}&download=1`}
+          target="_blank"
+          rel="noopener noreferrer"
         />
       }
     >
