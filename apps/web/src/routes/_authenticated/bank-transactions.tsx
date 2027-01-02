@@ -1,7 +1,7 @@
 import { notifications } from "@prive-admin-tanstack/ui/notifications"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useDebouncedCallback } from "use-debounce"
 
 import { useSearchDraft } from "@/lib/use-search-draft"
@@ -14,6 +14,7 @@ import {
   bankTransactionsQueryOptions,
   bankTransactionsSearchSchema,
   normalizeBankTransactionsAccount,
+  normalizeBankTransactionsPage,
   updateBankTransactionsFilters,
 } from "./-data/bank-transactions-data"
 import {
@@ -52,6 +53,12 @@ function RouteComponent() {
   const [draft, setDraft] = useSearchDraft(search.q ?? "", submitSearch)
   const optionsQuery = useQuery(bankTransactionsOptionsQueryOptions(queryClient))
   const transactionsQuery = useQuery(bankTransactionsQueryOptions(search))
+  const result = transactionsQuery.data
+  useEffect(() => {
+    if (!result || transactionsQuery.isFetching || transactionsQuery.isError) return
+    const next = normalizeBankTransactionsPage(search, result)
+    if (next.page !== search.page) void navigate({ search: next, replace: true })
+  }, [navigate, result, search, transactionsQuery.isFetching, transactionsQuery.isError])
   const [openAttachmentEntryId, setOpenAttachmentEntryId] = useState<string | null>(null)
   const [uploadingAttachmentEntryId, setUploadingAttachmentEntryId] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string>()
@@ -68,7 +75,6 @@ function RouteComponent() {
   const { ignore, undo, setInternal } = useBankStatementEntryActions({
     onStatusChanged: () => {
       setOpenAttachmentEntryId(null)
-      void navigate({ search: (current) => ({ ...current, page: 1 }) })
     },
   })
   const { assign, remove, unassign, upload } = useBankEntryAttachmentActions()
@@ -90,7 +96,7 @@ function RouteComponent() {
       importAction={importAction}
       search={{ ...search, q: draft || undefined }}
       options={optionsQuery.data ?? { entities: [], accounts: [] }}
-      result={transactionsQuery.data}
+      result={result}
       isFetching={transactionsQuery.isFetching || optionsQuery.isFetching}
       error={transactionsQuery.error?.message ?? optionsQuery.error?.message ?? null}
       onRetry={() => {

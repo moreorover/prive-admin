@@ -45,6 +45,14 @@ export function bankTransactionsQueryOptions(search: BankTransactionsSearch) {
   })
 }
 
+export function normalizeBankTransactionsPage(
+  search: BankTransactionsSearch,
+  result: Pick<BankTransactionsResult, "totalCount" | "pageSize">,
+): BankTransactionsSearch {
+  const lastPage = Math.max(1, Math.ceil(result.totalCount / result.pageSize))
+  return search.page > lastPage ? { ...search, page: lastPage } : search
+}
+
 export function normalizeBankTransactionsAccount(
   search: BankTransactionsSearch,
   accounts: BankTransactionsAccount[],

@@ -34,7 +34,10 @@ export function useBankStatementEntryActions({
   const queryClient = useQueryClient()
 
   const invalidateEntries = async () => {
-    await queryClient.invalidateQueries({ queryKey: trpc.bankStatementEntries.list.queryKey() })
+    const queryKey = trpc.bankStatementEntries.list.queryKey()
+    // The loader reuses inactive pages even when stale, so discard their outdated rows.
+    queryClient.removeQueries({ queryKey, type: "inactive" })
+    await queryClient.invalidateQueries({ queryKey })
   }
 
   const importCsv = useMutation({

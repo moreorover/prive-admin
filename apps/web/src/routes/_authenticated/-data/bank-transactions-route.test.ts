@@ -8,6 +8,7 @@ import {
   bankTransactionsOptionsQueryOptions,
   bankTransactionsQueryOptions,
   bankTransactionsSearchSchema,
+  normalizeBankTransactionsPage,
 } from "./bank-transactions-data"
 
 const search = bankTransactionsSearchSchema.parse({
@@ -81,6 +82,16 @@ describe("bank transactions route owner", () => {
     ])
     await loading
     client.clear()
+  })
+
+  it.each([
+    [23, 3],
+    [21, 3],
+    [20, 2],
+    [0, 1],
+  ])("retains filters and moves only if the page disappears at %i entries", (totalCount, page) => {
+    const current = { ...search, ignored: true, internal: "external" as const }
+    expect(normalizeBankTransactionsPage(current, { totalCount, pageSize: 10 })).toEqual({ ...current, page })
   })
 
   it("redirects incompatible direct links before requesting any transaction data", async () => {

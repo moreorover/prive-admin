@@ -7,7 +7,10 @@ import { trpc } from "@/utils/trpc"
 
 import { Route } from "../bank-transactions"
 import { useUpdateLegalEntityAction } from "../legal-entities/$legalEntityId/-actions/legal-entity-actions"
-import { useBankAccountActions } from "../legal-entities/$legalEntityId/bank-accounts/-actions/bank-account-actions"
+import {
+  useBankAccountActions,
+  useBankStatementEntryActions,
+} from "../legal-entities/$legalEntityId/bank-accounts/-actions/bank-account-actions"
 import {
   bankTransactionsOptionsQueryOptions,
   bankTransactionsQueryOptions,
@@ -184,4 +187,21 @@ describe("bank transaction filter option freshness", () => {
       }
     },
   )
+})
+
+it.each(["ignore", "undo", "setInternal"] as const)("drops stale inactive pages after %s", async (action) => {
+  const client = new QueryClient()
+  const pending = bankTransactionsQueryOptions({ page: 2 }).queryKey
+  const ignored = bankTransactionsQueryOptions({ page: 1, ignored: true }).queryKey
+  client.setQueryData(pending, { items: [], totalCount: 10, page: 2, pageSize: 10 })
+  client.setQueryData(ignored, { items: [], totalCount: 0, page: 1, pageSize: 10 })
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([{ result: { data: { id: "row" } } }])),
+  )
+  const actions = renderHook(client, () => useBankStatementEntryActions({}))
+  await actions[action].mutateAsync({ id: "row", isInternal: true })
+  expect(client.getQueryState(pending)).toBeUndefined()
+  expect(client.getQueryState(ignored)).toBeUndefined()
+  client.clear()
 })
