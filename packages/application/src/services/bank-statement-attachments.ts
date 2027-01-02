@@ -167,21 +167,22 @@ export async function listBankStatementAttachmentExportRows(input: {
 
 async function writeAttachmentZip(
   rows: Awaited<ReturnType<typeof listBankStatementAttachmentExportRows>>,
+  firstBody: ReadableStream<Uint8Array>,
   output: WritableStream<Uint8Array>,
 ) {
   const zip = new ZipWriter(output, { useWebWorkers: false, bufferedWrite: false })
   const names = new Set<string>()
   // Finish each entry before opening the next R2 body to bound memory and open connections.
-  for (const { attachment, entry } of rows) {
-    const object = await r2.get(attachment.r2Key)
-    if (!object) continue
+  for (const [index, { attachment, entry }] of rows.entries()) {
+    const body = index === 0 ? firstBody : (await r2.get(attachment.r2Key))?.body
+    if (!body) throw new Error("An attachment is unavailable")
 
     const counterparty = (entry.counterpartyName ?? "").replace(/[^\w.-]+/g, "_").slice(0, 60) || "unknown"
     const base = `${entry.date}_${counterparty}_${attachment.originalName}`.replace(/[\\/]/g, "_")
     let name = base
     for (let i = 2; names.has(name); i++) name = `${i}_${base}`
     names.add(name)
-    await zip.add(name, object.body)
+    await zip.add(name, body)
   }
   await zip.close()
 }
@@ -202,13 +203,24 @@ export async function exportBankStatementAttachmentsResponse(input: {
   const start = `${input.year}-${pad2(input.month)}-01`
   const end = `${input.year}-${pad2(input.month)}-${pad2(lastDay(input.year, input.month))}`
   const rows = await listBankStatementAttachmentExportRows({ start, end, bankAccountId: input.bankAccountId })
+  if (!rows.length) {
+    return Response.json(
+      { error: "No documents are attached to transactions for this account and month." },
+      { status: 404 },
+    )
+  }
+  const first = await r2.get(rows[0]!.attachment.r2Key)
+  if (!first?.body) {
+    return Response.json({ error: "A document is missing from storage. No ZIP was created." }, { status: 409 })
+  }
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
-  void writeAttachmentZip(rows, writable).catch((error) => writable.abort(error))
+  void writeAttachmentZip(rows, first.body, writable).catch((error) => writable.abort(error))
   const filename = `bank-statements-${input.year}-${pad2(input.month)}.zip`
 
   return new Response(readable, {
     headers: {
       "Content-Type": "application/zip",
+      "Cache-Control": "private, no-store",
       "Content-Disposition": `attachment; filename="${filename}"`,
     },
   })

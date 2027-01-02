@@ -113,17 +113,14 @@ describe("bank statement attachment service", () => {
     expect(r2Mock.delete).not.toHaveBeenCalled()
   })
 
-  it("streams a monthly ZIP with distinct, flat names and skips missing R2 objects", async () => {
+  it("streams a monthly ZIP with distinct, flat names and preserves both files", async () => {
     dbMock.listBankStatementAttachmentExportRows.mockResolvedValue(
-      ["a", "missing", "b"].map((r2Key) => ({
+      ["a", "b"].map((r2Key) => ({
         attachment: { r2Key, originalName: "folder/receipt.pdf" },
         entry: { date: "2024-02-29", counterpartyName: "Coffee House" },
       })),
     )
-    r2Mock.get
-      .mockResolvedValueOnce(new Response("first"))
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(new Response("second"))
+    r2Mock.get.mockResolvedValueOnce(new Response("first")).mockResolvedValueOnce(new Response("second"))
     const response = await exportBankStatementAttachmentsResponse({ year: 2024, month: 2, bankAccountId: "bank" })
     expect(dbMock.listBankStatementAttachmentExportRows).toHaveBeenCalledWith(undefined, {
       start: "2024-02-01",
@@ -149,10 +146,34 @@ describe("bank statement attachment service", () => {
     expect(contents).toEqual(["first", "second"])
   })
 
-  it("propagates R2 failures to the ZIP reader", async () => {
-    dbMock.listBankStatementAttachmentExportRows.mockResolvedValue([{ attachment: { r2Key: "broken" } }])
-    r2Mock.get.mockRejectedValue(new Error("R2 unavailable"))
-    const response = await exportBankStatementAttachmentsResponse({ year: 2024, month: 2 })
-    await expect(response.arrayBuffer()).rejects.toThrow("R2 unavailable")
+  it("distinguishes an empty selection from a missing stored file", async () => {
+    const input = { year: 2026, month: 5, bankAccountId: "bank" }
+    dbMock.listBankStatementAttachmentExportRows.mockResolvedValueOnce([])
+    const empty = await exportBankStatementAttachmentsResponse(input)
+    expect(empty.status).toBe(404)
+    expect(await empty.text()).toContain("No documents")
+    expect(r2Mock.get).not.toHaveBeenCalled()
+    dbMock.listBankStatementAttachmentExportRows.mockResolvedValueOnce([{ attachment: { r2Key: "missing" } }])
+    r2Mock.get.mockResolvedValueOnce(null)
+    const missing = await exportBankStatementAttachmentsResponse(input)
+    expect(missing.status).toBe(409)
+    expect(await missing.text()).toContain("missing from storage")
   })
+
+  it.each([null, new Error("R2 unavailable")])(
+    "aborts an incomplete ZIP when a later file fails: %s",
+    async (failure) => {
+      dbMock.listBankStatementAttachmentExportRows.mockResolvedValue(
+        ["ok", "broken"].map((r2Key) => ({
+          attachment: { r2Key, originalName: "receipt.pdf" },
+          entry: { date: "2026-05-01" },
+        })),
+      )
+      r2Mock.get.mockResolvedValueOnce(new Response("first"))
+      if (failure) r2Mock.get.mockRejectedValueOnce(failure)
+      else r2Mock.get.mockResolvedValueOnce(null)
+      const response = await exportBankStatementAttachmentsResponse({ year: 2026, month: 5 })
+      await expect(response.arrayBuffer()).rejects.toThrow(failure?.message ?? "An attachment is unavailable")
+    },
+  )
 })
