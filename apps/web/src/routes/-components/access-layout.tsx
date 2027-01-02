@@ -5,6 +5,8 @@ import { IconDeviceDesktop, IconMoon, IconScissors, IconSun } from "@tabler/icon
 import { Link } from "@tanstack/react-router"
 import { Button } from "@ui-sdk/react/button"
 
+import { pageTouch } from "@/lib/clickable-row"
+
 export function Appearance({ withLabel = false }: { withLabel?: boolean }) {
   const { colorScheme, setColorScheme } = useColorScheme()
   const next = colorScheme === "light" ? "dark" : colorScheme === "dark" ? "auto" : "light"
@@ -22,7 +24,7 @@ export function Appearance({ withLabel = false }: { withLabel?: boolean }) {
 }
 export function AccessLayout({ children, landing = false }: { children: ReactNode; landing?: boolean }) {
   return (
-    <div className="desk access">
+    <div {...pageTouch} className="desk access">
       <main>
         <header>
           <Link to="/">

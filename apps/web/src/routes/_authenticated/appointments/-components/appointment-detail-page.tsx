@@ -6,7 +6,7 @@ import dayjs from "dayjs"
 import type { HairAssignedRow } from "@/components/hair-assigned/row"
 import type { TransactionFormSubmit } from "@/components/transactions/transaction-form-data"
 
-import { clickableRow } from "@/lib/clickable-row"
+import { clickableRow, pageTouch } from "@/lib/clickable-row"
 import { BackLink } from "@/routes/-components/back-link"
 
 import type { useAppointmentDetailData } from "../-data/appointment-detail-data"
@@ -62,7 +62,7 @@ export function AppointmentDetailPage(props: DetailProps) {
   } = props
   const start = dayjs(a?.startsAt)
   return (
-    <div className="desk">
+    <div {...pageTouch} className="desk">
       <DeskNavigation isAdmin={isAdmin} />
       <main aria-label="Appointments">
         <section className="details">

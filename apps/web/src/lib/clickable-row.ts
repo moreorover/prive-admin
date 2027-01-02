@@ -120,53 +120,69 @@ function moveRowFocus(event: KeyboardEvent<HTMLElement>) {
 }
 
 const longPressMs = 500
-type RowTouch = {
-  timer: ReturnType<typeof setTimeout>
+type Gesture = {
   id: number
   x: number
   y: number
   time: number
-  pressed: HTMLElement
+  release?: () => void
   moved: boolean
 }
-const touches = new WeakMap<HTMLElement, RowTouch>()
+const touches = new WeakMap<HTMLElement, Gesture>()
 
 function clearTouch(row: HTMLElement) {
   const start = touches.get(row)
   if (start) {
-    clearTimeout(start.timer)
-    delete start.pressed.dataset.rowPressed
+    start.release?.()
     touches.delete(row)
   }
   return start
 }
 
-function dragged(start: RowTouch, touch: { clientX: number; clientY: number }) {
+function dragged(start: Gesture, touch: { clientX: number; clientY: number }) {
   return Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10
 }
 
-// Chrome may retain :active when we cancel a long press. Track contact explicitly.
-export const rowTouch = {
+function pressRow(row: HTMLElement, target: Element) {
+  const action = target.closest<HTMLElement>("button, a")
+  const pressed = action && row.contains(action) && !action.hasAttribute("data-row-action") ? action : row
+  if (!pressed.matches(":disabled, [aria-disabled=true]")) pressed.dataset.rowPressed = ""
+  // A native long press can take over without delivering touchend to the row.
+  const timer = setTimeout(() => {
+    delete pressed.dataset.rowPressed
+  }, longPressMs)
+  return () => {
+    clearTimeout(timer)
+    delete pressed.dataset.rowPressed
+  }
+}
+
+function startTouch(event: TouchEvent<HTMLElement>, feedback?: typeof pressRow) {
+  const { currentTarget, target, touches: contacts } = event
+  clearTouch(currentTarget)
+  if (contacts.length !== 1 || !(target instanceof Element)) return
+  if (feedback && !currentTarget.contains(target)) return
+  const { identifier, clientX, clientY } = contacts[0]!
+  touches.set(currentTarget, {
+    id: identifier,
+    x: clientX,
+    y: clientY,
+    time: event.timeStamp,
+    moved: false,
+    release: feedback?.(currentTarget, target),
+  })
+}
+
+export const pageTouch = {
   onTouchStartCapture(event: TouchEvent<HTMLElement>) {
-    const { currentTarget: row, target, touches: contacts } = event
-    clearTouch(row)
-    if (contacts.length !== 1 || !(target instanceof Element) || !row.contains(target)) return
-    const { identifier, clientX, clientY } = contacts[0]!
-    const action = target.closest<HTMLElement>("button, a")
-    const pressed = action && row.contains(action) && !action.hasAttribute("data-row-action") ? action : row
-    if (!pressed.matches(":disabled, [aria-disabled=true]")) pressed.dataset.rowPressed = ""
-    // A native long press can take over without delivering touchend to the row.
-    const timer = setTimeout(() => {
-      delete pressed.dataset.rowPressed
-    }, longPressMs)
-    touches.set(row, { timer, id: identifier, x: clientX, y: clientY, time: event.timeStamp, pressed, moved: false })
+    startTouch(event)
   },
   onTouchMoveCapture(event: TouchEvent<HTMLElement>) {
     const start = touches.get(event.currentTarget)
     const touch = event.changedTouches[0]
-    if (start && touch?.identifier === start.id && dragged(start, touch)) {
+    if (start && !start.moved && touch?.identifier === start.id && dragged(start, touch)) {
       start.moved = true
-      delete start.pressed.dataset.rowPressed
+      start.release?.()
     }
   },
   onTouchCancelCapture(event: TouchEvent<HTMLElement>) {
@@ -177,7 +193,15 @@ export const rowTouch = {
     const end = event.changedTouches[0]
     if (!start || !end || end.identifier !== start.id || !event.cancelable) return
     // A fast swipe can generate a click on a different control at the release point.
-    if (start.moved || dragged(start, end) || event.timeStamp - start.time >= longPressMs) event.preventDefault()
+    if (start.moved || dragged(start, end) || (start.release && event.timeStamp - start.time >= longPressMs))
+      event.preventDefault()
+  },
+}
+
+export const rowTouch = {
+  ...pageTouch,
+  onTouchStartCapture(event: TouchEvent<HTMLElement>) {
+    startTouch(event, pressRow)
   },
 }
 

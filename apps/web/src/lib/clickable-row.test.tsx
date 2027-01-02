@@ -5,7 +5,7 @@ import { createPortal, flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { it, expect, vi, afterEach } from "vite-plus/test"
 
-import { clickableRow, selectableRow } from "./clickable-row"
+import { clickableRow, pageTouch, selectableRow } from "./clickable-row"
 
 function renderRow() {
   const primary = vi.fn<() => void>()
@@ -201,19 +201,57 @@ it("keeps the native copy menu for selections and only stretches the row link fo
   }
 })
 
+function touch(target: Element, type: string, y: number, timeStamp: number) {
+  const event = new Event(type, { bubbles: true, cancelable: true })
+  const contact = { identifier: 1, clientX: 77, clientY: y }
+  Object.defineProperties(event, {
+    timeStamp: { value: timeStamp },
+    touches: { value: type === "touchstart" || type === "touchmove" ? [contact] : [] },
+    changedTouches: { value: [contact] },
+  })
+  return target.dispatchEvent(event)
+}
+
+it("guards fast swipes from outside a row while allowing taps, long holds and native scrolling", async () => {
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = createRoot(host)
+  const open = vi.fn<() => void>()
+  flushSync(() =>
+    root.render(
+      <main {...pageTouch}>
+        <Button>Notes</Button>
+        <div {...clickableRow}>
+          <Button data-row-action="" onClick={open}>
+            Appointment
+          </Button>
+        </div>
+      </main>,
+    ),
+  )
+  try {
+    const notes = host.querySelector("button")!
+    expect(touch(notes, "touchstart", 625, 0)).toBe(true)
+    expect(touch(notes, "touchend", 733, 10)).toBe(false)
+    expect(touch(notes, "touchstart", 625, 20)).toBe(true)
+    expect(touch(notes, "touchmove", 153, 40)).toBe(true)
+    expect(touch(notes, "touchend", 625, 50)).toBe(false)
+    expect(touch(notes, "touchstart", 625, 60)).toBe(true)
+    expect(touch(notes, "touchend", 625, 900)).toBe(true)
+    const button = host.querySelector("[data-row-action]")!
+    expect(touch(button, "touchstart", 733, 1000)).toBe(true)
+    expect(touch(button, "touchend", 731, 1100)).toBe(true)
+    expect(host.querySelector("[data-row-pressed]")).toBeNull()
+    expect((await createAgent().act({ steps: [{ ref: "Appointment", action: "press" }] })).ok).toBe(true)
+    expect(open).toHaveBeenCalledTimes(1)
+  } finally {
+    root.unmount()
+    host.remove()
+  }
+})
+
 it("blocks a release click after a fast swipe or long press while preserving native selection and taps", () => {
   const { host, cell, primary, secondary, cleanup } = renderRow()
   vi.useFakeTimers()
-  function touch(target: Element, type: string, y: number, timeStamp: number) {
-    const event = new Event(type, { bubbles: true, cancelable: true })
-    const contact = { identifier: 1, clientX: 77, clientY: y }
-    Object.defineProperties(event, {
-      timeStamp: { value: timeStamp },
-      touches: { value: type === "touchstart" || type === "touchmove" ? [contact] : [] },
-      changedTouches: { value: [contact] },
-    })
-    return target.dispatchEvent(event)
-  }
   try {
     for (const target of [cell, host.querySelector("a")!, host.querySelector("button")!]) {
       const pressed = () => host.querySelector("[data-row-pressed]")
