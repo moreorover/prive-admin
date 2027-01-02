@@ -671,19 +671,23 @@ it("keeps cached appointments visible and removes the retry action while updatin
   expect(document.querySelector("button")).toBeNull()
 })
 
-it("clears export feedback when the selected month changes", async () => {
+it("reuses the prepared ZIP for repeated saves and releases it on month change or close", async () => {
   const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test")
   const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
   const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
   try {
+    const request = vi.fn<() => void>()
     function Export() {
-      const [downloaded, setDownloaded] = useState<string>()
+      const [downloaded, setDownloaded] = useState<Blob>()
       return (
         <BankAttachmentExport
           bankAccountId="account"
           pending={false}
-          onExport={() => setDownloaded("test.zip")}
-          archive={downloaded ? { name: downloaded, blob: new Blob(["zip"]) } : undefined}
+          onExport={() => {
+            request()
+            setDownloaded(new Blob(["zip"]))
+          }}
+          archive={downloaded ? { name: "test.zip", blob: downloaded } : undefined}
           clearFeedback={() => setDownloaded(undefined)}
         />
       )
@@ -691,16 +695,23 @@ it("clears export feedback when the selected month changes", async () => {
     const fill = render(<Export />)
     click("Export attachments")
     await fill("Month", "2026-05")
-    click("Download zip")
+    click("Download ZIP")
     expect(document.body.textContent).toContain("ZIP ready")
     expect(download).toHaveBeenCalledOnce()
     click("Save ZIP again")
-    expect(download).toHaveBeenCalledTimes(2)
+    click("Save ZIP again")
+    expect(download).toHaveBeenCalledTimes(3)
+    expect(request).toHaveBeenCalledOnce()
+    expect(revoke).not.toHaveBeenCalled()
     expect(create).toHaveBeenCalledOnce()
     await fill("Month", "2026-06")
     expect(revoke).toHaveBeenCalledWith("blob:test")
-    expect(document.body.textContent).not.toContain("ZIP ready")
+    expect(document.body.textContent).not.toContain("Save ZIP again")
+    click("Download ZIP")
+    click("Create a new ZIP")
+    expect(request).toHaveBeenCalledTimes(3)
     click("Close")
+    expect(revoke).toHaveBeenCalledTimes(3)
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   } finally {
     create.mockRestore()

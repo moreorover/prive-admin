@@ -20,6 +20,7 @@ export type BankAttachmentExportProps = {
   onExport: (bankAccountId: string, month: Date) => void
 }
 type ExportFormProps = {
+  onSaveAgain?: () => void
   accounts: ExportAccount[]
   bankAccountId: string | null
   fixedAccount: boolean
@@ -35,6 +36,7 @@ export function BankAttachmentExportForm({
   fixedAccount,
   month,
   pending,
+  onSaveAgain,
   onAccountChange,
   onMonthChange,
   onExport,
@@ -45,6 +47,9 @@ export function BankAttachmentExportForm({
     !Number.isNaN(month.getTime()) &&
     !pending &&
     (fixedAccount || accounts.some((account) => account.id === bankAccountId))
+  function requestExport() {
+    if (canExport) onExport(bankAccountId!, month!)
+  }
   return (
     <div className="opStack exportFields">
       {!fixedAccount && (
@@ -73,17 +78,18 @@ export function BankAttachmentExportForm({
         onChange={(v) => onMonthChange(v ? new Date(v + "-01T00:00:00") : null)}
         disabled={pending}
       />
+      {onSaveAgain && (
+        <div>
+          <p role="status">ZIP ready. Check Downloads or confirm the Save dialog.</p>
+          <Button className="opLink" disabled={!canExport} onClick={requestExport}>
+            Create a new ZIP
+          </Button>
+        </div>
+      )}
       <footer>
         <DialogClose disabled={pending}>Close</DialogClose>
-        <Button
-          className="primary"
-          disabled={!canExport}
-          aria-busy={pending}
-          onClick={() => {
-            if (canExport) onExport(bankAccountId!, month!)
-          }}
-        >
-          {pending ? "Downloading…" : "Download zip"}
+        <Button className="primary" disabled={!canExport} aria-busy={pending} onClick={onSaveAgain ?? requestExport}>
+          {pending ? "Downloading…" : onSaveAgain ? "Save ZIP again" : "Download ZIP"}
         </Button>
       </footer>
     </div>
@@ -143,15 +149,8 @@ export function BankAttachmentExport({
         }}
         pending={pending}
       >
-        {archive && (
-          <p role="status">
-            ZIP ready.{" "}
-            <Button className="opLink" onClick={() => retry.current?.()}>
-              Save ZIP again
-            </Button>
-          </p>
-        )}
         <BankAttachmentExportForm
+          onSaveAgain={archive ? () => retry.current?.() : undefined}
           accounts={accounts}
           bankAccountId={bankAccountId ?? pickedAccountId}
           fixedAccount={!!bankAccountId}
